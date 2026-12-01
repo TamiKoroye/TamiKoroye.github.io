@@ -64,7 +64,7 @@ export class WaterSkills {
       const tip = hand.clone().addScaledVector(dir, A.ext);
       const pts = []; for (let i = 0; i <= 14; i++) { const s = i / 14, p = s < 0.45 ? elbow.clone().lerp(hand, s / 0.45) : hand.clone().addScaledVector(dir, A.ext * (s - 0.45) / 0.55); p.x += Math.sin(C.t * 9 + i) * 0.015; p.z += Math.cos(C.t * 8 + i) * 0.015; pts.push(p); }
       A.tube.mesh.visible = k > 0.02;
-      A.tube.set(pts, (s) => (s < 0.45 ? 0.085 + 0.03 * s : 0.12 - 0.05 * (s - 0.45)) * k * (1 + (striking ? 0.25 : 0)), C.t);
+      A.tube.set(pts, (s) => (s < 0.45 ? 0.12 + 0.04 * s : 0.15 - 0.06 * (s - 0.45)) * k * (1 + (striking ? 0.25 : 0)), C.t);   // (thick: a sleeve of water, not a rope)
       if (striking && Math.random() < 0.5) w.fx.splash(tip, 1);
       // the hit: once per strike, the reach of the water against the rival's body
       const t = this.rival(f);
@@ -176,7 +176,7 @@ export class WaterSkills {
     sh.quadraticCurveTo(1.45, 2.15, 1.2, 1.75); sh.quadraticCurveTo(0.75, 1.95, 0.55, 1.5); sh.quadraticCurveTo(0.45, 0.7, 0.9, 0);
     sh.lineTo(-2.2, 0);
     const g = new THREE.ExtrudeGeometry(sh, { depth: 7, bevelEnabled: false, curveSegments: 10, steps: 6 });
-    g.translate(0, 0, -3.5); g.rotateY(Math.PI / 2);   // extruded across the wave's width (x), the profile along z
+    g.translate(0, 0, -3.5); g.rotateY(-Math.PI / 2);   // extruded across the wave's width (x), the profile along +z (the crest curls forward)
     this.waveGeo = g; return g;
   }
   wave(f) {
