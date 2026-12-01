@@ -35,7 +35,7 @@ export function requiredClips(styles) {
     'jump_high', 'air_loop', 'fall_loop', 'land_high', 'knockback', 'ko_b', 'ko_c', 'hit_big', 'hit_big_M', 'hit_body', 'run_loop', 'sprint_loop', 'walk_back', 'run_stop', 'fall_roll', 'wall_run', 'wall_run_M', 'wall_flip', 'struggle', 'surf_stance', 'water_flow', 'water_gather', 'turn_spin',
     'skate_ride', 'run_arc_l', 'thrown_fall', 'thrown_fall_M', 'side_fall', 'side_fall_M', 'sweep_fall', 'sweep_fall_M', 'hard_land', 'getup2', 'hit_stomach', 'hit_stomach_M', 'hit_stomach_big', 'hit_stomach_big_M', 'hit_uppercut', 'hit_uppercut_M', 'fire_action', 'fire_air_pose', 'surf_stance', 'water_pool', 'air_cork', 'air_cork_M', 'cartwheel', 'cartwheel_M', 'air_fly', 'air_float', 'getup_cork']);
   for (const L of Object.values(LOOPS)) for (const n of Object.values(L)) need.add(n);
-  for (const st of Object.values(styles)) { const t = st.tech; for (const T of [t.hand, ...(t.leg || []), t.legMove, t.charged, t.special, t.stomp, t.release, t.airKick, t.flip, t.flipBack, t.roll, t.whipSlam, t.icePunch, t.glideBlast, t.breath, t.surfPunch, t.airFlip, t.melee, t.whip, t.bomb, t.comet, t.dust, t.sink, t.quicksand, t.armour, t.storm, t.thrust, t.earthHand, t.shift, t.shackles, t.breaker, t.groundStab, t.airBlast, t.airSwipe, t.airBlades, t.airBomb, t.suction, t.airVortex, t.airSuffocate, ...(t.airCombo || [])]) if (T && T.clip) for (const n of (Array.isArray(T.clip) ? T.clip : [T.clip])) need.add(n); }
+  for (const st of Object.values(styles)) { const t = st.tech; for (const T of [t.hand, ...(t.leg || []), t.legMove, t.charged, t.special, t.stomp, t.release, t.airKick, t.flip, t.flipBack, t.roll, t.whipSlam, t.icePunch, t.glideBlast, t.breath, t.surfPunch, t.airFlip, t.melee, t.whip, t.bomb, t.comet, t.dust, t.sink, t.quicksand, t.armour, t.storm, t.thrust, t.earthHand, t.shift, t.shackles, t.breaker, t.groundStab, t.airBlast, t.airSwipe, t.airBlades, t.airBomb, t.suction, t.airVortex, t.airSuffocate, ...(t.airCombo || []), ...(t.cloak || []), t.iceSpear2, t.iceColumns, t.waterVortex, t.rollingWave]) if (T && T.clip) for (const n of (Array.isArray(T.clip) ? T.clip : [T.clip])) need.add(n); }
   return [...need].filter(n => !MOCAP[n]);
 }
 
@@ -60,14 +60,19 @@ export function unpack(j, fps) {
 
 // per element: combat stance, guard hold and sustained-bending hold
 // loop playback speed (the Qi Gong takes are performed slowly; combat needs them quicker but still flowing)
-export const LOOP_SPEED = { water_ready: 0.6, earth_fight: 0.8, tc_cloud: 1.8, water_spell: 1.3, run_loop: 1, water_flow: 1.9, water_flow2: 1.5, surf_stance: 1.2, air_loop: 1, fall_loop: 1 };
+export const LOOP_SPEED = { water_idle: 0.8, air_idle: 0.9, water_ready: 0.6, earth_fight: 0.8, tc_cloud: 1.8, water_spell: 1.3, run_loop: 1, water_flow: 1.9, water_flow2: 1.5, surf_stance: 1.2, air_loop: 1, fall_loop: 1 };
 // stances whose authored legs are deeper than the style wants: the standing idle's legs are mixed in at this weight
 export const STANCE_MIX = { earth_idle: 0.75, earth_guard: 0.6 };
 export const LOOPS = {
   earth: { idle: 'earth_fight', guard: 'earth_guard', hold: 'earth_lift' },   // idle (18 Nov, after review): Mixamo Bouncing Fight Idle, guard up, slowed so it reads heavy (was Mixamo Idle (1))
   fire: { idle: 'fire_idle', guard: 'fire_guard', hold: 'fire_stream' },
-  water: { idle: 'water_ready', guard: 'water_guard', hold: 'water_spell' },   // sustained whips: Mixamo Spell Casting, both palms working the water
-  air: { idle: 'air_stance', guard: 'water_flow', hold: 'air_push' },   // guard: cloud hands, the arms keep circling inside the whirlwind
+  // (1 Dec, after review: "correct the neutral stance ... Tai Chi-inspired, relaxed shoulders, rounded arms, slightly bent
+  // knees") the Tai Chi ready posture (thaichitake 12: one foot forward, knees soft, arms rounded, palms forward at chest
+  // height); was water_ready (a crouch, arms hanging)
+  water: { idle: 'water_idle', guard: 'water_guard', hold: 'water_spell' },   // sustained whips: Mixamo Spell Casting, both palms working the water
+  // (1 Dec, after review: "a natural Baguazhang combat posture: relaxed, agile, balanced") the held circle-walking
+  // posture (knees bent, torso turned, both open palms toward the centre); was air_stance (Fight Idle: one hand by the face)
+  air: { idle: 'air_idle', guard: 'water_flow', hold: 'air_push' },   // guard: cloud hands, the arms keep circling inside the whirlwind
 };
 
 // playback speed relative to the capture, per style (earth heavy, fire and air quick, water measured);
@@ -77,7 +82,7 @@ const CLIP_SPEED = { water_ripple: 1.5, water_twirl: 1.6, water_spin: 1.5, whip_
 
 const names = (T) => (Array.isArray(T.clip) ? T.clip : [T.clip]);
 function techList(st) {
-  const t = st.tech; return [t.hand, ...(t.leg || []), t.legMove, t.charged, t.special, t.stomp, t.release, t.airKick, t.flip, t.flipBack, t.roll, t.whipSlam, t.icePunch, t.glideBlast, t.breath, t.surfPunch, t.airFlip, t.melee, t.whip, t.bomb, t.comet, t.dust, t.sink, t.quicksand, t.armour, t.storm, t.thrust, t.earthHand, t.shift, t.shackles, t.breaker, t.groundStab, t.airBlast, t.airSwipe, t.airBlades, t.airBomb, t.suction, t.airVortex, t.airSuffocate, ...(t.airCombo || [])].filter(Boolean);
+  const t = st.tech; return [t.hand, ...(t.leg || []), t.legMove, t.charged, t.special, t.stomp, t.release, t.airKick, t.flip, t.flipBack, t.roll, t.whipSlam, t.icePunch, t.glideBlast, t.breath, t.surfPunch, t.airFlip, t.melee, t.whip, t.bomb, t.comet, t.dust, t.sink, t.quicksand, t.armour, t.storm, t.thrust, t.earthHand, t.shift, t.shackles, t.breaker, t.groundStab, t.airBlast, t.airSwipe, t.airBlades, t.airBomb, t.suction, t.airVortex, t.airSuffocate, ...(t.airCombo || []), ...(t.cloak || []), t.iceSpear2, t.iceColumns, t.waterVortex, t.rollingWave].filter(Boolean);
 }
 
 // Rewrites dur / events / active window / jump / cancel of every technique that names a clip, keeping each

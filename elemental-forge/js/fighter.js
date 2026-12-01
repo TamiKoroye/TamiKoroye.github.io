@@ -291,7 +291,7 @@ export class Fighter {
       // a guard let go stays up for a moment (elements.js guardEnd): Earth punches its rocks out as while guarding,
       // Water punches spikes off the ice it froze into, Fire's punch throws the wall (elements.js fire.hand)
       const lgE = B.lingering(this, 'earth'), lgW = B.lingering(this, 'water');
-      if (lgW && lgW.ice && lgW.iceShots > 0 && this.el === 'water' && this.buf.hand && this.free('attack') && this.en >= 3) { this.buf.hand = 0; this.startTech(st.tech.icePunch, this.handSide = -this.handSide, true); }
+      if (lgW && (lgW.ice || lgW.waterLinger) && lgW.iceShots > 0 && this.el === 'water' && this.buf.hand && this.free('attack') && this.en >= 3) { this.buf.hand = 0; this.startTech(st.tech.icePunch, this.handSide = -this.handSide, true); }
       if (lgE && this.el === 'earth' && this.buf.hand && this.free('attack') && this.en >= 8) { if (B.guardShatter(this)) { this.buf.hand = 0; this.en -= 8; this.startTech(st.tech.hand, this.handSide = -this.handSide, true); } }
       if (this.guarding && inp.guard && this.el === 'earth' && this.buf.hand && this.en >= 8) { if (B.guardShatter(this)) { this.buf.hand = 0; this.en -= 8; this.startTech(st.tech.hand, this.handSide = -this.handSide, true); } }
       if (this.guarding && inp.guard && this.el === 'water') {
@@ -378,13 +378,17 @@ export class Fighter {
         if (this.counterT > 0) { this.counterT = 0; this.startAction('counter'); w.combat.lunge(this, ACTIONS.counter); w.popup(this, 'COUNTER', true); w.audio.whoosh(0.9); }
         else if (B.spiralRelease && B.spiralRelease(this)) { w.popup(this, 'RELEASE', true); }
         else if (this.suctionPend === this.time) { /* Suction waits for the release (above); nothing on the press */ }
-        else { this.handSide = -this.handSide; const riding = this.el === 'water' && st.tech.surfPunch && ((this.dodgeKind === 'arch' && this.dodgeT > 0) || (this.mob && this.mob.kind === 'surf')); this.startTech(riding ? st.tech.surfPunch : (this.el === 'fire' && this.fireHandTech()) || (this.el === 'earth' && this.earthHandTech()) || this.airPick || st.tech.hand, this.handSide, true); }
+        else { this.handSide = -this.handSide; const riding = this.el === 'water' && st.tech.surfPunch && ((this.dodgeKind === 'arch' && this.dodgeT > 0) || (this.mob && this.mob.kind === 'surf')); this.startTech(riding ? st.tech.surfPunch : (this.el === 'fire' && this.fireHandTech()) || (this.el === 'earth' && this.earthHandTech()) || this.airPick || (this.el === 'water' && this.waterHandTech()) || st.tech.hand, this.handSide, true); }
         this.handHoldT = 0;
       }
       // (21 Nov) Air: LEG tap with the rival beyond 7 m on the floor throws the Air Blades (closer in, the kicks as before;
       // running fast, the Running Kick)
       if (this.buf.leg && this.el === 'air' && this.onGround && !this.charging && canStrike && st.tech.airBlades && this.airDist() > 7 && this.speedNorm <= 0.45 && this.en >= st.tech.airBlades.cost) {
         this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.startTech(st.tech.airBlades, this.handSide = -this.handSide, true);
+      }
+      // (1 Dec) Water: LEG tap with the rival beyond 7 m on the floor raises the ice columns (closer in, the kicks as before)
+      if (this.buf.leg && this.el === 'water' && this.onGround && !this.mob && !this.charging && canStrike && st.tech.iceColumns && this.airDist() > 7 && this.speedNorm <= 0.45 && this.en >= st.tech.iceColumns.cost) {
+        this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.startTech(st.tech.iceColumns, 1, true);
       }
       // (20 Nov, Earth brief) Earth: LEG while GUARD is held: Slab Shackles (8 s cooldown); LEG with the stick pulled away
       // from the rival: Ground Shift (5 s cooldown)
@@ -478,6 +482,23 @@ export class Fighter {
             if (vortex) { this.vortexCd = this.time + 12; this.startTech(st.tech.airVortex, 1); }
             else if (bomb) { this.bombCd = this.time + 4; this.startTech(st.tech.airBomb, 1); }
             else if (st.tech.airSuffocate && this.spT < 0.3 && this.airDist() > 0 && this.airDist() < 4 && (this.smotherCd || 0) <= this.time && this.en >= st.tech.airSuffocate.cost) { this.smotherCd = this.time + 10; this.startTech(st.tech.airSuffocate, 1); }   // (21 Nov) tapped close in: Suffocation
+            else if (this.en >= st.tech.special.cost) this.startTech(st.tech.special, this.handSide);
+          }
+        }
+      }
+      // (1 Dec, Waterbending expansion) Water on the floor: SPECIAL tapped is the Drowning Sphere as before; held 0.3 s and
+      // let go, the water vortex with the rival within 5 m (6 s cooldown), the rolling wave further off (7 s). Without the
+      // energy or on cooldown, the Drowning Sphere. GUARD + SPECIAL and SPECIAL while holding water are unchanged (above).
+      if (this.el === 'water' && st.tech.rollingWave && !this.guarding && !this.holding) {
+        if (this.buf.special && !this.charging && canStrike && this.onGround && !this.mob && (this.spT ?? -1) < 0) { this.buf.special = 0; this.spT = 0; }
+        if ((this.spT ?? -1) >= 0) {
+          const close = this.airDist() > 0 && this.airDist() < 5;
+          if (inp.specialHeld && this.spT < 0.3) { this.spT += dt; if (this.spT >= 0.3) w.popup(this, close ? 'WATER VORTEX' : 'ROLLING WAVE', false); }
+          else {
+            const T = close ? st.tech.waterVortex : st.tech.rollingWave, cdKey = close ? 'vortexCd' : 'waveCd';
+            const big = this.spT >= 0.3 && this.en >= T.cost && (this[cdKey] || 0) <= this.time;
+            this.spT = -1;
+            if (big) { this[cdKey] = this.time + (close ? 6 : 7); this.startTech(T, 1); }
             else if (this.en >= st.tech.special.cost) this.startTech(st.tech.special, this.handSide);
           }
         }
@@ -806,8 +827,19 @@ export class Fighter {
   // most 70 degrees and up / down 25, smoothed; off while down, getting up or knocked out.
   lookAtFoe(dt) {
     const h = this.hero, t = this.target, head = h && h.bones['DEF-head'], neck = h && h.bones['DEF-neck'];
-    const on = !!(head && neck && t && !t.dead && !this.dead && this.action !== 'down' && this.action !== 'getup' && !(this.restrainT > 0));
+    // (1 Dec, after review: "the unnatural head twist during dodging") in Fire's jet dodge the body faces and banks into
+    // its flight; turning the head back to the rival on top of that twisted the neck up to 125 degrees from the chest.
+    // The head now rides with the body through the dodge (blended out and back in, no snap)
+    const jetDodge = this.dodgeKind === 'rocket' && this.dodgeT > 0;
+    const on = !!(head && neck && t && !t.dead && !this.dead && !jetDodge && this.action !== 'down' && this.action !== 'getup' && !(this.restrainT > 0));
     this.lookW = (this.lookW || 0) + ((on ? 1 : 0) - (this.lookW || 0)) * (1 - Math.exp(-8 * dt));
+    // ...and the held Running Arc frame turns and drops the head off the line of the spine: through the dodge the neck
+    // and head ease back to their neutral (bind-pose) set on the chest
+    this.neckFix = (this.neckFix || 0) + ((jetDodge ? 0.85 : 0) - (this.neckFix || 0)) * (1 - Math.exp(-10 * dt));
+    if (head && neck && this.neckFix > 0.01) {
+      if (!h._restLocal) { const sk = h.meshes[0].skeleton, inv = (b) => new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(b)]).invert(); h._restLocal = new Map(); for (const b of [neck, head]) { const m = inv(b.parent).invert().multiply(inv(b)); const q = new THREE.Quaternion(); m.decompose(new THREE.Vector3(), q, new THREE.Vector3()); h._restLocal.set(b, q); } }
+      for (const b of [neck, head]) { b.quaternion.slerp(h._restLocal.get(b), this.neckFix); b.updateWorldMatrix(false, true); }
+    }
     if (!head || !neck || this.lookW < 0.02 || !t || (typeof window !== 'undefined' && window.__noLook)) return;   // (__noLook: tests compare with it off)
     // the head's own forward axis, from the bind pose (the model is bound facing +Z)
     if (!h._headFwd) { const sk = h.meshes[0].skeleton, i = sk.bones.indexOf(head); const bw = new THREE.Matrix4().copy(sk.boneInverses[i]).invert(); h._headFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(bw).invert()).normalize(); }
@@ -1126,6 +1158,20 @@ export class Fighter {
     }
     // (21 Nov, after review: "the air suction doesn't even work!") from 6 m out, past the whip's reach (was 8.5 m), 3 s cooldown (was 5)
     if (d > 6 && st.tech.suction && (this.suctionCd || 0) <= this.time && this.en >= st.tech.suction.cost) { this.suctionCd = this.time + 3; return st.tech.suction; }
+    return null;
+  }
+  // (1 Dec, Waterbending expansion) Water's HAND tap by distance, as Air's: within 3.6 m the whip grab when it is ready (the
+  // whip itself, as before), otherwise the water cloak strikes (jab, cross, sweep); beyond 8 m the ice spear (2 s
+  // between spears); in between, the Water Whip chain as before
+  waterHandTech() {
+    const st = this.style, t = this.target;
+    if (!t || t.dead || !this.onGround || this.mob || this.dodgeT > 0) return null;
+    const d = Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z), lying = t.action === 'down' || t.action === 'getup';
+    if (d < 3.6 && !lying && st.tech.cloak && !this.world.bending.weapons.canWhipGrab(this)) {
+      if (this.time - (this.cloakT ?? -9) > 1.0) this.cloakN = 0;
+      const T = st.tech.cloak[(this.cloakN || 0) % 3]; this.cloakN = (this.cloakN || 0) + 1; this.cloakT = this.time + T.dur; return T;
+    }
+    if (d > 8 && st.tech.iceSpear2 && (this.spearCd || 0) <= this.time && this.en >= st.tech.iceSpear2.cost) { this.spearCd = this.time + 2; return st.tech.iceSpear2; }
     return null;
   }
   airDist() { const t = this.target; return t && !t.dead ? Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) : 0; }
