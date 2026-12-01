@@ -373,22 +373,21 @@ export class Fighter {
         // (the Air Swipe is chosen while the dodge still runs, before the strike ends it)
         this.airPick = this.el === 'air' ? this.airHandTech() : null;   // (chosen while the dodge still runs)
         // (21 Nov) Suction goes on the release of a tap: a HAND kept held is the Twin Air Streams, as before
-        if (this.airPick === st.tech.suction) { this.suctionPend = this.time; this.airPick = null; this.suctionCd = 0; }
+        if (this.airPick === st.tech.suction) { this.suctionPend = this.time; this.tapTech = st.tech.suction; this.airPick = null; this.suctionCd = 0; }
+        // (1 Dec) Water's cloak strikes and ice spear also go on the release of a tap: a HAND kept held is the Twin Water
+        // Whips, as before
+        if (this.el === 'water' && !this.airPick && !(this.mob && this.mob.kind === 'surf')) { const wt = this.waterHandTech(); if (wt) { this.suctionPend = this.time; this.tapTech = wt; if (wt === st.tech.iceSpear2) this.spearCd = 0; } }
         this.buf.hand = 0; if (this.dodgeKind !== 'rocket' && this.dodgeKind !== 'arch') this.dodgeT = 0;
         if (this.counterT > 0) { this.counterT = 0; this.startAction('counter'); w.combat.lunge(this, ACTIONS.counter); w.popup(this, 'COUNTER', true); w.audio.whoosh(0.9); }
         else if (B.spiralRelease && B.spiralRelease(this)) { w.popup(this, 'RELEASE', true); }
         else if (this.suctionPend === this.time) { /* Suction waits for the release (above); nothing on the press */ }
-        else { this.handSide = -this.handSide; const riding = this.el === 'water' && st.tech.surfPunch && ((this.dodgeKind === 'arch' && this.dodgeT > 0) || (this.mob && this.mob.kind === 'surf')); this.startTech(riding ? st.tech.surfPunch : (this.el === 'fire' && this.fireHandTech()) || (this.el === 'earth' && this.earthHandTech()) || this.airPick || (this.el === 'water' && this.waterHandTech()) || st.tech.hand, this.handSide, true); }
+        else { this.handSide = -this.handSide; const riding = this.el === 'water' && st.tech.surfPunch && ((this.dodgeKind === 'arch' && this.dodgeT > 0) || (this.mob && this.mob.kind === 'surf')); this.startTech(riding ? st.tech.surfPunch : (this.el === 'fire' && this.fireHandTech()) || (this.el === 'earth' && this.earthHandTech()) || this.airPick || st.tech.hand, this.handSide, true); }
         this.handHoldT = 0;
       }
       // (21 Nov) Air: LEG tap with the rival beyond 7 m on the floor throws the Air Blades (closer in, the kicks as before;
       // running fast, the Running Kick)
       if (this.buf.leg && this.el === 'air' && this.onGround && !this.charging && canStrike && st.tech.airBlades && this.airDist() > 7 && this.speedNorm <= 0.45 && this.en >= st.tech.airBlades.cost) {
         this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.startTech(st.tech.airBlades, this.handSide = -this.handSide, true);
-      }
-      // (1 Dec) Water: LEG tap with the rival beyond 7 m on the floor raises the ice columns (closer in, the kicks as before)
-      if (this.buf.leg && this.el === 'water' && this.onGround && !this.mob && !this.charging && canStrike && st.tech.iceColumns && this.airDist() > 7 && this.speedNorm <= 0.45 && this.en >= st.tech.iceColumns.cost) {
-        this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.startTech(st.tech.iceColumns, 1, true);
       }
       // (20 Nov, Earth brief) Earth: LEG while GUARD is held: Slab Shackles (8 s cooldown); LEG with the stick pulled away
       // from the rival: Ground Shift (5 s cooldown)
@@ -487,18 +486,20 @@ export class Fighter {
         }
       }
       // (1 Dec, Waterbending expansion) Water on the floor: SPECIAL tapped is the Drowning Sphere as before; held 0.3 s and
-      // let go, the water vortex with the rival within 5 m (6 s cooldown), the rolling wave further off (7 s). Without the
-      // energy or on cooldown, the Drowning Sphere. GUARD + SPECIAL and SPECIAL while holding water are unchanged (above).
+      // let go, the water vortex with the rival within 5 m (6 s cooldown), the rolling wave further off (7 s); held 1 s, the
+      // ice columns (5 s). Without the energy or on cooldown it falls back to the Drowning Sphere. GUARD + SPECIAL and
+      // SPECIAL while holding water are unchanged (above). (The ice columns were on LEG far off at first: that took the
+      // kicks away beyond 7 m, so they moved here, where nothing else was.)
       if (this.el === 'water' && st.tech.rollingWave && !this.guarding && !this.holding) {
         if (this.buf.special && !this.charging && canStrike && this.onGround && !this.mob && (this.spT ?? -1) < 0) { this.buf.special = 0; this.spT = 0; }
         if ((this.spT ?? -1) >= 0) {
           const close = this.airDist() > 0 && this.airDist() < 5;
-          if (inp.specialHeld && this.spT < 0.3) { this.spT += dt; if (this.spT >= 0.3) w.popup(this, close ? 'WATER VORTEX' : 'ROLLING WAVE', false); }
+          if (inp.specialHeld && this.spT < 1.0) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, close ? 'WATER VORTEX' : 'ROLLING WAVE', false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, 'ICE COLUMNS', false); }
           else {
-            const T = close ? st.tech.waterVortex : st.tech.rollingWave, cdKey = close ? 'vortexCd' : 'waveCd';
+            const cols = this.spT >= 1.0 && st.tech.iceColumns, T = cols ? st.tech.iceColumns : close ? st.tech.waterVortex : st.tech.rollingWave, cdKey = cols ? 'columnsCd' : close ? 'vortexCd' : 'waveCd';
             const big = this.spT >= 0.3 && this.en >= T.cost && (this[cdKey] || 0) <= this.time;
             this.spT = -1;
-            if (big) { this[cdKey] = this.time + (close ? 6 : 7); this.startTech(T, 1); }
+            if (big) { this[cdKey] = this.time + (cols ? 5 : close ? 6 : 7); this.startTech(T, 1); }
             else if (this.en >= st.tech.special.cost) this.startTech(st.tech.special, this.handSide);
           }
         }
@@ -752,7 +753,7 @@ export class Fighter {
       this.faceYaw = dampAngle(this.faceYaw, wantYaw, rate, dt);
     }
     if (this.suctionPend !== undefined && this.suctionPend !== null) {
-      if (!this.input.handHeld) { this.suctionPend = null; if (this.el === 'air' && this.free('attack') && this.en >= this.style.tech.suction.cost) { this.suctionCd = this.time + 3; this.startTech(this.style.tech.suction, this.handSide, true); } }
+      if (!this.input.handHeld) { this.suctionPend = null; const T = this.tapTech; if (T && this.free('attack') && this.en >= (T.cost || 0)) { if (T === this.style.tech.suction) this.suctionCd = this.time + 3; if (T === this.style.tech.iceSpear2) this.spearCd = this.time + 2; this.startTech(T, this.handSide, true); } }
       else if (this.time - this.suctionPend > 0.25) this.suctionPend = null;
     }
     // (21 Nov) sent spiralling back by an Air kick: the body turns over and over through the flight (combat.js)

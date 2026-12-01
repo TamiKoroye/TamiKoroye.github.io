@@ -564,8 +564,8 @@ STYLES.air.tech.airSuffocate = T({ name: 'Suffocation', clip: 'magic_2h', clipSp
 // same buttons by distance, tap or hold, as Air's do (fighter.js waterHandTech, the LEG and SPECIAL blocks):
 //   HAND tap, the rival within 3.6 m: the whip grab when it is ready (as before), otherwise the water cloak strikes
 //   HAND tap, 3.6 to 8 m: the Water Whip chain (as before); beyond 8 m: the ice spear
-//   LEG tap beyond 7 m: the ice columns (closer in, the kicks as before)
-//   SPECIAL tapped: the Drowning Sphere (as before); held 0.3 s: the water vortex (rival within 5 m) or the rolling wave
+//   SPECIAL tapped: the Drowning Sphere (as before); held 0.3 s: the water vortex (rival within 5 m) or the rolling wave;
+//   held 1 s: the ice columns (LEG is unchanged)
 STYLES.water.tech.cloak = [
   T({ name: 'Water Cloak Jab', clip: 'fire_jab', clipSpeed: 1.8, dur: 0.42, cost: 4, cancel: 0.6, upper: true, move: 1.2, lunge: 4, keys: K0, events: [[0.35, 'water.cloak0']] }),
   T({ name: 'Water Cloak Cross', clip: 'fire_punch', clipSpeed: 1.8, dur: 0.42, cost: 4, cancel: 0.6, upper: true, move: 1.2, lunge: 4, keys: K0, events: [[0.35, 'water.cloak1']] }),

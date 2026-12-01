@@ -52,7 +52,9 @@ const CHECKS = {
   async review18c() {
     // 18 Nov, third review
     await setup('water', 'fire', 6); const ws = (await step(50, 'P.hero.curName')).slice(20);
-    check("Water's fighting stance is the crouched ready stance (water_ready)", ws.every(c => c === 'water_ready'), `clips ${[...new Set(ws)].join(', ')}`);
+    // (1 Dec, the user's brief: "correct [Water's] neutral stance using an appropriate Tai Chi-inspired posture") the stance
+    // is now the Tai Chi ready posture, water_idle (was the crouched water_ready); the check follows the new stance
+    check("Water's fighting stance is the Tai Chi ready posture (water_idle)", ws.every(c => c === 'water_idle'), `clips ${[...new Set(ws)].join(', ')}`);
     await setup('fire', 'earth', 6); await step(10);
     const fl = await step(60, "E.world.fx.flip.sheets ? Object.values(E.world.fx.flip.sheets).reduce((s, sh) => s + (sh.n || 0), 0) : -1");
     check('Fire at rest: no flames on the hands', Math.max(...fl) === 0, `flame sprites alive at rest: up to ${Math.max(...fl)}`);
@@ -101,7 +103,7 @@ const CHECKS = {
     // 18 Nov, second review (phone recording r21)
     // 1. Water lifted on its column stands in the water stance (no Falling Into Pool flailing)
     await setup('water', 'earth', 6); await step(20); await page.keyboard.down('Space'); const lift = await step(70, 'P.hero.curName'); await page.keyboard.up('Space'); await step(90);
-    check('Water lift: stands on the column in the water stance (no flailing pose)', !lift.some(c => /water_pool/.test(c)) && lift.slice(30).filter(c => /water_ready/.test(c)).length > 25, `clips ${[...new Set(lift)].join(', ')}`);
+    check('Water lift: stands on the column in the water stance (no flailing pose)', !lift.some(c => /water_pool/.test(c)) && lift.slice(30).filter(c => /water_idle/.test(c)).length > 25   /* (1 Dec: the water stance is now water_idle, the Tai Chi posture; was water_ready) */, `clips ${[...new Set(lift)].join(', ')}`);
     // 2. riding the ice: HAND punches throw water / ice balls, no whips
     await setup('water', 'earth', 5); await step(20);
     // (DODGE held: the arch runs on into the ice surf, so all three punches are thrown while riding)
@@ -257,7 +259,7 @@ const CHECKS = {
     await page.keyboard.down('KeyA'); await page.keyboard.down('ShiftLeft'); const b = await step(2, probe); await page.keyboard.up('ShiftLeft'); await page.keyboard.up('Space');
     const c = await step(12, probe); await tap('KeyF'); const dd = await step(60, probe); await page.keyboard.up('KeyA');
     const peak = Math.max(...a.map(r => r.h)), lifted = a.filter(r => r.jet);
-    check('Water lift: water round the body and under the feet raises the bender high, standing in the water stance', peak > 4.5 && lifted.length > 20 && lifted.slice(10).every(r => r.wrap) && lifted.slice(15).every(r => r.cur === 'water_ready')   /* (18 Nov, second review: Falling Into Pool flailed; the water stance on the column; third review: that stance is now water_ready) */, `peak ${peak} m, lifted ${lifted.length} frames, wrap ${lifted.slice(10).every(r => r.wrap)}, pose ${[...new Set(lifted.map(r => r.cur))].join(',')}`);
+    check('Water lift: water round the body and under the feet raises the bender high, standing in the water stance', peak > 4.5 && lifted.length > 20 && lifted.slice(10).every(r => r.wrap) && lifted.slice(15).every(r => r.cur === 'water_idle')   /* (1 Dec: the water stance is now water_idle; was water_ready) */   /* (18 Nov, second review: Falling Into Pool flailed; the water stance on the column; third review: that stance is now water_ready) */, `peak ${peak} m, lifted ${lifted.length} frames, wrap ${lifted.slice(10).every(r => r.wrap)}, pose ${[...new Set(lifted.map(r => r.cur))].join(',')}`);
     const arch = [...b, ...c, ...dd].filter(r => r.d);
     check('Water lift: DODGE up there slides down on an ice arch, striking on the way', arch.length > 30 && arch[0].h > 3 && arch.some(r => r.tech) && [...c, ...dd].at(-1).h < 0.3, `arch from ${arch.length ? arch[0].h : '-'} m over ${arch.length} frames, strike ${[...new Set(arch.map(r => r.tech).filter(Boolean))]}, end height ${[...c, ...dd].at(-1).h}`);
   },
@@ -315,13 +317,17 @@ const CHECKS = {
   async lingerWater() {
     await setup('water', 'fire', 5); await step(20);
     await page.keyboard.down('KeyQ'); await step(40); await page.keyboard.up('KeyQ'); await step(10);
-    const ice = await ev('!!(P.defense && P.defense.ice && P.defense.lingering)');
+    // (1 Dec, the user's brief: "make Water's guard remain active like Air's persistent guard ... ripples, splashes ... fire
+    // striking the guard should produce steam") let go, the shield now stays up as water and goes with the bender (it used
+    // to freeze into an ice wall where it stood); the four punches still shoot four ice shards off it. The check asks for
+    // the lingering water shield (was: the lingering ice wall)
+    const ice = await ev('!!(P.defense && P.defense.waterLinger && P.defense.lingering)');
     const hp0 = await ev('O.hp');
     let spears = 0;
     for (let i = 0; i < 4; i++) { await tap('KeyF'); const r = await step(24, "E.world.bending.objs.filter(o => o.kind === 'iceSpear' && o.owner === P && o.state !== 'dead').length"); spears = Math.max(spears, Math.max(...r)); }
     await step(40);
     const left = await ev('P.defense ? P.defense.iceShots : 0'), hp1 = await ev('O.hp');
-    check('Water: shield turns to ice on release; four punches shoot four spikes off it', ice && left === 0, `ice ${ice}, spikes left ${left}, most spikes in flight at once ${spears}, rival hp ${hp0} -> ${hp1}`);
+    check('Water: the shield stays up as water on release; four punches shoot four ice shards off it', ice && left === 0, `water shield lingering ${ice}, spikes left ${left}, most spikes in flight at once ${spears}, rival hp ${hp0} -> ${hp1}`);
   },
   async lingerFire() {
     await setup('fire', 'earth', 5); await step(20);
