@@ -161,18 +161,25 @@ check('styles named after their martial arts', styleData.earth.art === 'Hung Gar
 
 // ======================================================================== element switching
 head('Element switching');
+// (2 Dec, owner's rule: "once one bending has been chosen, he should be stuck until that round ends. They should not be
+// able to switch mid game. Except the character that can use all four elements.") Until r46 this section checked that
+// the element buttons switch instantly while running mid-fight; that is now forbidden, so it checks the opposite: during
+// the fight a press changes nothing; in the round intro (before FIGHT!) the buttons still choose the element.
 await setup({ locked: false, el: 'earth', p: [0, 0, -14], o: [20, 0, 20] });
 await stick(0, -80); await stepN(10);
+const pressEl = async (el) => { const b = await page.locator(`.el[data-el="${el}"]`).boundingBox(); await fDown(7, b.x + b.width / 2, b.y + b.height / 2); await stepN(2); await fUp(7); await stepN(4); };
+const midFight = [];
+for (const el of ['fire', 'water', 'air']) { await pressEl(el); midFight.push(await S(() => window.__EF.player.el)); }
+await stickUp();
+check('element buttons do nothing during the fight (the element is locked for the round)', midFight.every(e => e === 'earth'), midFight.join(' -> '));
 const sw = [];
 for (const el of ['fire', 'water', 'air', 'earth']) {
-  const c = await btnCenter(`elements .el[data-el="${el}"]`.replace('elements ', '')).catch(() => null);
-  const b = await page.locator(`.el[data-el="${el}"]`).boundingBox();
-  await fDown(7, b.x + b.width / 2, b.y + b.height / 2); await stepN(2); await fUp(7); await stepN(4);
-  sw.push(await S((el) => { const p = window.__EF.player, c = p.mesh.geometry.attributes.color, i = p.sashIdx[0]; return { el: p.el, want: el, sp: Math.hypot(p.vel.x, p.vel.z), sash: [c.getX(i), c.getY(i), c.getZ(i)], active: document.querySelector('.el.active').dataset.el }; }, el));
+  await S(() => { const st = window.__EF.state; st.phase = 'intro'; st.phaseT = 0; });   // (the intro before each round)
+  await pressEl(el);
+  sw.push(await S((el) => { const p = window.__EF.player, c = p.mesh.geometry.attributes.color, i = p.sashIdx[0]; return { el: p.el, want: el, sash: [c.getX(i), c.getY(i), c.getZ(i)] }; }, el));
 }
-await stickUp();
-check('element buttons switch instantly while running (touch)', sw.every(s => s.el === s.want && s.active === s.want), sw.map(s => s.el).join(' -> '));
-check('switching does not interrupt movement', sw.every(s => s.sp > 4), sw.map(s => s.sp.toFixed(1)).join(', ') + ' m/s');
+await S(() => { const st = window.__EF.state; st.phase = 'fight'; });
+check('in the round intro the element buttons choose the element', sw.every(s => s.el === s.want), sw.map(s => s.el).join(' -> '));
 check('the sash takes each element\'s colour', new Set(sw.map(s => s.sash.map(v => v.toFixed(2)).join())).size === 4);
 
 // ======================================================================== per-element techniques

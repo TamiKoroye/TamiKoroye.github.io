@@ -98,6 +98,34 @@ export class Fighter {
     if (!quiet) { this.world.popup(this, this.style.name.toUpperCase(), true); this.world.audio.whoosh(0.3); }
   }
 
+  // (2 Dec) the four-element fighter (the player's "All four", the villain The Unbound): no switching buttons; each
+  // button bends its own element: HAND Fire, LEG Air, SPECIAL Water, GUARD Earth (DODGE and JUMP keep whichever element
+  // was used last). Every tap, long-press and distance move of that element on that button is there
+  setAllElements(on) {
+    this.allEl = !!on;
+    if (on) { this.setElement('fire', true); if (this.hero) this.hero.setSash(0xf2f2f2); }
+  }
+  unboundPick(inp) {
+    const gNew = inp.guard && !this._gPrev; this._gPrev = !!inp.guard;
+    const key = gNew ? 'guard' : inp.special ? 'special' : inp.hand ? 'hand' : inp.leg ? 'leg' : null;
+    const want = { guard: 'earth', special: 'water', hand: 'fire', leg: 'air' }[key] || null;
+    if (want) { this.pendEl = want; this.pendT = 0.45; this.pendKey = key; }
+    this.pendT = (this.pendT || 0) - (inp.dt || 1 / 60);
+    if (!this.pendEl || this.pendT <= 0) { this.pendEl = null; return; }
+    if (this.pendEl === this.el) { this.pendEl = null; return; }
+    // the element changes on the press (a strike already under way plays out; the next one comes from the new element),
+    // but not while something of the old element is held, charged, guarded or ridden: then once that ends
+    const free = !this.holding && !this.charging && !this.guarding && !this.bombDive && (this.spT ?? -1) < 0 && this.handHoldT < 0 && this.legHoldT < 0 && !this.suctionPend;
+    // until then the press waits (it would otherwise come out as the old element's move), and is made after the change
+    if (!free) { if (this.pendKey && this.pendKey !== 'guard') { inp[this.pendKey] = false; this.buf[this.pendKey] = 0; } return; }
+    if (this.mob && this.mob.el !== this.pendEl) this.endMob();   // (a ride or flight of the old element ends, as switching did)
+    this.el = this.pendEl; this.style = STYLES[this.el]; this.pendEl = null;
+    if (this.pendKey && this.pendKey !== 'guard' && !inp[this.pendKey]) this.buf[this.pendKey] = 0.45;
+    const col = this.mesh.geometry.attributes.color, c = new THREE.Color(this.style.sash);
+    for (const i of this.sashIdx) col.setXYZ(i, c.r, c.g, c.b);
+    col.needsUpdate = true; if (this.hero) this.hero.setSash(this.style.sash);
+  }
+
   reset(x, z, yaw) {
     this.pos.set(x, 0, z); this.vel.set(0, 0, 0);
     this.yaw = this.faceYaw = this.prevFace = yaw; this.spinYaw = 0;
@@ -205,6 +233,7 @@ export class Fighter {
   // ------------------------------------------------------------ simulation
   update(dt) {
     if (!(dt > 0)) return;
+    if (this.allEl) this.unboundPick(this.input);   // (before the style is read below)
     const w = this.world, inp = this.input, st = this.style, B = w.bending;
     this.time += dt;
     this.dodgeCd -= dt; this.guardCd -= dt; this.noEnPopT = (this.noEnPopT || 0) - dt; this.perfectT = (this.perfectT || 0) - dt; this.blockPopT = (this.blockPopT || 0) - dt; this.invuln -= dt; this.comboTimer -= dt; this.stunT -= dt; this.counterT -= dt;

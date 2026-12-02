@@ -86,3 +86,19 @@ white spray mist now.
 Sound On/Off, Particle effects Full/Low/Off, Screen shake On/Off, Damage numbers On/Off; remembered on the device.
 Particles Off removes sprays, dust, sparks, smoke, wind streaks, rings, debris and floor marks; the bending itself
 (whips, flames, rock, water, wind bodies, ice) still shows.
+
+## r47 (2 Dec): sound switch, element lock, the four-element fighter
+
+- Sound: besides the pause menu, a SOUND / MUTED button on the fight screen (next to LOCK) and a Sound row on the main
+  menu. Switching it off before the first touch now keeps the volume at zero when the game's audio starts.
+- "Once one bending has been chosen, he should be stuck until that round ends": the element buttons work in the menu
+  (new row: Your element) and in the intro before a round; during the fight they do nothing and only the chosen element
+  shows on the bar.
+- The four-element fighter: Your element "All four" for the player, Rival "The Unbound" for the villain. No switching:
+  each button bends its own element, with every tap, long-press and distance move that element has on that button:
+  HAND Fire, LEG Air, SPECIAL Water, GUARD Earth (stone guard, the Rock Man when held). DODGE and JUMP use the element
+  used last. The sash shows the element in use. A press made while something of another element is held, charged or
+  guarded waits until that ends, then comes out as the new element's move (it never comes out as the old one's).
+- Tests: play-test's element-switching section and acceptance check 9 tapped the element buttons mid-fight, which is
+  now forbidden. They now check that a press during the fight is ignored and choose the element in the round intro
+  (comments in the tests).

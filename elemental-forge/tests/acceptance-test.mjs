@@ -88,7 +88,19 @@ const up = async (b) => { const q = fingers.get(ids[b]); fingers.delete(ids[b]);
 const tap = async (b, len = 4) => { await down(b); await run(len); await up(b); await run(3); };
 const stick = async (dx, dy) => { if (!fingers.has(1)) { fingers.set(1, { x: 160, y: 300, id: 1 }); await touch('touchStart', [...fingers.values()]); await settle(); } fingers.set(1, { x: 160 + dx, y: 300 + dy, id: 1 }); await touch('touchMove', [...fingers.values()]); await settle(); };
 const stickUp = async () => { const q = fingers.get(1); fingers.delete(1); if (q) await touch('touchEnd', [q]); await settle(); };
-const element = async (e) => { const q = { ...pos['el-' + e], id: 20 }; await touch('touchStart', [...fingers.values(), q]); await sleep(20); await touch('touchEnd', [q]); await settle(); await run(4); };
+// (2 Dec, owner's rule: the element is locked for the round, chosen before the fight starts) the element is chosen with
+// its button in the intro before a round (FIGHT! follows 1.3 s later), as a player now does; until r46 it was tapped
+// mid-fight. elLocked records whether a press made during the fight was ignored, as it must be.
+const elLocked = [];
+const element = async (e) => {
+  const q = { ...pos['el-' + e], id: 20 };
+  const before = await page.evaluate(() => window.__EF.player.el);
+  await touch('touchStart', [...fingers.values(), q]); await sleep(20); await touch('touchEnd', [q]); await settle(); await run(4);
+  if (e !== before) elLocked.push(await page.evaluate((b) => window.__EF.player.el === b, before));
+  await page.evaluate(() => { const st = window.__EF.state; st.phase = 'intro'; st.phaseT = 0; });
+  await touch('touchStart', [...fingers.values(), q]); await sleep(20); await touch('touchEnd', [q]); await settle(); await run(4);
+  await waitFight();
+};
 const mark = () => log.length;
 // a player presses when their fighter can act: wait (in game time) until not trapped, stunned, hit or mid-move
 const whenFree = async () => { for (let i = 0; i < 90; i++) { const ok = await page.evaluate(() => { const p = window.__EF.player; return !p.action && !(p.restrainT > 0) && !(p.stunT > 0) && p.dodgeT <= 0 && window.__EF.state.phase === 'fight'; }); if (ok) return; log.push(await frame()); } };
@@ -143,7 +155,7 @@ check('7 attacks while moving: authored upper body over authored footwork, never
   els.map(el => `${el}: ${movingTech(el).length} frames, legs ${[...new Set(movingTech(el).map(r => r.layer || r.clip))].join('/')}`).join('; '));
 const repeatTechs = els.map(el => new Set(perEl[el].repeat.filter(isTech).map(r => r.tech + r.clip)).size);
 check('8 six quick attacks per element without refilling energy all play authored clips', els.every(el => reachAuthored(perEl[el].repeat, isTech)) && repeatTechs.every(n => n >= 2), `distinct strikes ${repeatTechs.join('/')}, energy at the end ${els.map(el => Math.round(perEl[el].repeat.at(-1).en)).join('/')}, strikes without bending ${log.filter(r => r.unp).length} frames`);
-check('9 switching through all four elements via the element buttons', els.every(el => perEl[el].punch.some(r => r.el === el)), els.join(' -> '));
+check('9 switching through all four elements via the element buttons (in the round intro; locked during the fight)', els.every(el => perEl[el].punch.some(r => r.el === el)) && elLocked.length > 0 && elLocked.every(Boolean), els.join(' -> ') + `; presses during the fight ignored ${elLocked.filter(Boolean).length}/${elLocked.length}`);
 check('SPECIAL plays its authored clip in every element', all('special', isTech), els.map(el => `${el}: ${[...new Set(perEl[el].special.filter(isTech).map(r => r.clip))].join('/')}`).join('; '));
 const techFrames = log.filter(r => r.act === 'tech' || r.guard || r.hold || r.charge);
 const procedural = techFrames.filter(r => !r.hero || !r.authored || r.wU > 0.05 || r.wL > 0.05);

@@ -148,8 +148,13 @@ function startMatch() {
   state.wins = [0, 0]; state.round = 1;
   ai.setDifficulty(state.difficulty);
   startRound();
-  opp.setElement(state.rivalEl === 'random' ? ELEMENTS[Math.floor(Math.random() * 4)] : state.rivalEl, true);
-  $('opp-name').textContent = 'RIVAL · ' + opp.style.name.toUpperCase();
+  // (2 Dec) The Unbound: the villain who bends all four elements; each button is its own element (HAND Fire, LEG Air,
+  // SPECIAL Water, GUARD Earth). The player can choose the same in the menu (Your element: All four)
+  opp.setAllElements(state.rivalEl === 'all');
+  if (state.rivalEl !== 'all') opp.setElement(state.rivalEl === 'random' ? ELEMENTS[Math.floor(Math.random() * 4)] : state.rivalEl, true);
+  player.setAllElements(state.yourEl === 'all');
+  if (state.yourEl && state.yourEl !== 'all') player.setElement(state.yourEl, true);
+  $('opp-name').textContent = opp.allEl ? 'THE UNBOUND · ALL FOUR' : 'RIVAL · ' + opp.style.name.toUpperCase();
 }
 function startRound() {
   placeFighters();
@@ -256,14 +261,17 @@ function playerInput(inp) {
 const hud = { php: $('p-hp'), pen: $('p-en'), ohp: $('o-hp'), oen: $('o-en'), omini: $('o-hp-mini'), ret: $('reticle'), lock: $('lock-marker'), tag: $('opp-tag'), lockBtn: $('btn-lock'), leg: $('btn-leg'), hand: $('btn-hand'), stick: $('stick-base'), pad: $('action-pad') };
 // Element HUD: button sub-labels, active element, held-object pips
 let hudEl = null;
+let hudAll = false;
 function refreshElementHUD() {
   const st = player.style;
   hudEl = player.el;
   for (const b of document.querySelectorAll('.el')) b.classList.toggle('active', b.dataset.el === player.el);
   const set = (id, t) => { const sm = $(id).querySelector('small'); if (sm) sm.textContent = t; };
-  set('btn-hand', st.labels.hand); set('btn-leg', st.labels.leg); set('btn-guard', st.labels.guard); set('btn-special', st.labels.special);
+  // (2 Dec) the four-element fighter: each button names its own element's move (HAND Fire, LEG Air, SPECIAL Water, GUARD Earth)
+  const L = player.allEl ? { hand: STYLES.fire.labels.hand, leg: STYLES.air.labels.leg, guard: STYLES.earth.labels.guard, special: STYLES.water.labels.special } : st.labels;
+  for (const k of ['hand', 'leg', 'guard', 'special']) { const b = $('btn-' + k); set('btn-' + k, L[k]); if (b) { b._airLab = null; b.classList.remove('airalt'); } }
   hud.pad.style.setProperty('--elc', '#' + st.color.toString(16).padStart(6, '0'));
-  $('style-tag').textContent = st.art.toUpperCase();
+  $('style-tag').textContent = player.allEl ? 'ALL FOUR ELEMENTS' : st.art.toUpperCase();
 }
 // Star layout: JUMP top, GUARD upper-left, DODGE upper-right, HAND lower-left, LEG lower-right, SPECIAL centre.
 function layoutStar() {
@@ -355,7 +363,10 @@ function step(dt) {
   inp.dt = dt;
   if (inp.pressed.lock) { state.locked = !state.locked; if (state.locked) { const t = pickTarget(); if (t) { player.target = t; } else state.locked = false; } }
   if (opp.dead && state.locked) state.locked = state.phase === 'fight';
-  if (inp.pressed.el && state.phase !== 'menu') player.setElement(inp.pressed.el);
+  // (2 Dec, owner's rule: "once one bending has been chosen, he should be stuck until that round ends") the element
+  // buttons work only before the fight starts (menu choice, or the round intro); the four-element fighter never needs them
+  if (inp.pressed.el && state.phase !== 'menu' && state.phase !== 'fight' && !player.allEl) player.setElement(inp.pressed.el);
+  { const bar = $('elements'), lock = state.phase === 'fight' && !player.allEl; if (bar.classList.contains('locked') !== lock) bar.classList.toggle('locked', lock); if (bar.classList.contains('unbound') !== !!player.allEl) bar.classList.toggle('unbound', !!player.allEl); }
   state.aimHold -= dt;
 
   const active = state.phase === 'fight' || state.phase === 'intro' || state.phase === 'ko';
@@ -375,7 +386,8 @@ function step(dt) {
   // where the rival is (as Fire's HAND does): HAND reads PALM COMBO close in, SUCTION far off, AIR SWIPE in the dodge,
   // otherwise AIR WHIP · HOLD BLAST; LEG reads AIR BLADES far off, HOLD: AIR BOMB in the air; SPECIAL reads TORNADO · HOLD,
   // then AIR BOMB and AIR VORTEX as it is held
-  if (player.el === 'air') {
+  if (player.allEl) { if (hudAll !== true) { hudAll = true; refreshElementHUD(); } }   // (labels fixed per button, set in refreshElementHUD)
+  else if ((hudAll && (hudAll = false, refreshElementHUD(), false)) || player.el === 'air') {
     const P = player, L = P.style.labels, gl = (P.dodgeKind === 'glide' || P.dodgeKind === 'flip') && P.dodgeT > 0, sp = P.spT ?? -1;
     const d = P.airDist ? P.airDist() : 0, ready = (P.suctionCd || 0) <= P.time;
     const want = { 'btn-hand': gl ? 'AIR SWIPE' : P.onGround && d > 0 && d < 3.0 ? 'PALM COMBO' : P.onGround && d > 6 && ready ? 'SUCTION' : L.hand,
@@ -420,6 +432,7 @@ segment('quality', 'q', v => { state.quality = v; applyQuality(); });
 segment('autocam', 'a', v => { camCtl.autoCam = v === 'on'; });
 $('sens').addEventListener('input', e => { controls.sens = parseFloat(e.target.value); });
 segment('rival-el', 'r', v => { state.rivalEl = v; });
+segment('your-el', 'y', v => { state.yourEl = v; });
 // venue: chosen in the menu (or ?venue=barn); FIGHT waits until the venue has loaded
 state.venueReady = Promise.resolve();
 const chooseVenue = (v) => { state.venueReady = world.arena.setVenue(v).catch(e => { LOAD.errors.push('Venue: ' + (e && e.message || e)); console.error(e); }); $('venue').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === v)); return state.venueReady; };
@@ -438,10 +451,14 @@ const applyOpt = () => {
   if (world.audio.master) world.audio.master.gain.value = o.sound ? 0.9 : 0;
   world.fx.level = o.fx;
   const mark = (id, v) => $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.o === v));
-  mark('opt-sound', o.sound ? 'on' : 'off'); mark('opt-fx', String(o.fx)); mark('opt-shake', o.shake ? 'on' : 'off'); mark('opt-pop', o.pop ? 'on' : 'off');
+  mark('opt-sound', o.sound ? 'on' : 'off'); mark('menu-sound', o.sound ? 'on' : 'off'); $('btn-mute').textContent = o.sound ? 'SOUND' : 'MUTED'; $('btn-mute').classList.toggle('off', !o.sound); mark('opt-fx', String(o.fx)); mark('opt-shake', o.shake ? 'on' : 'off'); mark('opt-pop', o.pop ? 'on' : 'off');
 };
 const saveOpt = () => { try { localStorage.setItem('ef-settings', JSON.stringify(state.opt)); } catch (_) {} applyOpt(); };
 segment('opt-sound', 'o', v => { state.opt.sound = v === 'on'; saveOpt(); });
+// (2 Dec, after review: "I need the option of removing sounds") also on the main menu and as a button on the fight
+// screen (SOUND / MUTED, next to LOCK), not only in the pause menu
+segment('menu-sound', 'o', v => { state.opt.sound = v === 'on'; saveOpt(); });
+$('btn-mute').addEventListener('pointerdown', (e) => { e.stopPropagation(); state.opt.sound = !state.opt.sound; saveOpt(); });
 segment('opt-fx', 'o', v => { state.opt.fx = parseFloat(v); saveOpt(); });
 segment('opt-shake', 'o', v => { state.opt.shake = v === 'on'; if (!state.opt.shake) camCtl.shakeAmt = 0; saveOpt(); });
 segment('opt-pop', 'o', v => { state.opt.pop = v === 'on'; saveOpt(); });
