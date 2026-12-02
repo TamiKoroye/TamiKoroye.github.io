@@ -43,3 +43,16 @@ Drive pose folder (17 concept drawings) and the Ani folder (43 concept sheets, 1
 timing; none is a 3D animation that can drive the character. Two of the videos are clips of other games (a Daredevil VR
 game; a streamer playing a different bending game). The 25 Waterbending Abilities video: ice columns, the wave, water
 arms, spears.
+
+## After the critique and review (2 Dec, r45)
+
+| Complaint | Change |
+|---|---|
+| Fire glide: "he just stares at the floor whilst dodging" (r44) | through the jet dodge the head is level and faces along the line of travel, turned about a third of the way toward the rival (about 65 degrees off the chest at most; r43 was 125, r44 looked down) |
+| Ice spear balloons into a sheet 5 to 6 m wide as it forms | its length was scaled twice; now about 0.35 m of water gathered, drawn out to the span of the hands, 1.6 m frozen; ice grows along the water from the back to the point over 0.22 s with frost at the front; thrown at that size (it was enlarged to 4 m in flight) |
+| Water cloak looks like a straight energy bar; boxing jab and cross | the water stays on both forearms for 6 s after the last strike; the middle and the tip follow the arm on springs so the stream bends and trails; spray at the tip; the strikes are the Tai Chi parry-and-punch and brush-knee palm from the pack (the sweep is kept); the striking arm is whichever hand is out in front |
+| Rolling wave pale and glassy | its own shading: deep blue at the floor, lighter up the face, white foam over the crest, flowing streaks, nearly opaque; a band of foam rolls along the lip; foam at its foot |
+| Water vortex: three flat hoops | four streams spiral up round the bender from the floor to over his head, turning and widening, with a ring at the floor, spray and foam; thin enough to see him through it |
+| Ice columns appear with no water | a stream of water runs along the floor to the rival in 0.3 s and the columns freeze up behind it, taller and thicker (size 2.4, was 1.9) |
+| "The slamming doesn't seem like it has damaging effect compared to others" | Whip Slam 24 damage (was 16), a wider crater, a bigger shake and hit stop, water bursting up round the body with ice shards, spray and dust; every Water blow that lands now throws 25 % harder with a burst of spray and drops, and a ring of water on the floor on a stagger or knockdown |
+| Air Suffocation should look like thicker pale air | a milky core the head shows dimly through, two shells of wind turning against each other, pale mist rolling off it; slightly larger |

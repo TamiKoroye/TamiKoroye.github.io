@@ -189,9 +189,9 @@ export class AirSkills {
     if (!t || Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z) > 7 || t.invuln > 0) { w.audio.gust(0.5); return; }
     // (2 Dec, after review: "should look thicker pale air") a dense, pale ball: a milky core the head shows dimly
     // through, two shells of swirling wind turning against each other, and pale mist rolling off it
-    const m = this.body(this.sphereGeo, { opacity: 1.0, twist: 6, flow: -4, color: 0xf2f6fa });
-    const m2 = this.body(this.sphereGeo, { opacity: 0.9, twist: -9, flow: 5, color: 0xe8eff5 });
-    const core = new THREE.Mesh(this.sphereGeo, new THREE.MeshBasicMaterial({ color: 0xeef3f7, transparent: true, opacity: 0.5, depthWrite: false }));
+    const m = this.body(this.sphereGeo, { opacity: 0.85, twist: 3, flow: -4, color: 0xf2f6fa });
+    const m2 = this.body(this.sphereGeo, { opacity: 0.75, twist: -4, flow: 5, color: 0xe8eff5 });
+    const core = new THREE.Mesh(this.sphereGeo, new THREE.MeshBasicMaterial({ color: 0xeef3f7, transparent: true, opacity: 0.6, depthWrite: false }));
     core.renderOrder = 4; w.scene.add(core);
     this.smothers.push({ f, t, m, m2, core, t0: 0, tick: 0.4 });
     for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; w.fx.wind(t.chestPos(_v).add(_v2.set(Math.cos(a) * 1.4, 0.5, Math.sin(a) * 1.4)), _v3.set(-Math.cos(a) * 6, 0.4, -Math.sin(a) * 6), 0.5, 0.3); }
