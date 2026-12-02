@@ -61,8 +61,8 @@ const world = {
   fx: new FX(scene, camera), audio: new Audio(),
   hitStopT: 0,
   hitStop(t) { this.hitStopT = Math.max(this.hitStopT, t); },
-  shake(a, at) { const d = at ? at.distanceTo(camera.position) : 0; camCtl.shake(a * clamp(1.4 - d / 25, 0.3, 1)); },
-  popup(f, text, block) { popup(f, text, block); },
+  shake(a, at) { if (!state.opt.shake) return; const d = at ? at.distanceTo(camera.position) : 0; camCtl.shake(a * clamp(1.4 - d / 25, 0.3, 1)); },
+  popup(f, text, block) { if (!state.opt.pop) return; popup(f, text, block); },
 };
 world.arena = new Arena(scene, renderer);
 world.combat = new Combat(world);
@@ -95,6 +95,7 @@ const ai = new AI(world, opp, player, 'normal');
 
 // ------------------------------------------------------------------ settings / state
 const state = {
+  opt: { sound: true, fx: 1, shake: true, pop: true },   // (pause menu options, remembered on the device)
   difficulty: 'normal', quality: 'high', locked: true, aimHold: 0, rivalEl: 'random', btnSize: 1, btnSpread: 1,
   round: 1, wins: [0, 0], phase: 'menu', phaseT: 0, paused: false,
   pixelRatio: 1, frameAvg: 16, perfT: 0, stickFullT: 0, manual: false,
@@ -388,8 +389,8 @@ function step(dt) {
     const P = player, L = P.style.labels, d = P.airDist ? P.airDist() : 0, sp = P.spT ?? -1, ground = P.onGround && !P.mob;
     const grab = d > 0 && d < 3.6 && world.bending.weapons.canWhipGrab(P);
     const want = { 'btn-hand': ground && d > 0 && d < 3.6 ? (grab ? 'WHIP GRAB' : 'WATER CLOAK') : ground && d > 8 && (P.spearCd || 0) <= P.time ? 'ICE SPEAR' : L.hand,
-      'btn-leg': L.leg,
-      'btn-special': sp >= 1 ? 'ICE COLUMNS' : sp >= 0.3 ? (d > 0 && d < 5 ? 'WATER VORTEX' : 'ROLLING WAVE') : L.special };
+      'btn-leg': !P.onGround && !P.mob && P.pos.y - P.groundY > 0.5 ? 'HOLD: ICE METEOR' : ground && d > 8 ? 'WATER DISC' : L.leg,
+      'btn-special': sp >= 1 ? (d > 0 && d < 4 && (P.prisonCd || 0) <= P.time ? 'ICE PRISON' : 'ICE COLUMNS') : sp >= 0.3 ? (d > 0 && d < 5 ? 'WATER VORTEX' : 'ROLLING WAVE') : L.special };
     for (const id in want) { const b = $(id); if (b && b._airLab !== want[id]) { b._airLab = want[id]; const sm = b.querySelector('small'); if (sm) sm.textContent = want[id]; b.classList.toggle('airalt', want[id] !== L[id.slice(4)]); } }
   } else for (const id of ['btn-hand', 'btn-leg', 'btn-special']) { const b = $(id); if (b && b._airLab) { b._airLab = null; b.classList.remove('airalt'); const sm = b.querySelector('small'); if (sm) sm.textContent = player.style.labels[id.slice(4)]; } }
   // Fire holding GUARD: the SPECIAL button reads DRAGON BREATH (GUARD + SPECIAL breathes fire) and glows
@@ -429,6 +430,23 @@ const savePrefs = () => { try { localStorage.setItem('ef-controls', JSON.stringi
 $('btn-size').addEventListener('input', e => { state.btnSize = parseFloat(e.target.value); layoutStar(); savePrefs(); });
 $('btn-spread').addEventListener('input', e => { state.btnSpread = parseFloat(e.target.value); layoutStar(); savePrefs(); });
 loadPrefs();
+// (2 Dec, owner's request) Sound, particle effects, screen shake and damage numbers can be turned off in the pause
+// menu; the choice is remembered on the device. Particle effects Off removes the sprays, dust, sparks, smoke, wind
+// streaks, rings, debris and floor marks; the bending itself (whips, flames, rock, water, the wind bodies) still shows.
+const applyOpt = () => {
+  const o = state.opt; world.audio.muted = !o.sound;
+  if (world.audio.master) world.audio.master.gain.value = o.sound ? 0.9 : 0;
+  world.fx.level = o.fx;
+  const mark = (id, v) => $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.o === v));
+  mark('opt-sound', o.sound ? 'on' : 'off'); mark('opt-fx', String(o.fx)); mark('opt-shake', o.shake ? 'on' : 'off'); mark('opt-pop', o.pop ? 'on' : 'off');
+};
+const saveOpt = () => { try { localStorage.setItem('ef-settings', JSON.stringify(state.opt)); } catch (_) {} applyOpt(); };
+segment('opt-sound', 'o', v => { state.opt.sound = v === 'on'; saveOpt(); });
+segment('opt-fx', 'o', v => { state.opt.fx = parseFloat(v); saveOpt(); });
+segment('opt-shake', 'o', v => { state.opt.shake = v === 'on'; if (!state.opt.shake) camCtl.shakeAmt = 0; saveOpt(); });
+segment('opt-pop', 'o', v => { state.opt.pop = v === 'on'; saveOpt(); });
+try { Object.assign(state.opt, JSON.parse(localStorage.getItem('ef-settings') || '{}')); } catch (_) {}
+applyOpt();
 
 async function goFullscreen() {
   const touch = matchMedia('(pointer: coarse)').matches;

@@ -69,7 +69,12 @@ export class FX {
     this._col = new THREE.Color();
   }
 
+  // (2 Dec) the pause menu's Particle effects: 1 full, 0.4 low (that share of particles is made), 0 off
+  get level() { return this._level ?? 1; }
+  set level(v) { this._level = v; }
+  skip() { const l = this.level; return l < 1 && Math.random() >= l; }
   debrisBurst(pos, n, speed, size = 0.12, color = 0x6a6670, up = 1) {
+    n = Math.round(n * this.level);
     for (let i = 0; i < n; i++) {
       if (this.dItems.length >= this.debrisMax) this.dItems.shift();
       const a = Math.random() * Math.PI * 2, s = speed * (0.4 + Math.random() * 0.8);
@@ -85,6 +90,8 @@ export class FX {
 
   puff(pos, vel, size, life, color, alpha = 0.6, grow = 2.5, additive = false, rise = 0) {
     // ring-buffer allocation: O(1) and recycles the oldest sprite when the pool is saturated
+    // (particles off or low: a sprite that is never in the scene, so callers need no change and no live one is taken)
+    if (this.skip()) { if (!this._spare) this._spare = { s: new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true })), life: 0, max: 1, vel: new THREE.Vector3(), grow: 1, base: 1, alpha: 1 }; return this._spare; }
     this._ix = ((this._ix || 0) + 1) % this.sprites.length;
     const sp = this.sprites[this._ix];
     sp.s.position.copy(pos); sp.vel.copy(vel); sp.base = size; sp.grow = grow; sp.life = sp.max = life; sp.alpha = alpha; sp.rise = rise;
@@ -100,9 +107,9 @@ export class FX {
   // water: faceted light-blue chunks with gravity
   // Water throws no droplets (whips, balls and streams are the water); kept as a no-op so callers need no change
   splash() {}
-  splashDrops(pos, n = 10, color = 0x7cc4f4) { for (let i = 0; i < n; i++) { const v = new THREE.Vector3(rand(-1, 1), rand(0.6, 2), rand(-1, 1)).normalize().multiplyScalar(rand(2, 5)); this.water.spawn(pos, v, 0.09, 0.6, 9, color); } }
+  splashDrops(pos, n = 10, color = 0x7cc4f4) { n = Math.round(n * this.level); for (let i = 0; i < n; i++) { const v = new THREE.Vector3(rand(-1, 1), rand(0.6, 2), rand(-1, 1)).normalize().multiplyScalar(rand(2, 5)); this.water.spawn(pos, v, 0.09, 0.6, 9, color); } }
   // air: curving white / lavender ribbon streaks
-  wind(pos, vel, size = 0.5, life = 0.4) { this.ribbons.streak(pos, vel.lengthSq() > 0.01 ? vel : new THREE.Vector3(0, 1, 0), { radius: size * 0.45, life, width: 0.035 + size * 0.04, color: Math.random() < 0.3 ? 0xd8ccff : 0xffffff, alpha: 0.75 }); return { alpha: 1 }; }
+  wind(pos, vel, size = 0.5, life = 0.4) { if (this.skip()) return { alpha: 1 }; this.ribbons.streak(pos, vel.lengthSq() > 0.01 ? vel : new THREE.Vector3(0, 1, 0), { radius: size * 0.45, life, width: 0.035 + size * 0.04, color: Math.random() < 0.3 ? 0xd8ccff : 0xffffff, alpha: 0.75 }); return { alpha: 1 }; }
   dust(pos, n = 8, spread = 2, color = 0xb5a48e) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.28;
@@ -125,11 +132,13 @@ export class FX {
     f.s.material.blending = THREE.AdditiveBlending;
   }
   ring(pos, size, color = 0xffffff, life = 0.45) {
+    if (this.skip()) return;
     let r = this.rings.find(x => x.life <= 0) || this.rings[0];
     r.m.position.set(pos.x, pos.y + 0.05, pos.z); r.size = size; r.life = r.max = life; r.m.visible = true;
     r.m.material.color.setHex(color);
   }
   crater(pos, size) {
+    if (this.level === 0) return;
     let c = this.craters.find(x => x.life <= 0);
     if (!c) c = this.craters.reduce((a, b) => (a.life < b.life ? a : b));
     c.m.position.set(pos.x, pos.y + 0.012, pos.z); c.m.scale.set(size, 1, size); c.m.rotation.y = Math.random() * 6;

@@ -583,3 +583,10 @@ STYLES.water.tech.waterVortex = T({ name: 'Water Vortex', clip: 'turn_spin', cli
 // the low stance, the gather and the two-palm push with the weight going onto the lead leg: the rolling wave
 STYLES.water.tech.rollingWave = T({ name: 'Rolling Wave', clip: 'water_tidal', clipSpeed: 1.7, dur: 1.5, cost: 28, cancel: 0.8, move: 0, keys: K0, rawTiming: true, events: [[0.38, 'water.wave']] });
 STYLES.water.labels.special = 'DROWN · HOLD';
+// (2 Dec, after review: "if Water has fewer moves, we need to add more") two kicks and a power move, each on an input
+// Water did not use, modelled on Air's: LEG tapped with the rival beyond 8 m throws a spinning Water Disc off the
+// kicking foot; LEG held in the air dives him down and ice bursts up in a ring where he lands (Ice Meteor); SPECIAL held
+// 1 s with the rival within 4 m seals them in a block of ice that shatters (Ice Prison; further off, the ice columns)
+STYLES.water.tech.waterDisc = T({ name: 'Water Disc', clip: 'round_kick2', clipSpeed: 1.6, dur: 0.55, cost: 9, cancel: 0.65, move: 0.8, keys: K0, events: [[0.45, 'water.disc']] });
+STYLES.water.tech.iceDrop = T({ name: 'Ice Meteor', clip: 'stand_jump', clipSpeed: 1.5, dur: 0.95, cost: 16, cancel: 0.75, move: 0, keys: K0, rawTiming: true, events: [[0.32, 'water.iceDrop']] });
+STYLES.water.tech.icePrison = T({ name: 'Ice Prison', clip: 'magic_2h', clipSpeed: 1.6, dur: 0.9, cost: 28, cancel: 0.8, move: 0, keys: K0, rawTiming: true, events: [[0.5, 'water.prison']] });

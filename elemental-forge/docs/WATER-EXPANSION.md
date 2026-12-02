@@ -56,3 +56,32 @@ arms, spears.
 | Ice columns appear with no water | a stream of water runs along the floor to the rival in 0.3 s and the columns freeze up behind it, taller and thicker (size 2.4, was 1.9) |
 | "The slamming doesn't seem like it has damaging effect compared to others" | Whip Slam 24 damage (was 16), a wider crater, a bigger shake and hit stop, water bursting up round the body with ice shards, spray and dust; every Water blow that lands now bursts with spray and drops, and a ring of water on the floor on a stagger or knockdown (how far each blow throws is unchanged: throwing them 25 % harder changed the whip chain's spacing and turned its lashes into grabs) |
 | Air Suffocation should look like thicker pale air | a milky core the head shows dimly through, two shells of wind turning against each other, pale mist rolling off it; slightly larger |
+
+## Move count and three more Water moves (2 Dec, r46)
+
+Counted from the technique lists in the code (`js/styles.js`). Moves every element shares (somersault, back somersault,
+roll, guard) are left out; a chain with several takes (Fire Fist, Fire Daggers, Stone Punch, Water Cloak) counts once.
+
+| | Hand | Kicks | Power | Total |
+|---|---|---|---|---|
+| Fire | 6 | 12 | 5 | 23 |
+| Earth | 4 | 8 | 9 | 21 |
+| Air | 7 | 10 | 4 | 21 |
+| Water before r46 | 8 | 10 | 5 | 23 |
+| Water r46 | 8 | 12 | 6 | 26 |
+
+Added, each on an input Water did not use (modelled on Air's):
+- Water Disc: LEG tapped with the rival beyond 8 m. The roundhouse kick throws a spinning disc of water (10, stagger).
+  Conflict: beyond 8 m LEG used to start the kick chain (whose kicks send water at any range); within 8 m it still does.
+- Ice Meteor: LEG held in the air. He dives down, and two rings of ice spikes burst up where he lands (12, thrown up).
+- Ice Prison: SPECIAL held 1 s with the rival within 4 m. Ice seals them in for 1.8 s, then shatters (14, knockdown);
+  10 s cooldown. Conflict: the ice columns on that hold now need the rival 4 m or more away.
+
+Also in r46: the spray added to Water hits in r45 used droplets; Water throws no droplets (an earlier decision), so it is
+white spray mist now.
+
+## Pause menu options (r46)
+
+Sound On/Off, Particle effects Full/Low/Off, Screen shake On/Off, Damage numbers On/Off; remembered on the device.
+Particles Off removes sprays, dust, sparks, smoke, wind streaks, rings, debris and floor marks; the bending itself
+(whips, flames, rock, water, wind bodies, ice) still shows.

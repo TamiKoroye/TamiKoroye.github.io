@@ -19,7 +19,7 @@ function segDist(p, a, b) {
 export class WaterSkills {
   constructor(B) {
     this.B = B; this.world = B.world;
-    this.cloaks = new Map(); this.spears = new Map(); this.vortices = []; this.waves = []; this.runs = [];
+    this.cloaks = new Map(); this.spears = new Map(); this.vortices = []; this.waves = []; this.runs = []; this.discs = []; this.prisons = [];
     this.waveGeo = null;
   }
   rival(f) { return f.target && !f.target.dead ? f.target : null; }
@@ -293,7 +293,75 @@ export class WaterSkills {
     }
   }
 
+  // ---------------------------------------------------------------- Water Disc (LEG tap, rival beyond 8 m)
+  // (2 Dec) the roundhouse kick throws a flat, spinning disc of water off the kicking foot; it flies at the rival and
+  // bursts on them (10, stagger)
+  disc(f) {
+    const w = this.world, foot = f.footPos(this.B.kickFoot(f), new THREE.Vector3()); foot.y = Math.max(foot.y, f.groundY + 0.9);
+    const t = this.rival(f), to = t ? t.chestPos(new THREE.Vector3()) : foot.clone().add(f.forward(new THREE.Vector3()).setY(0).multiplyScalar(12));
+    const mat = wmat(-8), m = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.13, 8, 32), mat); m.rotation.x = Math.PI / 2; m.renderOrder = 3; w.scene.add(m);
+    this.discs.push({ f, m, mat, pos: foot.clone(), vel: to.sub(foot).normalize().multiplyScalar(24), t: 0 });
+    w.audio.splash(0.9, foot); if (w.audio.whoosh) w.audio.whoosh(0.9, foot);
+  }
+  updateDisc(D, dt) {
+    const w = this.world; D.t += dt; D.pos.addScaledVector(D.vel, dt);
+    D.m.position.copy(D.pos); D.m.rotation.z += dt * 22; D.m.scale.setScalar(Math.min(1, D.t / 0.08));
+    if (D.mat.uniforms && D.mat.uniforms.uTime) D.mat.uniforms.uTime.value = D.t;
+    if (Math.random() < 0.6) w.fx.puff(D.pos.clone(), _a.copy(D.vel).multiplyScalar(-0.05).setY(0.3), 0.3, 0.3, 0xeef8ff, 0.45, 2);
+    const t = this.B.world.fighters.find(x => x !== D.f && !x.dead && x.invuln <= 0 && segDist(D.pos, _b.set(x.pos.x, x.pos.y + 0.3, x.pos.z), _c.set(x.pos.x, x.pos.y + 1.7, x.pos.z)) < 0.75);
+    const end = t || D.t > 1.2 || D.pos.y < w.arena.groundAt(D.pos.x, D.pos.z, D.pos.y + 1) || w.arena.solidAt(D.pos, 0.3);
+    if (t) { w.combat.damage(t, 10, D.vel.clone().setY(0).normalize(), D.f, 'waterDisc', D.pos.clone(), 9, 1); w.audio.splash(1.1, D.pos); }
+    if (end) { w.fx.ring(D.pos, 1.4, 0x9fd8ff, 0.3); w.scene.remove(D.m); D.m.geometry.dispose(); D.mat.dispose(); D.dead = true; }
+  }
+
+  // ---------------------------------------------------------------- Ice Meteor (LEG held in the air)
+  // (2 Dec) he dives down on a column of water; where he lands two rings of ice spikes burst up round him, and whoever
+  // they catch is thrown up and back (12)
+  iceDrop(f) {
+    const w = this.world, B = this.B, hit = new Set();
+    for (const [r, n, sz, d0] of [[1.3, 9, 1.5, 0], [2.6, 14, 1.9, 0.08]]) for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + rand(-0.1, 0.1), x = f.pos.x + Math.cos(a) * r, z = f.pos.z + Math.sin(a) * r;
+      B.spikes.push({ owner: f, ice: true, size: sz * rand(0.85, 1.15), t: -d0 - rand(0, 0.04), pos: new THREE.Vector3(x, w.arena.groundAt(x, z, f.pos.y + 1), z), mesh: null, hit, dmg: 12 });
+    }
+    const at = f.pos.clone().setY(f.groundY + 0.1);
+    w.fx.crater(at, 2.6); w.fx.ring(at, 4, 0xbfe6ff, 0.45); w.shake(0.5, at); w.audio.ice('form', 1.2, at); w.audio.splash(1.3, at);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; w.fx.puff(_a.set(at.x + Math.cos(a) * 0.6, at.y + 0.2, at.z + Math.sin(a) * 0.6), _b.set(Math.cos(a) * 5, 1.5, Math.sin(a) * 5), 0.8, 0.5, 0xeef8ff, 0.55, 2.2); }
+  }
+
+  // ---------------------------------------------------------------- Ice Prison (SPECIAL held 1 s, rival within 4 m)
+  // (2 Dec) water wraps the rival and freezes into a block of ice round them: they cannot move or fight for 1.8 s, then
+  // the ice shatters (14, knockdown)
+  prison(f) {
+    const w = this.world, t = this.rival(f);
+    if (!t || t.invuln > 0 || Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z) > 5.5) { w.audio.splash(0.6, f.pos); return; }
+    const g = new THREE.Group();
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2, h = rand(1.6, 2.2), sh = new THREE.Mesh(this.B.iceSpearGeo, iceMat);
+      sh.scale.set(rand(2.4, 3.2), h / 2.2, rand(2.4, 3.2)); sh.position.set(Math.cos(a) * 0.42, h / 2, Math.sin(a) * 0.42); sh.rotation.set(rand(-0.12, 0.12), a, rand(-0.12, 0.12)); g.add(sh);
+    }
+    g.scale.set(1, 0.01, 1); w.scene.add(g);
+    this.prisons.push({ f, t, g, T: 0 });
+    w.audio.ice('form', 1.3, t.pos); w.audio.splash(1.0, t.pos); w.popup(t, 'FROZEN', true);
+  }
+  updatePrison(P, dt) {
+    const w = this.world, t = P.t; P.T += dt;
+    P.g.position.set(t.pos.x, t.groundY, t.pos.z); P.g.scale.y = Math.max(0.01, smooth01(Math.min(1, P.T / 0.25)));
+    if (!t.dead && P.T < 1.8) {
+      t.restrainT = Math.max(t.restrainT, 0.15); t.vel.x = t.vel.z = 0; if (t.action === 'tech') { t.action = null; t.tech = null; }
+      if (P.T < 0.25 && Math.random() < 0.7) w.fx.debrisBurst(_a.set(t.pos.x, t.groundY + rand(0.3, 1.8), t.pos.z), 1, 1.2, 0.04, 0xf2fbff, 0.4);
+      return;
+    }
+    const c = t.chestPos(new THREE.Vector3());
+    if (!t.dead) { t.restrainT = 0; w.combat.damage(t, 14, _b.set(t.pos.x - P.f.pos.x, 0, t.pos.z - P.f.pos.z).normalize().clone(), P.f, 'icePrison', c.clone(), 12, 2); }
+    w.fx.debrisBurst(c, 26, 6, 0.1, 0xe6f7ff, 1.3); w.fx.ring(_a.set(t.pos.x, t.groundY + 0.1, t.pos.z), 3, 0xcfeeff, 0.4); w.shake(0.35, c);
+    w.audio.ice('break', 1.3, c); w.scene.remove(P.g); P.dead = true;
+  }
+
   update(dt) {
+    for (const D of this.discs) this.updateDisc(D, dt);
+    this.discs = this.discs.filter(D => !D.dead);
+    for (const P of this.prisons) this.updatePrison(P, dt);
+    this.prisons = this.prisons.filter(P => !P.dead);
     for (const C of [...this.cloaks.values()]) this.updateCloak(C, dt);
     for (const S of [...this.spears.values()]) this.updateSpear(S, dt);
     for (const V of this.vortices) this.updateVortex(V, dt);
@@ -310,6 +378,8 @@ export class WaterSkills {
     for (const V of this.vortices) { V.tubes.forEach(tb => sc.remove(tb.mesh)); sc.remove(V.base); }
     for (const W of this.waves) { sc.remove(W.m); sc.remove(W.foam.mesh); }
     for (const R of this.runs) sc.remove(R.tube.mesh);
-    this.cloaks.clear(); this.vortices = []; this.waves = []; this.runs = [];
+    for (const D of this.discs) sc.remove(D.m);
+    for (const P of this.prisons) { sc.remove(P.g); if (P.t) P.t.restrainT = 0; }
+    this.cloaks.clear(); this.vortices = []; this.waves = []; this.runs = []; this.discs = []; this.prisons = [];
   }
 }
