@@ -265,7 +265,7 @@ let hudAll = false;
 function refreshElementHUD() {
   const st = player.style;
   hudEl = player.el;
-  for (const b of document.querySelectorAll('.el')) b.classList.toggle('active', b.dataset.el === player.el);
+  for (const b of document.querySelectorAll('.el')) b.classList.toggle('active', b.dataset.el === (player.allEl ? player.spEl || 'fire' : player.el));
   const set = (id, t) => { const sm = $(id).querySelector('small'); if (sm) sm.textContent = t; };
   // (2 Dec) the four-element fighter: each button names its own element's move (HAND Fire, LEG Air, SPECIAL Water, GUARD Earth)
   const L = player.allEl ? { hand: STYLES.fire.labels.hand, leg: STYLES.air.labels.leg, guard: STYLES.earth.labels.guard, special: STYLES.water.labels.special } : st.labels;
@@ -366,6 +366,7 @@ function step(dt) {
   // (2 Dec, owner's rule: "once one bending has been chosen, he should be stuck until that round ends") the element
   // buttons work only before the fight starts (menu choice, or the round intro); the four-element fighter never needs them
   if (inp.pressed.el && state.phase !== 'menu' && state.phase !== 'fight' && !player.allEl) player.setElement(inp.pressed.el);
+  if (inp.pressed.el && player.allEl) player.spEl = inp.pressed.el;   // (the four-element fighter: the bar chooses SPECIAL's element)
   { const bar = $('elements'), lock = state.phase === 'fight' && !player.allEl; if (bar.classList.contains('locked') !== lock) bar.classList.toggle('locked', lock); if (bar.classList.contains('unbound') !== !!player.allEl) bar.classList.toggle('unbound', !!player.allEl); }
   state.aimHold -= dt;
 
@@ -388,10 +389,10 @@ function step(dt) {
   // then AIR BOMB and AIR VORTEX as it is held
   if (player.allEl) {
     if (hudAll !== true) { hudAll = true; refreshElementHUD(); }   // (labels fixed per button, set in refreshElementHUD)
-    // SPECIAL names the element its hold has reached: DRAGON · HOLD, then WATER VORTEX or ROLLING WAVE, GROUND RUPTURE, TORNADO
-    const u = player.uSp ?? -1, d = player.airDist ? player.airDist() : 0, b = $('btn-special');
-    const lab = u >= 1.6 ? 'TORNADO' : u >= 1.0 ? 'GROUND RUPTURE' : u >= 0.3 ? (d > 0 && d < 5 ? 'WATER VORTEX' : 'ROLLING WAVE') : 'DRAGON · HOLD';
-    if (b && b._airLab !== lab) { b._airLab = lab; const sm = b.querySelector('small'); if (sm) sm.textContent = lab; b.classList.toggle('airalt', u >= 0.3); }
+    // SPECIAL names the chosen element's SPECIAL (the element bar chooses it)
+    const b = $('btn-special'), lab = STYLES[player.spEl || 'fire'].labels.special;
+    if (b && b._airLab !== lab) { b._airLab = lab; const sm = b.querySelector('small'); if (sm) sm.textContent = lab; }
+    for (const e of document.querySelectorAll('.el')) e.classList.toggle('active', e.dataset.el === (player.spEl || 'fire'));
   }
   else if ((hudAll && (hudAll = false, refreshElementHUD(), false)) || player.el === 'air') {
     const P = player, L = P.style.labels, gl = (P.dodgeKind === 'glide' || P.dodgeKind === 'flip') && P.dodgeT > 0, sp = P.spT ?? -1;

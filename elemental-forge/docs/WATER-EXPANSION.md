@@ -120,9 +120,15 @@ slice through certain defences" (done in r42 for Air) and, from the original spe
 - cut down a standing ice wall (it melts away in steam) or a stone wall left standing, when the blade passes through it.
 A guard of liquid water still puts fire out (DOUSED).
 
-## Four-element SPECIAL (r49, after review: "why is the special move only water for the four elements option?")
+## Four-element SPECIAL (r49)
 
-SPECIAL had been given to Water alone. It now picks the element by how long it is held (the label shows which):
-tap, Fire's Dragon Descent; 0.3 s, Water's vortex (rival within 5 m) or rolling wave; 1 s, Earth's Ground Rupture;
-1.6 s, Air's Tornado. The villain (which only taps) picks by distance: close in Earth's rupture or Water's vortex, far
-off Fire's descent, the rolling wave or Air's tornado.
+"Why is the special move only water for the four elements option?" then "All the special moves of all bending should be
+there for that character. Do not pick and choose." SPECIAL bends the element chosen on the element bar (a single tap on
+EARTH, FIRE, WATER or AIR; for this fighter the bar stays live during the fight), with that element's whole SPECIAL as
+its own bender has it:
+- Fire: Dragon's Breath (tap), Dragon Descent (tap at a run or in the air), Fire Comet (held 0.3 s).
+- Earth: Dust Storm (tap), Quicksand (0.3 s), Earthbreaker (1 s), Ground Rupture as the fallback.
+- Water: Drowning Sphere (tap), Water Vortex or Rolling Wave (0.3 s), Ice Prison or Ice Columns (1 s).
+- Air: Tornado (tap), Suffocation (tap within 4 m), Air Bomb (0.3 s), Air Vortex (1 s).
+The villain picks the element and how long to hold at random each time. (A first r49 version gave one special per
+element by hold time; replaced.)

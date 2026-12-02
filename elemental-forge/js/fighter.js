@@ -106,42 +106,20 @@ export class Fighter {
     if (on) { this.setElement('fire', true); if (this.hero) this.hero.setSash(0xf2f2f2); }
   }
   unboundPick(inp, dt = 1 / 60) {
-    // (2 Dec, after review: "why is the special move only water for the four elements option?") SPECIAL is not one
-    // element: how long it is held picks the element, as Water's own SPECIAL picks its moves: a tap is Fire's Dragon
-    // Descent; held 0.3 s Water's vortex (rival within 5 m) or rolling wave; held 1 s Earth's Ground Rupture; held 1.6 s
-    // Air's Tornado. The elements' own SPECIAL timers are not used on this fighter
-    // (the computer-controlled villain only taps SPECIAL: it chooses the element by the distance instead: close in
-    // Earth's rupture or Water's vortex, far off Fire's descent, the rolling wave or Air's tornado)
-    if (inp.special && this.aiControlled && !this.uSpGo) {
-      const d = this.airDist ? this.airDist() : 0, r = Math.random();
-      this.uSpGo = { el: d > 0 && d < 5 ? (r < 0.5 ? 'earth' : 'water') : (r < 0.34 ? 'fire' : r < 0.67 ? 'water' : 'air'), t: 0.45 };
-    } else if (inp.special && !(this.uSp >= 0) && !this.uSpGo) this.uSp = 0;
-    if (this.uSp >= 0) {
-      const was = this.uSp;
-      if (inp.specialHeld) {
-        this.uSp += dt; const d = this.airDist ? this.airDist() : 0;
-        if (was < 0.3 && this.uSp >= 0.3) this.world.popup(this, d > 0 && d < 5 ? 'WATER VORTEX' : 'ROLLING WAVE', false);
-        if (was < 1.0 && this.uSp >= 1.0) this.world.popup(this, 'GROUND RUPTURE', false);
-        if (was < 1.6 && this.uSp >= 1.6) this.world.popup(this, 'TORNADO', false);
-      } else { const u = this.uSp; this.uSp = -1; this.uSpGo = { el: u >= 1.6 ? 'air' : u >= 1.0 ? 'earth' : u >= 0.3 ? 'water' : 'fire', t: 0.45 }; }
+    // (2 Dec, after review: "All the special moves of all bending should be there for that character. Do not pick and
+    // choose.") SPECIAL bends the element chosen on the element bar (spEl; a single tap on EARTH / FIRE / WATER / AIR,
+    // the bar stays live for this fighter), with that element's whole SPECIAL as its own bender has it: tap and hold
+    // times, distance moves and fallbacks. The computer-controlled villain picks the element and how long it holds at
+    // random each time
+    if (!this.spEl) this.spEl = 'fire';
+    if (inp.special && this.aiControlled) {
+      this.spEl = ['fire', 'water', 'earth', 'air'][Math.floor(Math.random() * 4)];
+      this.aiSpHold = [0, 0, 0.45, 1.15][Math.floor(Math.random() * 4)];
     }
-    inp.special = false; this.buf.special = 0; this.spT = -1;
-    if (this.uSpGo) {
-      const G = this.uSpGo; G.t -= dt;
-      const free = !this.holding && !this.charging && !this.guarding && !this.bombDive && this.handHoldT < 0 && this.legHoldT < 0 && !this.suctionPend && this.free('attack');
-      if (free) {
-        this.uSpGo = null; this.pendEl = null;
-        if (this.mob && this.mob.el !== G.el) this.endMob();
-        if (G.el !== this.el) this.unboundSet(G.el);
-        const st = this.style, d = this.airDist ? this.airDist() : 0;
-        let T = st.tech.special;
-        if (G.el === 'water') { const close = d > 0 && d < 5, k = close ? 'vortexCd' : 'waveCd', W = close ? st.tech.waterVortex : st.tech.rollingWave; if (W && (this[k] || 0) <= this.time && this.en >= W.cost) { T = W; this[k] = this.time + (close ? 6 : 7); } }
-        if (this.en >= (T.cost || 0)) this.startTech(T, this.handSide);
-      } else if (G.t <= 0) this.uSpGo = null;
-    }
+    if (this.aiControlled && this.aiSpHold > 0) { this.aiSpHold -= dt; inp.specialHeld = true; }
     const gNew = inp.guard && !this._gPrev; this._gPrev = !!inp.guard;
-    const key = gNew ? 'guard' : inp.hand ? 'hand' : inp.leg ? 'leg' : null;
-    const want = { guard: 'earth', hand: 'fire', leg: 'air' }[key] || null;
+    const key = gNew ? 'guard' : inp.special ? 'special' : inp.hand ? 'hand' : inp.leg ? 'leg' : null;
+    const want = { guard: 'earth', special: this.spEl, hand: 'fire', leg: 'air' }[key] || null;
     if (want) { this.pendEl = want; this.pendT = 0.45; this.pendKey = key; }
     this.pendT = (this.pendT || 0) - (inp.dt || 1 / 60);
     if (!this.pendEl || this.pendT <= 0) { this.pendEl = null; return; }
