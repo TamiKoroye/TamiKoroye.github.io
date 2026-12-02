@@ -30,7 +30,7 @@ export class Audio {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     this.ctx = new AC({ latencyHint: 'interactive' });
-    this.master = this.ctx.createGain(); this.master.gain.value = 0.9;
+    this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.9;   // (sound may already be switched off)
     // a gentle limiter, so stacked hits and blasts never clip
     const comp = this.ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.15;
     this.master.connect(comp); comp.connect(this.ctx.destination); this.comp = comp;
