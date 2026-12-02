@@ -342,7 +342,7 @@ export class Bending {
         // Fire Whip: thrown on the swing of the arm and laid along the hand's path (weapons.whipStrike), long enough
         // to reach the rival up to 6.5 m away
         const t = f.target && !f.target.dead ? f.target : null, d = t ? Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z) : 5;
-        this.weapons.whipStrike(f, 'fire', this.whipKind(f), { released: true, len: clamp(d + 0.6, 3, 6.5), dmg: 10, knock: 9, level: 1, tech: f.tech, life: 0.7, hitWin: 0.32, tag: 'fireWhip' }); return;
+        this.weapons.whipStrike(f, 'fire', this.whipKind(f), { released: true, len: clamp(d + 0.6, 3, 6.5), dmg: 13, knock: 11, level: 1, tech: f.tech, life: 0.7, hitWin: 0.32, tag: 'fireWhip' }); return;   // (2 Dec: 10 / 9 before)
       }
       case 'fire.cometCharge': {
         // the hands draw a ball of fire in front of the chest; it grows until the launch (updateComets)

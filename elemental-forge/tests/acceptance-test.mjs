@@ -98,6 +98,7 @@ const element = async (e) => {
   await touch('touchStart', [...fingers.values(), q]); await sleep(20); await touch('touchEnd', [q]); await settle(); await run(4);
   if (e !== before) elLocked.push(await page.evaluate((b) => window.__EF.player.el === b, before));
   await page.evaluate(() => { const st = window.__EF.state; st.phase = 'intro'; st.phaseT = 0; });
+  await page.evaluate(() => window.__EF.step(1 / 30));   // (the bar unlocks on the next frame, as in the game's 1.3 s intro)
   await touch('touchStart', [...fingers.values(), q]); await sleep(20); await touch('touchEnd', [q]); await settle(); await run(4);
   await waitFight();
 };

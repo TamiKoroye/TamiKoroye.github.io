@@ -102,3 +102,10 @@ Particles Off removes sprays, dust, sparks, smoke, wind streaks, rings, debris a
 - Tests: play-test's element-switching section and acceptance check 9 tapped the element buttons mid-fight, which is
   now forbidden. They now check that a press during the fight is ignored and choose the element in the round intro
   (comments in the tests).
+
+## Fire Whip (r47, after review: "Fire's fire whip looks pathetic")
+
+The flame rope is about twice as thick (0.1 m at the hand to 0.3 m), with a white-hot core running inside it, flames
+licking off its whole length and embers flying off the tip. It now reaches the full 6.5 m Fire asks for (a shared limit
+had cut it to 4.6 m). A whip that lands bursts into flame on the body with sparks and a shake; 13 damage (was 10),
+knock 11 (was 9). How it is thrown is unchanged: HAND with the movement stick pulled away from the rival.

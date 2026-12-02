@@ -175,6 +175,7 @@ check('element buttons do nothing during the fight (the element is locked for th
 const sw = [];
 for (const el of ['fire', 'water', 'air', 'earth']) {
   await S(() => { const st = window.__EF.state; st.phase = 'intro'; st.phaseT = 0; });   // (the intro before each round)
+  await stepN(1);   // (the bar unlocks on the next frame, as in the game, where the intro runs 1.3 s before FIGHT!)
   await pressEl(el);
   sw.push(await S((el) => { const p = window.__EF.player, c = p.mesh.geometry.attributes.color, i = p.sashIdx[0]; return { el: p.el, want: el, sash: [c.getX(i), c.getY(i), c.getZ(i)] }; }, el));
 }

@@ -252,7 +252,7 @@ export class Weapons {
     const N = 14, root = this.limbPos(f, limb, ls, new THREE.Vector3());
     const W = {
       f, el, kind, limb, ls, t: 0, tRel: -1, ext: 0, out: true, tech: opts.tech || null, life: opts.life || 1.6,
-      len: opts.len ? Math.min(4.6, opts.len) : this.whipLen(f, el, kind, t, dist), dmg: opts.dmg ?? 8, knock: opts.knock ?? 7, level: opts.level ?? 1,
+      len: opts.len ? Math.min(el === 'fire' ? 6.5 : 4.6, opts.len) : this.whipLen(f, el, kind, t, dist), dmg: opts.dmg ?? 8, knock: opts.knock ?? 7, level: opts.level ?? 1,
       hitWin: opts.hitWin || 0.3, pts: Array.from({ length: N }, () => root.clone()), old: Array.from({ length: N }, () => root.clone()),
       prev: Array.from({ length: N }, () => root.clone()), rootPrev: root.clone(), vRoot: new THREE.Vector3(), dir: new THREE.Vector3(),
       hit: new Set(), frozen: !!opts.frozen, aim: this.B.aimDir(f, root, new THREE.Vector3()), tag: opts.tag || el + 'Whip', spin: kind === 'circle',
@@ -261,6 +261,8 @@ export class Weapons {
     if (el === 'water') { W.tube = this.tube(); if (W.frozen) W.tube.mesh.material = iceMat; }
     if (el === 'air') { W.tube = this.tube(); W.tube.mesh.material = this.airTubeMat; }
     if (el === 'fire') W.ftube = makeFireTube(this.w.scene, 22, 8, { flow: 10 });   // (19 Nov) a connected whip of fire
+    // (2 Dec, after review: "Fire's fire whip looks pathetic") a white-hot core runs inside the flame (additive)
+    if (el === 'fire') W.fcore = makeFireTube(this.w.scene, 22, 6, { flow: 14, additive: true, core: 0xffffff, mid: 0xfff0b0, edge: 0xffb040, opacity: 0.9 });
     if (el === 'air') W.ribbons = [0, 1, 2].map(i => this.w.fx.ribbons.start({ color: i === 1 ? 0x8fa6e8 : 0xe8eeff, width: 0.2 - i * 0.04, life: 0.3, alpha: 0.95 }));
     this.whips.push(W);
     if (opts.released) this.releaseWhip(W);
@@ -378,10 +380,16 @@ export class Weapons {
       if (W.el === 'water' && !fr && ts > 5 && Math.random() < 0.6) w.fx.splash(tip, 2);
     }
     if (W.ribbons) { W.ribbons[0].push(W.pts[N - 1]); W.ribbons[1].push(W.pts[N - 4]); W.ribbons[2].push(W.pts[N - 8]); if (ts > 4 && Math.random() < 0.6) w.fx.wind(tip, tv.multiplyScalar(0.5), 0.6, 0.3); }
-    if (W.ftube) W.ftube.set(W.pts.slice().reverse(), (s) => (0.05 + 0.13 * s) * Math.max(0.35, W.ext), W.t * 3);
-    if (W.el === 'fire') for (let k = 2; k < N; k++) if (Math.random() < 0.12) w.fx.fire(W.pts[k], _b.subVectors(W.pts[k], W.prev[k]).multiplyScalar(20).add(_c.set(0, 1, 0)), (0.2 + 0.28 * k / N) * Math.max(0.4, W.ext), 0.2);
+    // (2 Dec, after review: "pathetic") about twice as thick (0.1 at the hand to 0.3 m), the hot core inside, flames
+    // licking off its whole length and embers thrown off the tip as it cracks
+    if (W.ftube) W.ftube.set(W.pts.slice().reverse(), (s) => (0.1 + 0.2 * s) * Math.max(0.4, W.ext), W.t * 3);
+    if (W.fcore) W.fcore.set(W.pts.slice().reverse(), (s) => (0.035 + 0.07 * s) * Math.max(0.4, W.ext), W.t * 4);
+    if (W.el === 'fire') {
+      for (let k = 2; k < N; k++) if (Math.random() < 0.4) w.fx.fire(W.pts[k], _b.subVectors(W.pts[k], W.prev[k]).multiplyScalar(20).add(_c.set(0, 1.2, 0)), (0.3 + 0.4 * k / N) * Math.max(0.4, W.ext), 0.26);
+      if (ts > 4) for (let i = 0; i < 3; i++) w.fx.ember(tip.clone(), _b.copy(tv).multiplyScalar(0.25).add(_c.set(rand(-2, 2), rand(0, 3), rand(-2, 2))));
+    }
   }
-  dropWhip(W) { this.freeTube(W.tube); W.tube = null; if (W.ftube) { W.ftube.dispose(); W.ftube = null; } if (W.ribbons) for (const r of W.ribbons) r.release(); W.ribbons = null; }
+  dropWhip(W) { this.freeTube(W.tube); W.tube = null; if (W.ftube) { W.ftube.dispose(); W.ftube = null; } if (W.fcore) { W.fcore.dispose(); W.fcore = null; } if (W.ribbons) for (const r of W.ribbons) r.release(); W.ribbons = null; }
   // tests the whip's segments against fighters, enemy projectiles (the whip swats them aside) and burning ground
   whipHits(W) {
     const w = this.w, B = this.B, f = W.f, N = W.pts.length;
@@ -412,6 +420,8 @@ export class Weapons {
           if (W.frozen) { w.fx.debrisBurst(p, 10, 3, 0.07, 0xe0f4ff); }
           else if (W.el === 'water') w.fx.splash(p, 14);
           if (W.el === 'fire' && Math.random() < 0.5) B.burn(t.pos.x, t.pos.z, t.groundY, f);
+          // (2 Dec) a Fire Whip that lands bursts into flame on the body
+          if (W.el === 'fire') { for (let i = 0; i < 10; i++) w.fx.fire(p.clone(), _b.set(rand(-3, 3), rand(1, 4), rand(-3, 3)), rand(0.4, 0.7), 0.35); w.fx.spark(p, 0xffb040, 10); w.audio.fireHit(1.0, p); w.shake(0.2, p); }
           break;
         }
       }

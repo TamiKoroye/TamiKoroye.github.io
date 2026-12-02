@@ -4,7 +4,7 @@
   {
    "name": "1 complete animation pack loads (decoded == expected, nothing missing, character OK)",
    "ok": true,
-   "detail": "stamp \"dev 2026-12-02 r45 · commit a431762 · character OK · 235/235 martial-arts clips decoded\""
+   "detail": "stamp \"dev 2026-12-02 r46 · commit fd6c720 · character OK · 235/235 martial-arts clips decoded\""
   },
   {
    "name": "1 no page errors while loading",
@@ -14,7 +14,7 @@
   {
    "name": "1b pack loads with fetch/XHR blocked (embedded-viewer conditions)",
    "ok": true,
-   "detail": "stamp \"dev 2026-12-02 r45 · commit a431762 · character OK · 235/235 martial-arts clips decoded\""
+   "detail": "stamp \"dev 2026-12-02 r46 · commit fd6c720 · character OK · 235/235 martial-arts clips decoded\""
   },
   {
    "name": "1c missing pack: start is blocked with a visible error, no procedural fallback",
@@ -24,12 +24,12 @@
   {
    "name": "3 punch plays its authored clip in every element",
    "ok": true,
-   "detail": "earth: earth_punch2_M; fire: fire_jab_M; water: whip_v; air: water_redirect_M"
+   "detail": "earth: earth_punch2_M; fire: fire_jab_M; water: whip_h; air: water_redirect_M"
   },
   {
    "name": "4 kick plays its authored clip in every element",
    "ok": true,
-   "detail": "earth: fire_round_M; fire: round_kick2; water: move_kick_M; air: round_kick2"
+   "detail": "earth: fire_round_M; fire: round_kick2; water: water_kick; air: round_kick2"
   },
   {
    "name": "5 sustained bending (held HAND) plays the authored hold loop",
@@ -44,17 +44,17 @@
   {
    "name": "7 attacks while moving: authored upper body over authored footwork, never running legs",
    "ok": true,
-   "detail": "earth: 19 frames, legs earth_punch_M/earth_kick/earth_punch2_M; fire: 48 frames, legs dagger_in/dagger_out_M/round_kick2/dagger_stab/fire_front; water: 25 frames, legs move_kick_M/fire_punch_M; air: 7 frames, legs whip_h_M/move_kick_M"
+   "detail": "earth: 36 frames, legs earth_punch2/earth_punch_M/fire_punch2/earth_punch2_M; fire: 49 frames, legs dagger_in/dagger_stab_M/round_kick2/dagger_stab/fire_front; water: 27 frames, legs whip_h/fire_punch_M; air: 13 frames, legs fire_jab_M/move_kick_M"
   },
   {
    "name": "8 six quick attacks per element without refilling energy all play authored clips",
    "ok": true,
-   "detail": "distinct strikes 4/5/4/4, energy at the end 39/89/98/89, strikes without bending 0 frames"
+   "detail": "distinct strikes 5/5/4/4, energy at the end 50/99/98/92, strikes without bending 0 frames"
   },
   {
-   "name": "9 switching through all four elements via the element buttons",
+   "name": "9 switching through all four elements via the element buttons (in the round intro; locked during the fight)",
    "ok": true,
-   "detail": "earth -> fire -> water -> air"
+   "detail": "earth -> fire -> water -> air; presses during the fight ignored 3/3"
   },
   {
    "name": "SPECIAL plays its authored clip in every element",
@@ -64,12 +64,12 @@
   {
    "name": "NO procedural fallback: every technique/guard/hold frame shows a clip from the pack",
    "ok": true,
-   "detail": "990 frames checked, 0 procedural"
+   "detail": "1010 frames checked, 0 procedural"
   },
   {
    "name": "NO procedural body in ANY frame of the session (stance, movement, reactions included)",
    "ok": true,
-   "detail": "1261 frames, 0 procedural"
+   "detail": "1248 frames, 0 procedural"
   },
   {
    "name": "10 all of the above through touch controls only, no page errors",
