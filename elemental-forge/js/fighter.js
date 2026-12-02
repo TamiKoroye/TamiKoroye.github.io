@@ -105,10 +105,43 @@ export class Fighter {
     this.allEl = !!on;
     if (on) { this.setElement('fire', true); if (this.hero) this.hero.setSash(0xf2f2f2); }
   }
-  unboundPick(inp) {
+  unboundPick(inp, dt = 1 / 60) {
+    // (2 Dec, after review: "why is the special move only water for the four elements option?") SPECIAL is not one
+    // element: how long it is held picks the element, as Water's own SPECIAL picks its moves: a tap is Fire's Dragon
+    // Descent; held 0.3 s Water's vortex (rival within 5 m) or rolling wave; held 1 s Earth's Ground Rupture; held 1.6 s
+    // Air's Tornado. The elements' own SPECIAL timers are not used on this fighter
+    // (the computer-controlled villain only taps SPECIAL: it chooses the element by the distance instead: close in
+    // Earth's rupture or Water's vortex, far off Fire's descent, the rolling wave or Air's tornado)
+    if (inp.special && this.aiControlled && !this.uSpGo) {
+      const d = this.airDist ? this.airDist() : 0, r = Math.random();
+      this.uSpGo = { el: d > 0 && d < 5 ? (r < 0.5 ? 'earth' : 'water') : (r < 0.34 ? 'fire' : r < 0.67 ? 'water' : 'air'), t: 0.45 };
+    } else if (inp.special && !(this.uSp >= 0) && !this.uSpGo) this.uSp = 0;
+    if (this.uSp >= 0) {
+      const was = this.uSp;
+      if (inp.specialHeld) {
+        this.uSp += dt; const d = this.airDist ? this.airDist() : 0;
+        if (was < 0.3 && this.uSp >= 0.3) this.world.popup(this, d > 0 && d < 5 ? 'WATER VORTEX' : 'ROLLING WAVE', false);
+        if (was < 1.0 && this.uSp >= 1.0) this.world.popup(this, 'GROUND RUPTURE', false);
+        if (was < 1.6 && this.uSp >= 1.6) this.world.popup(this, 'TORNADO', false);
+      } else { const u = this.uSp; this.uSp = -1; this.uSpGo = { el: u >= 1.6 ? 'air' : u >= 1.0 ? 'earth' : u >= 0.3 ? 'water' : 'fire', t: 0.45 }; }
+    }
+    inp.special = false; this.buf.special = 0; this.spT = -1;
+    if (this.uSpGo) {
+      const G = this.uSpGo; G.t -= dt;
+      const free = !this.holding && !this.charging && !this.guarding && !this.bombDive && this.handHoldT < 0 && this.legHoldT < 0 && !this.suctionPend && this.free('attack');
+      if (free) {
+        this.uSpGo = null; this.pendEl = null;
+        if (this.mob && this.mob.el !== G.el) this.endMob();
+        if (G.el !== this.el) this.unboundSet(G.el);
+        const st = this.style, d = this.airDist ? this.airDist() : 0;
+        let T = st.tech.special;
+        if (G.el === 'water') { const close = d > 0 && d < 5, k = close ? 'vortexCd' : 'waveCd', W = close ? st.tech.waterVortex : st.tech.rollingWave; if (W && (this[k] || 0) <= this.time && this.en >= W.cost) { T = W; this[k] = this.time + (close ? 6 : 7); } }
+        if (this.en >= (T.cost || 0)) this.startTech(T, this.handSide);
+      } else if (G.t <= 0) this.uSpGo = null;
+    }
     const gNew = inp.guard && !this._gPrev; this._gPrev = !!inp.guard;
-    const key = gNew ? 'guard' : inp.special ? 'special' : inp.hand ? 'hand' : inp.leg ? 'leg' : null;
-    const want = { guard: 'earth', special: 'water', hand: 'fire', leg: 'air' }[key] || null;
+    const key = gNew ? 'guard' : inp.hand ? 'hand' : inp.leg ? 'leg' : null;
+    const want = { guard: 'earth', hand: 'fire', leg: 'air' }[key] || null;
     if (want) { this.pendEl = want; this.pendT = 0.45; this.pendKey = key; }
     this.pendT = (this.pendT || 0) - (inp.dt || 1 / 60);
     if (!this.pendEl || this.pendT <= 0) { this.pendEl = null; return; }
@@ -119,8 +152,11 @@ export class Fighter {
     // until then the press waits (it would otherwise come out as the old element's move), and is made after the change
     if (!free) { if (this.pendKey && this.pendKey !== 'guard') { inp[this.pendKey] = false; this.buf[this.pendKey] = 0; } return; }
     if (this.mob && this.mob.el !== this.pendEl) this.endMob();   // (a ride or flight of the old element ends, as switching did)
-    this.el = this.pendEl; this.style = STYLES[this.el]; this.pendEl = null;
+    this.unboundSet(this.pendEl); this.pendEl = null;
     if (this.pendKey && this.pendKey !== 'guard' && !inp[this.pendKey]) this.buf[this.pendKey] = 0.45;
+  }
+  unboundSet(el) {
+    this.el = el; this.style = STYLES[el];
     const col = this.mesh.geometry.attributes.color, c = new THREE.Color(this.style.sash);
     for (const i of this.sashIdx) col.setXYZ(i, c.r, c.g, c.b);
     col.needsUpdate = true; if (this.hero) this.hero.setSash(this.style.sash);
@@ -233,7 +269,7 @@ export class Fighter {
   // ------------------------------------------------------------ simulation
   update(dt) {
     if (!(dt > 0)) return;
-    if (this.allEl) this.unboundPick(this.input);   // (before the style is read below)
+    if (this.allEl) this.unboundPick(this.input, dt);   // (before the style is read below)
     const w = this.world, inp = this.input, st = this.style, B = w.bending;
     this.time += dt;
     this.dodgeCd -= dt; this.guardCd -= dt; this.noEnPopT = (this.noEnPopT || 0) - dt; this.perfectT = (this.perfectT || 0) - dt; this.blockPopT = (this.blockPopT || 0) - dt; this.invuln -= dt; this.comboTimer -= dt; this.stunT -= dt; this.counterT -= dt;

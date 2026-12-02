@@ -386,7 +386,13 @@ function step(dt) {
   // where the rival is (as Fire's HAND does): HAND reads PALM COMBO close in, SUCTION far off, AIR SWIPE in the dodge,
   // otherwise AIR WHIP · HOLD BLAST; LEG reads AIR BLADES far off, HOLD: AIR BOMB in the air; SPECIAL reads TORNADO · HOLD,
   // then AIR BOMB and AIR VORTEX as it is held
-  if (player.allEl) { if (hudAll !== true) { hudAll = true; refreshElementHUD(); } }   // (labels fixed per button, set in refreshElementHUD)
+  if (player.allEl) {
+    if (hudAll !== true) { hudAll = true; refreshElementHUD(); }   // (labels fixed per button, set in refreshElementHUD)
+    // SPECIAL names the element its hold has reached: DRAGON · HOLD, then WATER VORTEX or ROLLING WAVE, GROUND RUPTURE, TORNADO
+    const u = player.uSp ?? -1, d = player.airDist ? player.airDist() : 0, b = $('btn-special');
+    const lab = u >= 1.6 ? 'TORNADO' : u >= 1.0 ? 'GROUND RUPTURE' : u >= 0.3 ? (d > 0 && d < 5 ? 'WATER VORTEX' : 'ROLLING WAVE') : 'DRAGON · HOLD';
+    if (b && b._airLab !== lab) { b._airLab = lab; const sm = b.querySelector('small'); if (sm) sm.textContent = lab; b.classList.toggle('airalt', u >= 0.3); }
+  }
   else if ((hudAll && (hudAll = false, refreshElementHUD(), false)) || player.el === 'air') {
     const P = player, L = P.style.labels, gl = (P.dodgeKind === 'glide' || P.dodgeKind === 'flip') && P.dodgeT > 0, sp = P.spT ?? -1;
     const d = P.airDist ? P.airDist() : 0, ready = (P.suctionCd || 0) <= P.time;

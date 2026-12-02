@@ -119,3 +119,10 @@ slice through certain defences" (done in r42 for Air) and, from the original spe
 - cut through the Rock Man's stone armour (the blow is not softened by it);
 - cut down a standing ice wall (it melts away in steam) or a stone wall left standing, when the blade passes through it.
 A guard of liquid water still puts fire out (DOUSED).
+
+## Four-element SPECIAL (r49, after review: "why is the special move only water for the four elements option?")
+
+SPECIAL had been given to Water alone. It now picks the element by how long it is held (the label shows which):
+tap, Fire's Dragon Descent; 0.3 s, Water's vortex (rival within 5 m) or rolling wave; 1 s, Earth's Ground Rupture;
+1.6 s, Air's Tornado. The villain (which only taps) picks by distance: close in Earth's rupture or Water's vortex, far
+off Fire's descent, the rolling wave or Air's tornado.

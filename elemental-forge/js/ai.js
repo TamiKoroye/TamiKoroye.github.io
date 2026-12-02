@@ -12,6 +12,7 @@ const PROFILES = {
 export class AI {
   constructor(world, self, foe, difficulty = 'normal') {
     this.world = world; this.f = self; this.foe = foe;
+    self.aiControlled = true;   // (2 Dec: the four-element villain picks its SPECIAL's element itself, see Fighter.unboundPick)
     this.setDifficulty(difficulty);
     this.strafeDir = 1; this.strafeT = 0;
     this.throwT = 2.5; this.thinkT = 0; this.reactT = -1; this.reaction = null;
