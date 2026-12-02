@@ -271,7 +271,7 @@ function refreshElementHUD() {
   const L = player.allEl ? { hand: STYLES.fire.labels.hand, leg: STYLES.air.labels.leg, guard: STYLES.earth.labels.guard, special: STYLES.water.labels.special } : st.labels;
   for (const k of ['hand', 'leg', 'guard', 'special']) { const b = $('btn-' + k); set('btn-' + k, L[k]); if (b) { b._airLab = null; b.classList.remove('airalt'); } }
   hud.pad.style.setProperty('--elc', '#' + st.color.toString(16).padStart(6, '0'));
-  $('style-tag').textContent = player.allEl ? 'ALL FOUR ELEMENTS' : st.art.toUpperCase();
+  $('style-tag').textContent = '';   // (2 Dec, owner: no martial-art names anywhere in the game)
 }
 // Star layout: JUMP top, GUARD upper-left, DODGE upper-right, HAND lower-left, LEG lower-right, SPECIAL centre.
 function layoutStar() {
@@ -532,7 +532,7 @@ window.__EF = { world, player, opp, camCtl, controls, state, ai, renderer, scene
 // ---- build stamp (so the build on a device can be identified) with the ACTUAL loading result, and the start gate
 {
   const stamp = document.createElement('div'); stamp.id = 'build-stamp';
-  stamp.textContent = `${BUILD} · ` + (LOAD.mode !== 'authored' ? LOAD.mode : LOAD.ok ? `character OK · ${LOAD.clipsDecoded}/${LOAD.clipsExpected} martial-arts clips decoded` : 'LOADING FAILED - see the menu');
+  stamp.textContent = `${BUILD} · ` + (LOAD.mode !== 'authored' ? LOAD.mode : LOAD.ok ? `character OK · ${LOAD.clipsDecoded}/${LOAD.clipsExpected} animations decoded` : 'LOADING FAILED - see the menu');
   stamp.style.cssText = 'position:fixed;left:8px;bottom:6px;font:11px/1.2 system-ui,sans-serif;color:#fff;opacity:.8;z-index:50;pointer-events:none;text-shadow:0 1px 2px #000';
   document.body.appendChild(stamp);
   if (!LOAD.ok) {
@@ -540,7 +540,7 @@ window.__EF = { world, player, opp, camCtl, controls, state, ai, renderer, scene
     const box = document.createElement('div'); box.id = 'load-error';
     box.style.cssText = 'margin:10px auto 0;max-width:560px;text-align:left;font:13px/1.4 system-ui,sans-serif;color:#fff;background:#8a1f1f;border-radius:8px;padding:10px 12px';
     box.innerHTML = '<b>The game assets did not load, so the fight cannot start.</b><br>' + LOAD.errors.map(e => '&bull; ' + e.replace(/</g, '&lt;')).join('<br>') +
-      '<br><small>The authored martial-arts animations need these files. Reload the page, or open the game in Chrome at its own address.</small>';
+      '<br><small>The animations need these files. Reload the page, or open the game in Chrome at its own address.</small>';
     start.parentNode.insertBefore(box, start.nextSibling);
   }
   // ?debug=anim : live readout of the player's animation state (clip, source take, speed, blend weights)

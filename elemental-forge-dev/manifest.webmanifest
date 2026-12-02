@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Elemental Forge Dev",
-  "short_name": "EF Dev",
-  "description": "Elemental martial-arts fighting: earth, fire, water and air.",
+  "name": "Elemental Forge",
+  "short_name": "Elemental Forge",
+  "description": "Elemental fighting: earth, fire, water and air.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
