@@ -109,3 +109,13 @@ The flame rope is about twice as thick (0.1 m at the hand to 0.3 m), with a whit
 licking off its whole length and embers flying off the tip. It now reaches the full 6.5 m Fire asks for (a shared limit
 had cut it to 4.6 m). A whip that lands bursts into flame on the body with sparks and a shake; 13 damage (was 10),
 knock 11 (was 9). How it is thrown is unchanged: HAND with the movement stick pulled away from the rival.
+
+## Fire blades cut rock and ice (r48)
+
+"Shouldn't there be the option for fire that can slice through rocks and ice?" The record has "Air should be able to
+slice through certain defences" (done in r42 for Air) and, from the original spec, "fire melts the spikes (steam)"
+(already in). Fire cutting rock and ice was not in, so it is added: the Fire Daggers, the Fire Blade and the Fire Whip
+- pass through a stone guard (CUT THROUGH) and an ice wall held as a guard (MELTED THROUGH);
+- cut through the Rock Man's stone armour (the blow is not softened by it);
+- cut down a standing ice wall (it melts away in steam) or a stone wall left standing, when the blade passes through it.
+A guard of liquid water still puts fire out (DOUSED).

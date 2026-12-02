@@ -1408,6 +1408,19 @@ export class Bending {
   // the rival's body (a capsule from the hips to the head, or the body lying on the floor), once per blade per cut; a
   // flare of fire and the fire-hit sound at the point of contact, and the rival's reaction (fighter.takeHit picks the
   // stomach hits for a knife). Out of reach, it misses.
+  // (2 Dec) a Fire blade (dagger, Fire Blade, Fire Whip) passing through a standing wall of ice or stone of the other
+  // fighter's (an ice wall, a guard left standing) cuts it down: ice melts away in steam, stone splits with sparks
+  fireCutWalls(f, p) {
+    const w = this.world;
+    for (const d of this.defs) {
+      if (d.dead || d.owner === f || !(d.ice || d.el === 'earth') || (d.owner && d.owner.guarding && d.owner.defense === d)) continue;
+      const r = (d.arc && d.arc.r) || 1.3;
+      if (Math.abs(Math.hypot(p.x - d.pos.x, p.z - d.pos.z) - r) > 0.7 || p.y < d.pos.y - 0.2 || p.y > d.pos.y + 2.6) continue;
+      if (d.ice) { w.fx.steam(p, 14); w.audio.ice('break', 1, p); } else { w.fx.debrisBurst(p, 14, 4, 0.1, 0x6a6670); w.fx.spark(p, 0xffc060, 12); w.audio.impact(1, p); }
+      if (d.owner) w.popup(d.owner, d.ice ? 'MELTED' : 'CUT DOWN', true);
+      this.breakDefence(d);
+    }
+  }
   bladeContact(f, sd, a, b, blade) {
     const w = this.world, tag = f.techN + (f.tech === f.style.tech.groundStab ? 'G' : sd);   // (the grounded stab strikes once)
     if ((f._bladeHits = f._bladeHits || new Set()).has(tag)) return;
@@ -1459,6 +1472,7 @@ export class Bending {
         f._blades[i * 2 + 1].set([hand.clone().addScaledVector(dir, L * 0.5), hand.clone().addScaledVector(dir, L * 0.25), hand], (q) => (blade ? 0.05 : 0.035) * (0.2 + 0.8 * q) * Math.max(0.2, k), f.time);
         if (k > 0.5 && Math.random() < (blade ? 0.5 : 0.2)) w.fx.fire(tip, _v.set(rand(-0.5, 0.5), rand(0.5, 1.5), rand(-0.5, 0.5)), blade ? 0.28 : 0.16, 0.18);   // licks off the point
         if (k > 0.6 && u > 0.12 && u < 0.85) this.bladeContact(f, sd, hand, tip, blade);
+        if (k > 0.6 && u > 0.12 && u < 0.85) this.fireCutWalls(f, tip);
       });
     }
   }

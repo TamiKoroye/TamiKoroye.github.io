@@ -64,7 +64,20 @@ export class Combat {
     // straight through a wall of fire or water; stone still stops them
     const sliced = from && from !== t && from.el === 'air' && /^(airBlade|airSwipe|airBlast)$/.test(kind) && t.guarding && t.defense && t.defense.el !== 'earth';
     if (sliced) w.popup(t, 'SLICED', true);
-    if (t.guarding && t.defense && from && from !== t && kind !== 'proj' && !sliced) {
+    // (2 Dec, after review: "shouldn't there be the option for fire that can slice through rocks and ice?") Fire's blades
+    // (the daggers, the Fire Blade, the Fire Whip) cut through a stone guard and melt through an ice wall; a guard of
+    // water (not frozen) still puts the fire out
+    const fireBlade = from && from !== t && from.el === 'fire' && /^(fireDagger|fireBlade|fireWhip)$/.test(kind);
+    const fireCut = fireBlade && t.guarding && t.defense && (t.defense.el === 'earth' || t.defense.ice);
+    // (and through the Rock Man's stone armour: the blow is not softened by it)
+    if (fireBlade && t.armour) { t.armourCut = true; if (!fireCut) w.popup(t, 'CUT THROUGH', true); }
+    if (fireCut) {
+      const ice = !!t.defense.ice, p = at || t.chestPos(_v);
+      w.popup(t, ice ? 'MELTED THROUGH' : 'CUT THROUGH', true);
+      if (ice) { w.fx.steam(p, 10); w.audio.ice('break', 0.9, p); }
+      else { w.fx.debrisBurst(p, 10, 4, 0.08, 0x6a6670); w.fx.spark(p, 0xffc060, 12); w.audio.impact(0.9, p); }
+    }
+    if (t.guarding && t.defense && from && from !== t && kind !== 'proj' && !sliced && !fireCut) {
       // perfectly timed guard against a blow: the attacker is thrown off balance and a counter opens
       if (level >= 0 && t.guardT < 0.25 && !from.dead && w.bending.covers(t.defense, dir) && !['burn', 'spike', 'slam', 'pillar'].includes(kind)) {
         from.takeHit(0, _v.copy(dir).negate(), 4, 1);
