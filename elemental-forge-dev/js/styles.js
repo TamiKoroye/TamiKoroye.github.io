@@ -128,7 +128,11 @@ const fire = {
   labels: { hand: 'FIRE FIST', leg: 'FLAME KICK', guard: 'FIRE WALL', special: "DRAGON'S BREATH" },
   tech: {
     // jab (lead hand), cross (rear hand), hook: each fires a compact fireball out of the striking fist
-    hand: T({ name: 'Fire Fist', clip: ['fire_jab', 'fire_punch', 'earth_punch'], dur: 0.27, cost: 6, cancel: 0.5, upper: true, move: 4.2, lunge: 5,
+    // (1 Dec, after review: "some punching movements look unnatural ... smooth extension and retraction") the jab and cross
+    // were squeezed into 0.27 s (3x their captured speed, the clamp) and the next tap cut in at half way, before the arm
+    // came back, while the feet could slide at 4.2 m/s: 0.42 s (about 2x), the next tap after the retraction (0.68), the
+    // feet planted (1.5 m/s), a quick fade in
+    hand: T({ name: 'Fire Fist', clip: ['fire_jab', 'fire_punch', 'earth_punch'], dur: 0.42, cost: 6, cancel: 0.68, upper: true, move: 1.5, lunge: 5, fadeIn: 0.07,
       active: { from: 0.28, to: 0.5, dmg: 5, range: 1.9, arc: 0.4, knock: 2, level: 0 },
       events: [[0.3, 'fire.hand']],
       keys: [
@@ -555,3 +559,25 @@ STYLES.air.tech.airCombo = [
 // (21 Nov) Suffocation: SPECIAL tapped with the rival within 4 m (further off, the Tornado); the palms draw in and press
 // together as the bubble seals round the rival's head (air.js suffocate)
 STYLES.air.tech.airSuffocate = T({ name: 'Suffocation', clip: 'magic_2h', clipSpeed: 1.6, dur: 0.9, cost: 30, cancel: 0.8, move: 0, keys: K0, rawTiming: true, events: [[0.5, 'air.suffocate']] });
+
+// (1 Dec, the user's Waterbending expansion) the new Water moves. Every existing Water move is kept; these come from the
+// same buttons by distance, tap or hold, as Air's do (fighter.js waterHandTech, the LEG and SPECIAL blocks):
+//   HAND tap, the rival within 3.6 m: the whip grab when it is ready (as before), otherwise the water cloak strikes
+//   HAND tap, 3.6 to 8 m: the Water Whip chain (as before); beyond 8 m: the ice spear
+//   SPECIAL tapped: the Drowning Sphere (as before); held 0.3 s: the water vortex (rival within 5 m) or the rolling wave;
+//   held 1 s: the ice columns (LEG is unchanged)
+STYLES.water.tech.cloak = [
+  T({ name: 'Water Cloak Jab', clip: 'fire_jab', clipSpeed: 1.8, dur: 0.42, cost: 4, cancel: 0.6, upper: true, move: 1.2, lunge: 4, keys: K0, events: [[0.35, 'water.cloak0']] }),
+  T({ name: 'Water Cloak Cross', clip: 'fire_punch', clipSpeed: 1.8, dur: 0.42, cost: 4, cancel: 0.6, upper: true, move: 1.2, lunge: 4, keys: K0, events: [[0.35, 'water.cloak1']] }),
+  T({ name: 'Water Cloak Sweep', clip: 'whip_h', clipSpeed: 1.6, dur: 0.55, cost: 6, cancel: 0.7, move: 0.8, lunge: 3, keys: K0, events: [[0.35, 'water.cloak2']] }),
+];
+// the hands come together and gather water, part and draw it out long, it freezes, the palms drive it at the rival
+STYLES.water.tech.iceSpear2 = T({ name: 'Ice Spear', clip: 'magic_2h', clipSpeed: 1.45, dur: 1.24, cost: 14, cancel: 0.85, move: 0.3, keys: K0, rawTiming: true,
+  events: [[0.08, 'water.spearGather'], [0.3, 'water.spearDraw'], [0.5, 'water.spearFreeze'], [0.7, 'water.spearThrow']] });
+// knees bend, both hands sink to the floor and lift sharply: the water runs out and freezes into columns
+STYLES.water.tech.iceColumns = T({ name: 'Ice Columns', clip: 'earth_lift', clipSpeed: 1.6, dur: 1.1, cost: 16, cancel: 0.8, move: 0, keys: K0, rawTiming: true, events: [[0.45, 'water.columns']] });
+// the torso turns, the feet pivot and both arms sweep round: the spinning ring of water flung outward
+STYLES.water.tech.waterVortex = T({ name: 'Water Vortex', clip: 'turn_spin', clipSpeed: 1.2, dur: 0.75, cost: 24, cancel: 0.85, move: 0, keys: K0, rawTiming: true, events: [[0.25, 'water.vortex']] });
+// the low stance, the gather and the two-palm push with the weight going onto the lead leg: the rolling wave
+STYLES.water.tech.rollingWave = T({ name: 'Rolling Wave', clip: 'water_tidal', clipSpeed: 1.7, dur: 1.5, cost: 28, cancel: 0.8, move: 0, keys: K0, rawTiming: true, events: [[0.38, 'water.wave']] });
+STYLES.water.labels.special = 'DROWN · HOLD';

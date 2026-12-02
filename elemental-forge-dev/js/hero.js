@@ -451,6 +451,9 @@ export class Hero {
         const n = f.el === 'water' ? (f.techSide > 0 ? 'water_redirect' : 'water_redirect_M') : 'block_hit';
         clip = has(n) ? n : 'block_hit'; wU = wL = 0; fade = 0.06; ts = 1.6; if (this.curName !== clip) restart = true;
       }
+      // (1 Dec, after review: Water's guard "a natural defensive stance, with bent knees, braced legs and controlled circular
+      // arm movements") the arms circle (Qi Gong take 10) over the legs of the Tai Chi stance (knees bent, feet braced)
+      else if (f.guarding && f.el === 'water' && has('water_flow2') && has('water_idle')) { clip = 'water_flow2'; ts = LOOP_SPEED.water_flow2 || 1.5; wU = wL = 0; fade = 0.15; layered = true; if (!moving && !lowOv) glideLegs = ['water_idle', LOOP_SPEED.water_idle || 0.8]; }
       else if (f.guarding && has(L.guard)) { clip = L.guard; wU = wL = 0; fade = 0.12; layered = moving || !!lowOv; }
       // (20 Nov, Earth brief) Earth Compression: the hands held in front of the chest, palms facing (Standing 2H Magic
       // Attack, its gathering frame held), legs set; the stone packs between them

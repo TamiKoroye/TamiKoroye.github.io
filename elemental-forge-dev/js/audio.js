@@ -328,7 +328,11 @@ export class Audio {
     const el = from && from.el;
     if (melee) this.play(leg || level >= 2 ? 'kick' : 'punch', { vol: level >= 1 ? 1 : 0.8, pos });
     // the element's own sound on the hit (projectiles and arcs: the element is the whole hit)
-    const k = /rock|boulder|pebble|pillar|spike|rupture|eruption|slab/i.test(kind) ? 'earth'
+    // (1 Dec, after review: "one of Air's kicks produces a water sound") an Air attack is named air...: airWave (the
+    // Air Compression from LEG) matched 'wave' and played water, airWhip matched 'whip' (water), airJet matched 'jet'
+    // (fire). An attack whose name starts with 'air' is Air's sound, decided first
+    const k = /^air|^suction|^suffocate|^tornado/i.test(kind) ? 'air'
+      : /rock|boulder|pebble|pillar|spike|rupture|eruption|slab/i.test(kind) ? 'earth'
       : /ice|frozen/i.test(kind) ? 'ice'
       : /fire|flame|burn|blast|jet|ring/i.test(kind) ? 'fire'
       : /water|whip|wave|tidal|drown|slam/i.test(kind) ? 'water'

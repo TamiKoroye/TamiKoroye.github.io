@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { jaggedRockGeometry, HALF } from './arena.js';
 import { EarthSkills } from './earth.js';
 import { AirSkills, windMaterial } from './air.js';
+import { WaterSkills } from './water2.js';
 import { clamp, mulberry32, smooth01, rand } from './util.js';
 import { iceClusterMesh } from './ice.js';
 import { TOON_RAMP } from './hero.js';
@@ -104,6 +105,7 @@ export class Bending {
     this.weapons = new Weapons(this);
     this.specials = new Specials(this);
     this.earth = new EarthSkills(this);   // (20 Nov) Dust Cloud, Earth Sinking, Quicksand, Rock Armour
+    this.water = new WaterSkills(this);   // (1 Dec) the water cloak, ice spear, ice columns, water vortex, rolling wave
     this.air = new AirSkills(this);   // (20 Nov) the added Air skills: Air Blast, Air Swipe, Air Blades, Air Bomb, Suction
     this.iceSpearGeo = (() => { const g = new THREE.OctahedronGeometry(1, 0); g.scale(0.22, 1.1, 0.22); return g; })();
   }
@@ -528,6 +530,17 @@ export class Bending {
         w.fx.debrisBurst(mid, 8, 2, 0.05, 0xe0f4ff); w.audio.ice('form', 0.6, mid); return;
       }
       case 'water.iceShot': this.iceShot(f); return;
+      // (1 Dec, Waterbending expansion) water2.js
+      case 'water.cloak0': this.water.cloakStrike(f, 0); return;
+      case 'water.cloak1': this.water.cloakStrike(f, 1); return;
+      case 'water.cloak2': this.water.cloakStrike(f, 2); return;
+      case 'water.spearGather': this.water.spearGather(f); return;
+      case 'water.spearDraw': this.water.spearDraw(f); return;
+      case 'water.spearFreeze': this.water.spearFreeze(f); return;
+      case 'water.spearThrow': this.water.spearThrow(f); return;
+      case 'water.columns': this.water.columns(f); return;
+      case 'water.vortex': this.water.vortex(f); return;
+      case 'water.wave': this.water.wave(f); return;
       case 'water.specialStart': this.specials.waterStart(f); return;
       case 'water.special': this.specials.waterEstablish(f); return;
       case 'water.specialRelease': this.specials.waterRelease(f); return;
@@ -1013,8 +1026,10 @@ export class Bending {
     if (!now && !d.ice && !d.lingering && !f.dead && d.rise > 0.5) {
       d.lingering = true; d.linger = d.el === 'air' ? 3.0 : LINGER;
       if (d.el === 'water') {
-        // the water shield turns to ice (the same ice wall as GUARD + SPECIAL, here for LINGER seconds): four spikes in it
-        this.freeze(d, true); d.free = true; d.life = LINGER; d.iceShots = 4;
+        // (1 Dec, after review: "make Water's guard remain active like Air's persistent guard") let go, the water shield
+        // stays up as water for 3 s and goes with the bender (it used to freeze where it stood); HAND punches ice
+        // shards out of it as before (four). Held 0.8 s it still freezes into the ice wall, which stays where it is.
+        d.linger = 3.0; d.waterLinger = true; d.iceShots = 4;
       }
       return;   // f.defense stays: the lingering shield still blocks
     }
@@ -1025,7 +1040,7 @@ export class Bending {
   lingering(f, el) { const d = f.defense; return d && !d.dead && d.lingering && !f.guarding && d.el === el && !(d.sink > 0) ? d : null; }
   // Water: a punch at the lingering ice breaks a spike off it, on the punching side, and drives it at the opponent
   iceShot(f) {
-    const d = this.lingering(f, 'water'), w = this.world; if (!d || !d.ice || !(d.iceShots > 0)) return false;
+    const d = this.lingering(f, 'water'), w = this.world; if (!d || !(d.ice || d.waterLinger) || !(d.iceShots > 0)) return false;   // (1 Dec: from the lingering water too; the water freezes as it leaves)
     d.iceShots--; d.life = Math.max(d.life, 1);
     const s = f.techSide || 1, a = d.yaw + s * 0.45 * (d.iceShots % 2 ? 1 : -1) * (d.iceShots > 1 ? 1 : 0.3);
     const p = new THREE.Vector3(d.pos.x + Math.sin(a) * 1.2, d.pos.y + 1.2, d.pos.z + Math.cos(a) * 1.2);
@@ -1262,6 +1277,7 @@ export class Bending {
     this.specials.update(dt);
     this.earth.update(dt);
     this.air.update(dt);
+    this.water.update(dt);
     this.weapons.update(dt);
     this.updateEnvironment(dt);
     // one shared flickering light makes fire read as a light source without per-flame lights
@@ -1912,7 +1928,7 @@ export class Bending {
   clear() {
     for (const sp of this.spirals) for (const tb of sp.streams) this.world.scene.remove(tb.mesh);
     this.spirals = [];
-    this.weapons.clear(); this.specials.clear(); this.earth.clear(); this.air.clear(); this.world.fx.flip.clear();
+    this.weapons.clear(); this.specials.clear(); this.earth.clear(); this.air.clear(); this.water.clear(); this.world.fx.flip.clear();
     // projectiles leave nothing behind: their mesh and, for water, the stream drawn behind them
     for (const o of this.objs) { this.world.scene.remove(o.mesh); if (o.ftube) { o.ftube.dispose(); o.ftube = null; } if (o.tube) { this.world.scene.remove(o.tube.mesh); o.tube.mesh.geometry.dispose(); o.tube.mesh.material.dispose(); o.tube = null; } }
     for (const d of this.defs) { this.world.scene.remove(d.mesh); if (d.tubes) d.tubes.forEach(t => this.weapons.freeTube(t)); }
