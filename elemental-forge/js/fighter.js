@@ -170,6 +170,7 @@ export class Fighter {
   // basic: a HAND / LEG strike. Strikes always happen: without the energy for bending they are performed as plain
   // martial-arts blows (same movement, physical damage only, no elemental effect).
   startTech(def, side, basic = false) {
+    if (this.style && this.style.tech.leg && (this.style.tech.leg.includes(def) || def === this.style.tech.waterDisc)) this.lastLegT = this.time;   // (2 Dec: the Water Disc waits for the kick chain)
     if (!def) return false;
     // (20 Nov) Earth's punches: the striking fist and forearm armour themselves in rock (earth.js gauntlet)
     if (this.el === 'earth' && this.world.bending && this.world.bending.earth && (def === this.style.tech.hand || def.variantOf === this.style.tech.hand)) this.world.bending.earth.gauntlet(this, (side ?? 1) > 0 ? 'R' : 'L');
@@ -389,8 +390,10 @@ export class Fighter {
       if (this.buf.leg && this.el === 'air' && this.onGround && !this.charging && canStrike && st.tech.airBlades && this.airDist() > 7 && this.speedNorm <= 0.45 && this.en >= st.tech.airBlades.cost) {
         this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.startTech(st.tech.airBlades, this.handSide = -this.handSide, true);
       }
-      // (2 Dec) Water: LEG tap with the rival beyond 8 m on the floor throws the Water Disc (closer in, the kicks as before)
-      if (this.buf.leg && this.el === 'water' && this.onGround && !this.mob && !this.charging && canStrike && st.tech.waterDisc && this.airDist() > 8 && this.speedNorm <= 0.45 && this.en >= st.tech.waterDisc.cost) {
+      // (2 Dec) Water: LEG tap with the rival beyond 8 m on the floor throws the Water Disc (closer in, the kicks as before).
+      // Within 1.2 s of a kick the chain carries on instead: a kick often throws the rival past 8 m, and the disc then
+      // took the rest of the chain away
+      if (this.buf.leg && this.el === 'water' && this.onGround && !this.mob && !this.charging && canStrike && st.tech.waterDisc && this.airDist() > 8 && this.time - (this.lastLegT ?? -9) > 1.2 && this.speedNorm <= 0.45 && this.en >= st.tech.waterDisc.cost) {
         this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.startTech(st.tech.waterDisc, this.handSide = -this.handSide, true);
       }
       // (20 Nov, Earth brief) Earth: LEG while GUARD is held: Slab Shackles (8 s cooldown); LEG with the stick pulled away

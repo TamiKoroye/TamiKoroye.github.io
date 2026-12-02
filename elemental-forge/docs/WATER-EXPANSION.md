@@ -72,7 +72,8 @@ roll, guard) are left out; a chain with several takes (Fire Fist, Fire Daggers, 
 
 Added, each on an input Water did not use (modelled on Air's):
 - Water Disc: LEG tapped with the rival beyond 8 m. The roundhouse kick throws a spinning disc of water (10, stagger).
-  Conflict: beyond 8 m LEG used to start the kick chain (whose kicks send water at any range); within 8 m it still does.
+  Conflict: beyond 8 m LEG used to start the kick chain (whose kicks send water at any range); within 8 m, or within
+  1.2 s of a kick (a kick often throws the rival past 8 m), it still does.
 - Ice Meteor: LEG held in the air. He dives down, and two rings of ice spikes burst up where he lands (12, thrown up).
 - Ice Prison: SPECIAL held 1 s with the rival within 4 m. Ice seals them in for 1.8 s, then shatters (14, knockdown);
   10 s cooldown. Conflict: the ice columns on that hold now need the rival 4 m or more away.
