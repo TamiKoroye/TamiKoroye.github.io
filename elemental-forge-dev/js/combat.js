@@ -88,6 +88,11 @@ export class Combat {
     // close in throws the rival off their feet, turning over and over as they fly back
     const spiral = airBlow && level >= 1 && from.action === 'tech' && from.tech && /kick|sweep|hurricane|crescent|axe|heel|front|round|teep/i.test(from.tech.clip || '') && Math.hypot(t.pos.x - from.pos.x, t.pos.z - from.pos.z) < 3.5;
     if (spiral) { level = 2; knock *= 1.5; }
+    // (2 Dec, after review: "the slamming doesn't seem like it has damaging effect compared to others") a waterbender's
+    // blow that lands bursts with water: a burst of spray and drops off the body, a ring of water on the floor when it
+    // staggers or knocks down, a shake. How far each blow throws is unchanged (throwing 25 % harder changed the spacing
+    // of the whip chain, which turned its lashes into grabs)
+    const waterBlow = from && from !== t && from.el === 'water' && level >= 0;
     t.takeHit(dmg, dir, knock, level);
     if (level < 0) return;
     if (spiral && !t.dead) { t.vel.y = Math.max(t.vel.y, 6); t.onGround = false; t.spiralT = 0.9; w.popup(t, 'SPIRAL', true); }
@@ -99,6 +104,12 @@ export class Combat {
       for (let i = 0; i < 10 + 8 * k; i++) { const a = Math.random() * 6.283; fx.wind(_v.copy(at), _v2.set(dir.x * 9 + Math.cos(a) * 5, Math.sin(a) * 3 + 1, dir.z * 9 + Math.sin(a) * 5), 0.7, 0.35); }
       fx.dust(_v.set(t.pos.x, gy, t.pos.z), 6 + 8 * k, 2.5);
       w.shake(0.18 * k, at);
+    }
+    if (waterBlow) {
+      const fx = w.fx, k = level >= 1 ? 1 : 0.5;
+      fx.splash(at, Math.round(10 + 14 * k)); fx.splashDrops(at, Math.round(8 + 10 * k));
+      if (level >= 1) fx.ring(_v.set(t.pos.x, t.groundY + 0.08, t.pos.z), 3.0, 0x9fd8ff, 0.45);
+      w.shake(0.16 * k, at);
     }
     w.popup(t, String(Math.round(dmg)));
     const col = { fire: 0xffb060, water: 0xbfe4ff, air: 0xffffff }[from && from.el] || 0xfff2d0;

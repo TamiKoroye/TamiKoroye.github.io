@@ -829,10 +829,13 @@ export class Fighter {
   lookAtFoe(dt) {
     const h = this.hero, t = this.target, head = h && h.bones['DEF-head'], neck = h && h.bones['DEF-neck'];
     // (1 Dec, after review: "the unnatural head twist during dodging") in Fire's jet dodge the body faces and banks into
-    // its flight; turning the head back to the rival on top of that twisted the neck up to 125 degrees from the chest.
-    // The head now rides with the body through the dodge (blended out and back in, no snap)
+    // its flight; the held Running Arc frame already turns the head, and turning it on to the rival twisted the neck up to
+    // 125 degrees from the chest. (2 Dec, after review: "now he just stares at the floor while dodging ... before was
+    // better, only the head/neck position needed changing") he still looks up at the rival as before; the neck is half
+    // straightened onto the spine (the held frame turned it), then lifted so he looks ahead along the flight, level, with a
+    // glance toward the rival (at most 35 degrees)
     const jetDodge = this.dodgeKind === 'rocket' && this.dodgeT > 0;
-    const on = !!(head && neck && t && !t.dead && !this.dead && !jetDodge && this.action !== 'down' && this.action !== 'getup' && !(this.restrainT > 0));
+    const on = !!(head && neck && t && !t.dead && !this.dead && this.action !== 'down' && this.action !== 'getup' && !(this.restrainT > 0));
     this.lookW = (this.lookW || 0) + ((on ? 1 : 0) - (this.lookW || 0)) * (1 - Math.exp(-8 * dt));
     // ...and the held Running Arc frame turns and drops the head off the line of the spine: through the dodge the neck
     // and head ease back to their neutral (bind-pose) set on the chest
@@ -848,8 +851,11 @@ export class Fighter {
     const hq = head.getWorldQuaternion(_qa), hp = head.getWorldPosition(_va);
     const cur = _vb.copy(h._headFwd).applyQuaternion(hq), want = t.chestPos(_vc).setY(t.pos.y + 1.55).sub(hp).normalize();
     // limit: yaw 70 degrees either side of where the head already looks, pitch 25 degrees
-    const yc = Math.atan2(cur.x, cur.z), yw = Math.atan2(want.x, want.z), dy = clamp(Math.atan2(Math.sin(yw - yc), Math.cos(yw - yc)), -1.22, 1.22);
-    const pc = Math.asin(clamp(cur.y, -1, 1)), pw = Math.asin(clamp(want.y, -1, 1)), dp = clamp(pw - pc, -0.44, 0.44);
+    const yCap = jetDodge ? 0.6 : 1.22, pCap = jetDodge ? 1.0 : 0.44;
+    // in the jet dodge the gaze is level along the flight with a glance toward the rival: the head lifts off the floor
+    if (jetDodge) { const fx = this.dodgeDir.x + 0.35 * want.x, fz = this.dodgeDir.z + 0.35 * want.z, l = Math.hypot(fx, fz) || 1; want.set(fx / l * 0.995, 0.1, fz / l * 0.995).normalize(); }
+    const yc = Math.atan2(cur.x, cur.z), yw = Math.atan2(want.x, want.z), dy = clamp(Math.atan2(Math.sin(yw - yc), Math.cos(yw - yc)), -yCap, yCap);
+    const pc = Math.asin(clamp(cur.y, -1, 1)), pw = Math.asin(clamp(want.y, -1, 1)), dp = clamp(pw - pc, -pCap, pCap);
     const yawQ = _qb.setFromAxisAngle(_up, dy * this.lookW);
     const side = _vd.set(Math.cos(yc + dy), 0, -Math.sin(yc + dy));   // pitch about the turned head's sideways axis
     const full = _qc.setFromAxisAngle(side, -dp * this.lookW).multiply(yawQ);

@@ -19,7 +19,7 @@ function segDist(p, a, b) {
 export class WaterSkills {
   constructor(B) {
     this.B = B; this.world = B.world;
-    this.cloaks = new Map(); this.spears = new Map(); this.vortices = []; this.waves = [];
+    this.cloaks = new Map(); this.spears = new Map(); this.vortices = []; this.waves = []; this.runs = [];
     this.waveGeo = null;
   }
   rival(f) { return f.target && !f.target.dead ? f.target : null; }
@@ -38,7 +38,9 @@ export class WaterSkills {
     C.idle = 0; return C;
   }
   cloakStrike(f, stage) {
-    const C = this.cloak(f), side = (f.techSide || 1) > 0 ? 'R' : 'L';
+    const C = this.cloak(f), fw = f.forward(new THREE.Vector3());
+    // the striking arm is the hand further out in front at the strike (the Tai Chi clips do not alternate as the jab and cross did)
+    const side = f.handPos('R', new THREE.Vector3()).sub(f.pos).dot(fw) >= f.handPos('L', new THREE.Vector3()).sub(f.pos).dot(fw) ? 'R' : 'L';
     C.stage = stage; C.strikeT = 0; C.hitTag = (C.hitTag || 0) + 1; C.done = false;
     C.striking = stage === 2 ? ['L', 'R'] : [side];
     this.world.audio.waterWhip ? this.world.audio.waterWhip(0.8, f.pos) : this.world.audio.splash(0.7, f.pos);
@@ -46,36 +48,45 @@ export class WaterSkills {
   updateCloak(C, dt) {
     const w = this.world, f = C.f;
     C.t += dt; C.idle += dt;
-    if (f.dead || f.el !== 'water' || C.idle > 4) C.fade += dt; else C.fade = Math.max(0, C.fade - dt * 4);
+    if (f.dead || f.el !== 'water' || C.idle > 6) C.fade += dt; else C.fade = Math.max(0, C.fade - dt * 4);
     const k = 1 - smooth01(C.fade / 0.4);
     if (C.strikeT !== undefined) C.strikeT += dt;
-    const fw = f.forward(_a).setY(0).normalize();
+    const fw = f.forward(new THREE.Vector3()).setY(0).normalize();
     for (const A of C.arms) {
-      const striking = C.striking && C.striking.includes(A.s) && C.strikeT < 0.45;
-      const u = striking ? C.strikeT / 0.45 : 1;
-      // out fast, hold, back: the water follows the arm
-      A.want = striking ? (u < 0.35 ? 0.25 + (C.stage === 2 ? 1.9 : 1.55) * smooth01(u / 0.35) : 0.25 + (C.stage === 2 ? 1.9 : 1.55) * (1 - smooth01((u - 0.35) / 0.65))) : 0.25;
+      const striking = C.striking && C.striking.includes(A.s) && C.strikeT < 0.5;
+      const u = striking ? C.strikeT / 0.5 : 1, reach = C.stage === 2 ? 2.0 : 1.65;
+      A.want = striking ? (u < 0.3 ? 0.3 + reach * smooth01(u / 0.3) : 0.3 + reach * (1 - smooth01((u - 0.3) / 0.7))) : 0.3;
       A.ext += (A.want - A.ext) * Math.min(1, dt * 18);
       const elbow = f.hero ? f.hero.bones['DEF-forearm' + A.s].getWorldPosition(new THREE.Vector3()) : f.chestPos(new THREE.Vector3());
       const hand = f.handPos(A.s, new THREE.Vector3());
-      const dir = hand.clone().sub(elbow); const len = dir.length() || 1; dir.divideScalar(len);
-      // a sweep bends the reach across the front
-      if (striking && C.stage === 2) dir.lerp(_b.copy(fw).applyAxisAngle(_c.set(0, 1, 0), (A.s === 'R' ? 1 : -1) * (0.9 - 1.8 * u)), 0.6).normalize();
-      const tip = hand.clone().addScaledVector(dir, A.ext);
-      const pts = []; for (let i = 0; i <= 14; i++) { const s = i / 14, p = s < 0.45 ? elbow.clone().lerp(hand, s / 0.45) : hand.clone().addScaledVector(dir, A.ext * (s - 0.45) / 0.55); p.x += Math.sin(C.t * 9 + i) * 0.015; p.z += Math.cos(C.t * 8 + i) * 0.015; pts.push(p); }
-      A.tube.mesh.visible = k > 0.02;
-      A.tube.set(pts, (s) => (s < 0.45 ? 0.12 + 0.04 * s : 0.15 - 0.06 * (s - 0.45)) * k * (1 + (striking ? 0.25 : 0)), C.t);   // (thick: a sleeve of water, not a rope)
-      if (striking && Math.random() < 0.5) w.fx.splash(tip, 1);
-      // the hit: once per strike, the reach of the water against the rival's body
-      const t = this.rival(f);
-      if (striking && !C.done && u > 0.15 && u < 0.6 && t && t.invuln <= 0) {
+      const dir = hand.clone().sub(elbow); dir.normalize();
+      if (striking && C.stage === 2) dir.lerp(fw.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (A.s === 'R' ? 1 : -1) * (0.9 - 1.8 * u)), 0.6).normalize();
+      // (2 Dec, after the critique: "a flat straight bar ... reads as an energy beam") the water lags behind the arm: the
+      // tip and the middle of the reach follow on springs, so the stream bends and trails as the arm moves
+      const target = hand.clone().addScaledVector(dir, A.ext), midT = hand.clone().addScaledVector(dir, A.ext * 0.5);
+      if (!A.tip) { A.tip = target.clone(); A.mid = midT.clone(); A.tv = new THREE.Vector3(); A.mv = new THREE.Vector3(); }
+      A.tv.addScaledVector(target.clone().sub(A.tip), 110 * dt).multiplyScalar(Math.exp(-11 * dt)); A.tip.addScaledVector(A.tv, dt);
+      A.mv.addScaledVector(midT.clone().sub(A.mid), 200 * dt).multiplyScalar(Math.exp(-14 * dt)); A.mid.addScaledVector(A.mv, dt);
+      const ctrl = A.mid.clone().multiplyScalar(2).sub(hand.clone().add(A.tip).multiplyScalar(0.5));
+      const pts = [];
+      for (let i = 0; i <= 5; i++) pts.push(elbow.clone().lerp(hand, i / 5));
+      for (let i = 1; i <= 12; i++) { const q = i / 12, a = (1 - q) * (1 - q), b = 2 * (1 - q) * q, c = q * q; pts.push(new THREE.Vector3(a * hand.x + b * ctrl.x + c * A.tip.x, a * hand.y + b * ctrl.y + c * A.tip.y, a * hand.z + b * ctrl.z + c * A.tip.z)); }
+      for (const p of pts) { p.x += Math.sin(C.t * 9 + p.y * 7) * 0.012; p.z += Math.cos(C.t * 8 + p.x * 7) * 0.012; }
+      // a sleeve round the forearm, swelling past the fist and rounding off at the tip
+      A.tube.set(pts, (s) => (s < 0.3 ? 0.13 + 0.03 * s / 0.3 : s < 0.75 ? 0.16 + 0.02 * Math.sin((s - 0.3) / 0.45 * Math.PI) : 0.17 - 0.09 * ((s - 0.75) / 0.25)) * k * (striking ? 1.2 : 1), C.t);
+      if (k > 0.05) {
+        if (Math.random() < (striking ? 0.9 : 0.12)) w.fx.splash(A.tip, striking ? 2 : 1);
+        if (striking && Math.random() < 0.5) w.fx.puff(A.tip.clone(), A.tv.clone().multiplyScalar(0.15).setY(0.5), 0.35, 0.35, 0xf2fbff, 0.6, 2.2);
+      }
+      const t = this.rival(f), tip = A.tip;
+      if (striking && !C.done && u > 0.12 && u < 0.6 && t && t.invuln <= 0) {
         const hip = t.pos.clone().setY(t.pos.y + 0.9), head = t.pos.clone().setY(t.pos.y + 1.6);
-        if (Math.min(segDist(tip, hip, head), segDist(hand, hip, head)) < 0.55 || segDist(t.chestPos(_b), hand, tip) < 0.5) {
+        if (Math.min(segDist(tip, hip, head), segDist(hand, hip, head)) < 0.6 || segDist(t.chestPos(new THREE.Vector3()), hand, tip) < 0.55) {
           C.done = true;
           const away = new THREE.Vector3(t.pos.x - f.pos.x, 0, t.pos.z - f.pos.z).normalize();
-          const dmg = [7, 8, 11][C.stage || 0], knock = [5, 6, 14][C.stage || 0], level = C.stage === 2 ? 2 : 0;
+          const dmg = [8, 9, 12][C.stage || 0], knock = [5, 6, 14][C.stage || 0], level = C.stage === 2 ? 2 : 0;
           w.combat.damage(t, dmg, away.clone(), f, 'waterCloak', tip.clone(), knock, level);
-          w.fx.splash(tip, 12); w.audio.splash(1.0, tip);
+          w.fx.splash(tip, 18); w.audio.splash(1.0, tip);
         }
       }
     }
@@ -93,76 +104,116 @@ export class WaterSkills {
   }
   spearDraw(f) { const S = this.spears.get(f); if (S) { S.phase = 'draw'; S.t = 0; } }
   spearFreeze(f) {
-    const S = this.spears.get(f); if (!S) return;
-    S.phase = 'frozen'; S.m.material.dispose(); S.m.material = iceMat;
-    this.world.fx.debrisBurst(S.m.position, 14, 2.2, 0.05, 0xe8f6ff); this.world.audio.ice('form', 1.0, S.m.position);
+    const S = this.spears.get(f); if (!S || S.phase === 'frozen') return;
+    // (2 Dec, after the critique: "the freeze is an instant colour swap") ice grows along the water from the back to the
+    // point over 0.22 s, frost glittering at the front of it, while the water thins away
+    S.phase = 'frozen'; S.ice = new THREE.Mesh(this.B.iceSpearGeo, iceMat); S.ice.renderOrder = 4; this.world.scene.add(S.ice); S.iceK = 0;
+    this.world.audio.ice('form', 1.0, S.m.position);
   }
   spearThrow(f) {
     const S = this.spears.get(f); if (!S) return;
     if (S.phase !== 'frozen') this.spearFreeze(f);
+    if (S.ice) S.m = S.ice;   // (thrown from where the ice is)
     const t = this.rival(f), from = S.m.position.clone();
     const to = t ? t.chestPos(new THREE.Vector3()) : from.clone().add(f.forward(new THREE.Vector3()).multiplyScalar(12));
     const o = this.B.fire('iceSpear', f, from, { dir: to.sub(from).normalize(), speedMul: 0.9 });
-    o.dmg = 16; o.knock = 16; o.level = 2; o.mesh.scale.multiplyScalar(2.2); o.big = true;
+    o.dmg = 16; o.knock = 16; o.level = 2; o.mesh.scale.multiplyScalar(0.8); o.big = true;   // (2 Dec: 1.9 made a 4 m sheet in flight; 0.8 is the 1.6 m spear he formed)
     this.spearDrop(f); this.world.audio.ice('break', 0.6, from); this.world.audio.whoosh(1.0, from);
   }
-  spearDrop(f) { const S = this.spears.get(f); if (S) { this.world.scene.remove(S.m); if (S.m.material !== iceMat) S.m.material.dispose(); this.spears.delete(f); } }
+  spearDrop(f) { const S = this.spears.get(f); if (S) { this.world.scene.remove(S.m); if (S.m.material !== iceMat) S.m.material.dispose(); if (S.ice) this.world.scene.remove(S.ice); this.spears.delete(f); } }
   updateSpear(S, dt) {
     const f = S.f; S.t += dt;
     if (f.dead || f.reacting() || f.action !== 'tech' || !f.tech || f.tech.name !== 'Ice Spear') { this.spearDrop(f); return; }
     const hl = f.handPos('L', new THREE.Vector3()), hr = f.handPos('R', new THREE.Vector3()), mid = hl.clone().add(hr).multiplyScalar(0.5);
     const span = hl.distanceTo(hr);
-    S.len += ((S.phase === 'gather' ? 0.25 : Math.max(0.6, span * 1.1) + (S.phase === 'frozen' ? 0.4 : 0)) - S.len) * Math.min(1, dt * 8);
-    S.m.position.copy(mid);
-    const axis = S.phase === 'gather' ? _a.set(0, 1, 0) : hr.clone().sub(hl).normalize();
-    if (S.phase === 'frozen') axis.copy(f.forward(_a)).setY(0.05).normalize();   // frozen: turned to point at the rival
-    S.m.quaternion.setFromUnitVectors(_b.set(0, 1, 0), axis);
-    const thick = S.phase === 'gather' ? 0.9 + 0.4 * Math.sin(S.t * 14) : 1.1;
-    S.m.scale.set(thick * 1.3, S.len / 1.1 * 1.7, thick * 1.3);
+    // (2 Dec, after the critique: the formed spear ballooned into a sheet 5 to 6 m wide; its length was scaled twice) a
+    // slender spear: about 0.35 m of gathered water, drawn out to the span of the hands (at most 1.5 m), 1.6 m frozen
+    const wantLen = S.phase === 'gather' ? 0.35 : S.phase === 'frozen' ? 1.6 : clamp(span * 0.9, 0.6, 1.5);
+    S.len += (wantLen - S.len) * Math.min(1, dt * 8);
+    const axis = S.phase === 'gather' ? new THREE.Vector3(0, 1, 0) : S.phase === 'frozen' ? f.forward(new THREE.Vector3()).setY(0.05).normalize() : hr.clone().sub(hl).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(_b.set(0, 1, 0), axis);
+    const thick = S.phase === 'gather' ? 1.25 + 0.3 * Math.sin(S.t * 14) : 0.95;
+    const ys = S.len / 2.2;   // (the geometry is 2.2 m long at scale 1)
+    const iceK = S.ice ? (S.iceK = Math.min(1, S.iceK + dt / 0.22)) : 0;
+    S.m.position.copy(mid); S.m.quaternion.copy(q); S.m.scale.set(thick * (1 - 0.7 * iceK), ys, thick * (1 - 0.7 * iceK)); S.m.visible = iceK < 0.98;
     if (S.m.material.uniforms && S.m.material.uniforms.uTime) S.m.material.uniforms.uTime.value = S.t;
-    if (S.phase !== 'frozen' && Math.random() < 0.4) this.world.fx.splash(mid, 1);
+    if (S.ice) {
+      S.ice.quaternion.copy(q); S.ice.scale.set(1.05, ys * Math.max(0.02, iceK), 1.05);
+      S.ice.position.copy(mid).addScaledVector(axis, -S.len / 2 * (1 - iceK));   // grows from the back end forward
+      if (iceK < 1 && Math.random() < 0.8) this.world.fx.debrisBurst(mid.clone().addScaledVector(axis, S.len * (iceK - 0.5)), 2, 1.2, 0.03, 0xf2fbff, 0.6);
+    } else if (Math.random() < 0.4) this.world.fx.splash(mid, 1);
   }
 
-  // ---------------------------------------------------------------- Ice columns (LEG far off)
-  // Water runs along the floor from the bender's feet and freezes into rising columns and angled spikes, one after
-  // another, to the rival; one rising under them throws them up and back (elements.js iceRun / spikes).
+  // ---------------------------------------------------------------- Ice columns (SPECIAL held 1 s)
+  // (2 Dec, after the critique: "the columns appear with no water first") a stream of water runs along the floor from
+  // the bender's feet to the rival in 0.3 s; behind it the columns freeze up, taller and thicker than before; one
+  // rising under the rival throws them up and back (elements.js iceRun / spikes).
   columns(f) {
-    const w = this.world;
-    const at = this.B.iceRun(f, { size: 1.9, step: 1.05, rate: 0.055, end: 14, dmg: 13 });
+    const w = this.world, t = this.rival(f);
+    const fw = t && Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z) < 16 ? _a.set(t.pos.x - f.pos.x, 0, t.pos.z - f.pos.z) : f.forward(_a).setY(0);
+    const len = Math.min(14, Math.max(4, fw.length())); fw.normalize();
+    const tube = makeWaterTube(30, 8, wmat(-6)); w.scene.add(tube.mesh);
+    this.runs.push({ f, tube, from: f.pos.clone().setY(f.groundY), dir: fw.clone(), len, t: 0 });
+    const at = this.B.iceRun(f, { size: 2.4, step: 1.05, rate: 0.05, end: 14, dmg: 13, delay: 0.22 });
     w.fx.splash(f.pos.clone().setY(f.groundY + 0.1), 16); w.audio.splash(1.1, f.pos); w.audio.ice('form', 1.0, f.pos); w.shake(0.2, f.pos);
     return at;
   }
+  updateRun(R, dt) {
+    const w = this.world; R.t += dt;
+    const head = Math.min(1, R.t / 0.3), tail = Math.max(0, (R.t - 0.3) / 0.5), fade = 1 - smooth01((R.t - 0.55) / 0.3);
+    const pts = [];
+    for (let i = 0; i <= 30; i++) {
+      const q = head - (head - tail * head) * (i / 30), d = 0.5 + (R.len - 0.5) * q, x = R.from.x + R.dir.x * d, z = R.from.z + R.dir.z * d;
+      pts.push(new THREE.Vector3(x + R.dir.z * Math.sin(R.t * 14 + d) * 0.08, w.arena.groundAt(x, z, R.from.y + 1) + 0.06, z - R.dir.x * Math.sin(R.t * 14 + d) * 0.08));
+    }
+    R.tube.set(pts, (s) => (0.17 - 0.07 * s) * fade, R.t);
+    if (head < 1 && Math.random() < 0.9) w.fx.splash(pts[0], 2);
+    if (R.t > 0.9) { w.scene.remove(R.tube.mesh); R.tube.mesh.geometry.dispose(); R.tube.mesh.material.dispose(); R.dead = true; }
+  }
 
   // ---------------------------------------------------------------- Water vortex (SPECIAL held, close in)
-  // As the bender turns, a thick ring of water rises round him, spinning, and is flung outward: whoever it reaches is
-  // swept off their feet and thrown away from him.
+  // (2 Dec, after the critique: "three flat hoops, no spiral, no spray") as the bender turns, streams of water spiral up
+  // round him from the floor to over his head, spinning and widening, with spray thrown off and foam at the base; the
+  // water is thin enough to see him through it. Whoever it reaches is swept off their feet and thrown away from him.
   vortex(f) {
-    const w = this.world, mat = wmat(6);
-    const rings = [0, 1, 2].map(i => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.32 - i * 0.07, 12, 48), mat); m.rotation.x = Math.PI / 2; w.scene.add(m); return m; });
-    this.vortices.push({ f, c: f.pos.clone(), rings, mat, t: 0, hit: new Set() });
+    const w = this.world, mat = wmat(-7);
+    mat.uniforms.uOpacity.value = 0.62; mat.uniforms.uLight.value.set(0xa8e0ff);
+    const tubes = [0, 1, 2, 3].map(() => { const tb = makeWaterTube(40, 8, mat); w.scene.add(tb.mesh); return tb; });
+    const base = new THREE.Mesh(new THREE.TorusGeometry(1, 0.2, 10, 48), mat); base.rotation.x = Math.PI / 2; base.renderOrder = 3; w.scene.add(base);
+    this.vortices.push({ f, c: f.pos.clone(), tubes, base, mat, t: 0, hit: new Set() });
     w.audio.splash(1.3, f.pos); if (w.audio.play) w.audio.play('waterBig', { vol: 1, pos: f.pos }); w.fx.splash(f.pos.clone().setY(f.groundY + 0.4), 24);
   }
   updateVortex(V, dt) {
     const w = this.world, f = V.f; V.t += dt;
     V.c.lerp(f.pos, Math.min(1, dt * 6));
-    const R = 0.9 + 4.2 * smooth01(Math.min(1, V.t / 0.9)), fade = 1 - smooth01((V.t - 0.95) / 0.35);
-    V.rings.forEach((m, i) => {
-      m.position.set(V.c.x, f.groundY + 0.35 + i * 0.45, V.c.z); m.rotation.z = V.t * (8 - i * 1.5) * (i % 2 ? -1 : 1);
-      m.scale.set(R * (1 - i * 0.08), R * (1 - i * 0.08), 1 + fade * 0.6); m.visible = fade > 0.02;
+    const R = 0.9 + 4.2 * smooth01(Math.min(1, V.t / 0.9)), fade = 1 - smooth01((V.t - 0.95) / 0.35), rise = smooth01(Math.min(1, V.t / 0.3));
+    const g = f.groundY;
+    V.tubes.forEach((tb, k) => {
+      const pts = [];
+      for (let i = 0; i <= 40; i++) {
+        const q = i / 40, a = k * Math.PI / 2 + q * Math.PI * 2.6 - V.t * 9, r = R * (0.7 + 0.3 * q);
+        pts.push(new THREE.Vector3(V.c.x + Math.cos(a) * r, g + 0.1 + q * 3.0 * rise, V.c.z + Math.sin(a) * r));
+      }
+      pts.reverse();   // head (thin) at the top
+      tb.set(pts, (s) => (0.08 + 0.16 * s) * fade, V.t);
     });
+    V.base.position.set(V.c.x, g + 0.12, V.c.z); V.base.scale.set(R * 0.72, R * 0.72, 1); V.base.rotation.z = -V.t * 9; V.base.visible = fade > 0.02;
     if (V.mat.uniforms && V.mat.uniforms.uTime) V.mat.uniforms.uTime.value = V.t;
-    if (fade > 0.1) for (let i = 0; i < 3; i++) { const a = rand(0, 6.28); w.fx.splash(_a.set(V.c.x + Math.cos(a) * R, f.groundY + rand(0.2, 1.3), V.c.z + Math.sin(a) * R), 1); }
+    if (fade > 0.1) {
+      for (let i = 0; i < 4; i++) { const a = rand(0, 6.28), y = rand(0.2, 3.0) * rise; w.fx.splash(_a.set(V.c.x + Math.cos(a) * R * (0.7 + 0.1 * y), g + y, V.c.z + Math.sin(a) * R * (0.7 + 0.1 * y)), 1); }
+      if (Math.random() < 0.7) { const a = rand(0, 6.28); w.fx.puff(_a.set(V.c.x + Math.cos(a) * R * 0.72, g + 0.2, V.c.z + Math.sin(a) * R * 0.72), _b.set(-Math.sin(a) * 3, 0.4, Math.cos(a) * 3), 0.8, 0.5, 0xf2fbff, 0.55, 2); }
+    }
     for (const t of w.fighters) {
       if (t === f || t.dead || V.hit.has(t) || t.invuln > 0 || V.t > 1.0) continue;
       const d = Math.hypot(t.pos.x - V.c.x, t.pos.z - V.c.z);
-      if (d < R + 0.5 && t.pos.y - f.groundY < 2.2) {
+      if (d < R + 0.5 && t.pos.y - g < 3) {
         V.hit.add(t); const out = new THREE.Vector3(t.pos.x - V.c.x, 0, t.pos.z - V.c.z).normalize();
         w.combat.damage(t, 13, out.clone(), f, 'waterVortex', t.chestPos(new THREE.Vector3()), 20, 2);
         if (!t.dead) { t.vel.y = Math.max(t.vel.y, 5); t.onGround = false; }
         w.fx.splash(t.chestPos(_a), 16);
       }
     }
-    if (V.t > 1.35) { V.rings.forEach(m => { w.scene.remove(m); m.geometry.dispose(); }); V.mat.dispose(); V.dead = true; }
+    if (V.t > 1.35) { V.tubes.forEach(tb => { w.scene.remove(tb.mesh); tb.mesh.geometry.dispose(); }); w.scene.remove(V.base); V.base.geometry.dispose(); V.mat.dispose(); V.dead = true; }
   }
 
   // ---------------------------------------------------------------- Rolling wave (SPECIAL held, further off)
@@ -175,29 +226,59 @@ export class WaterSkills {
     sh.moveTo(-2.2, 0); sh.quadraticCurveTo(-1.2, 0.6, -0.4, 1.7); sh.quadraticCurveTo(0.2, 2.6, 1.0, 2.35);
     sh.quadraticCurveTo(1.45, 2.15, 1.2, 1.75); sh.quadraticCurveTo(0.75, 1.95, 0.55, 1.5); sh.quadraticCurveTo(0.45, 0.7, 0.9, 0);
     sh.lineTo(-2.2, 0);
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 7, bevelEnabled: false, curveSegments: 10, steps: 6 });
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 7, bevelEnabled: false, curveSegments: 10, steps: 12 });
     g.translate(0, 0, -3.5); g.rotateY(-Math.PI / 2);   // extruded across the wave's width (x), the profile along +z (the crest curls forward)
     this.waveGeo = g; return g;
   }
+  // (2 Dec, after the critique: "pale and glassy; reads as a translucent blob") the wave's own shading: deep blue at the
+  // floor, lighter up the face, white foam over the crest, flowing streaks; nearly opaque
+  waveMaterial() {
+    return new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { uTime: { value: 0 }, uDeep: { value: new THREE.Color(0x0b3270) }, uMid: { value: new THREE.Color(0x2a78c8) }, uLight: { value: new THREE.Color(0x7cc8f4) }, uFoam: { value: new THREE.Color(0xf4fbff) } },
+      vertexShader: `uniform float uTime; varying float vY; varying vec3 vP; varying vec3 vN; varying vec3 vV;
+        void main() { vec3 p = position; p.x += sin(p.y * 2.0 + uTime * 6.0 + p.z * 0.8) * 0.06 * p.y; vY = position.y; vP = position;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform float uTime; uniform vec3 uDeep, uMid, uLight, uFoam; varying float vY; varying vec3 vP; varying vec3 vN; varying vec3 vV;
+        float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+        void main() {
+          float y = vY / 2.4, nz = n(vec2(vP.z * 3.0, vY * 2.0 - uTime * 4.0)), nz2 = n(vec2(vP.z * 7.0 + 5.0, vY * 5.0 - uTime * 7.0));
+          vec3 c = mix(uDeep, uMid, smoothstep(0.0, 0.55, y)); c = mix(c, uLight, smoothstep(0.5, 0.85, y) * 0.8);
+          float facing = abs(dot(normalize(vN), normalize(vV))); c *= facing > 0.6 ? 1.0 : facing > 0.3 ? 0.88 : 0.75;
+          c = mix(c, uFoam, smoothstep(0.66, 0.78, nz * 0.6 + nz2 * 0.45) * 0.55 * (0.3 + y));
+          float foam = smoothstep(0.82, 0.9, y + (nz - 0.5) * 0.12); c = mix(c, uFoam, foam);
+          float base = smoothstep(0.08, 0.0, y) * 0.6; c = mix(c, uFoam, base * nz2);
+          gl_FragColor = vec4(c, 0.93); }`,
+    });
+  }
   wave(f) {
-    const w = this.world, fw = f.forward(new THREE.Vector3()).setY(0).normalize(), mat = wmat(-3);
+    const w = this.world, fw = f.forward(new THREE.Vector3()).setY(0).normalize(), mat = this.waveMaterial();
     const m = new THREE.Mesh(this.waveGeometry(), mat); m.renderOrder = 3; w.scene.add(m);
+    // a band of foam rolling along the lip of the crest
+    const foam = makeWaterTube(24, 8, wmat(5)); const fm = foam.mesh.material.uniforms;
+    fm.uDeep.value.set(0xdff2ff); fm.uLight.value.set(0xffffff); fm.uOpacity.value = 0.95; fm.uFoamFrom.value = 2; w.scene.add(foam.mesh);
     const start = f.pos.clone().addScaledVector(fw, 1.6); start.y = f.groundY;
-    this.waves.push({ f, m, mat, pos: start, dir: fw, t: 0, hit: new Map() });
+    this.waves.push({ f, m, mat, foam, pos: start, dir: fw, t: 0, hit: new Map() });
     w.audio.splash(1.4, start); if (w.audio.play) w.audio.play('waterBig', { vol: 1.1, pos: start }); w.shake(0.3, start);
   }
   updateWave(W, dt) {
     const w = this.world, f = W.f; W.t += dt;
     const sp = W.t < 0.25 ? 4 : 11; W.pos.addScaledVector(W.dir, sp * dt);
     W.pos.y = w.arena.groundAt(W.pos.x, W.pos.z, W.pos.y + 1);
-    const rise = smooth01(Math.min(1, W.t / 0.35)), sink = 1 - smooth01((W.t - 1.35) / 0.35);
-    W.m.position.copy(W.pos); W.m.rotation.y = Math.atan2(W.dir.x, W.dir.z);
-    W.m.scale.set(1, Math.max(0.02, rise * sink), 1 + 0.15 * Math.sin(W.t * 3));
-    if (W.mat.uniforms && W.mat.uniforms.uTime) W.mat.uniforms.uTime.value = W.t;
-    // foam along the crest and spray off its face
-    const side = _a.set(W.dir.z, 0, -W.dir.x);
-    for (let i = 0; i < 4; i++) { const x = rand(-3.3, 3.3); w.fx.splash(_b.copy(W.pos).addScaledVector(side, x).addScaledVector(W.dir, 1.0).setY(W.pos.y + 2.2 * rise * sink), 1); }
-    if (Math.random() < 0.6) w.fx.puff(_b.copy(W.pos).addScaledVector(side, rand(-3, 3)).addScaledVector(W.dir, 1.1).setY(W.pos.y + 2.3 * rise * sink), _c.copy(W.dir).multiplyScalar(2).setY(0.6), 0.9, 0.5, 0xf2fbff, 0.55, 2.2);
+    const rise = smooth01(Math.min(1, W.t / 0.35)), sink = 1 - smooth01((W.t - 1.35) / 0.35), hk = Math.max(0.02, rise * sink);
+    W.m.position.copy(W.pos).setY(W.pos.y - 0.05); W.m.rotation.y = Math.atan2(W.dir.x, W.dir.z);
+    W.m.scale.set(1, hk, 1 + 0.15 * Math.sin(W.t * 3));
+    W.mat.uniforms.uTime.value = W.t;
+    const side = _a.set(W.dir.z, 0, -W.dir.x), wid = 3.5 * (1 + 0.15 * Math.sin(W.t * 3));
+    // the foam band follows the curl of the lip (profile point z 1.1, y 2.2), across the whole width
+    const lip = [];
+    for (let i = 0; i <= 24; i++) { const x = -wid + 2 * wid * i / 24; lip.push(new THREE.Vector3().copy(W.pos).addScaledVector(side, x).addScaledVector(W.dir, 1.1 + 0.08 * Math.sin(W.t * 9 + x * 2)).setY(W.pos.y + 2.2 * hk + 0.05 * Math.sin(W.t * 11 + x * 3))); }
+    W.foam.set(lip, (s) => (0.2 + 0.06 * Math.sin(s * 40 + W.t * 12)) * Math.min(1, hk * 1.5) * (s < 0.05 || s > 0.95 ? 0.5 : 1), W.t);
+    // spray off the crest, foam at the foot of the face
+    for (let i = 0; i < 4; i++) { const x = rand(-3.3, 3.3); w.fx.splash(_b.copy(W.pos).addScaledVector(side, x).addScaledVector(W.dir, 1.0).setY(W.pos.y + 2.2 * hk), 1); }
+    if (Math.random() < 0.6) w.fx.puff(_b.copy(W.pos).addScaledVector(side, rand(-3, 3)).addScaledVector(W.dir, 1.1).setY(W.pos.y + 2.3 * hk), _c.copy(W.dir).multiplyScalar(2).setY(0.6), 0.9, 0.5, 0xf2fbff, 0.55, 2.2);
+    if (Math.random() < 0.7) w.fx.puff(_b.copy(W.pos).addScaledVector(side, rand(-3.4, 3.4)).addScaledVector(W.dir, 1.0).setY(W.pos.y + 0.15), _c.copy(W.dir).multiplyScalar(3).setY(0.2), 0.8, 0.45, 0xf2fbff, 0.6, 2);
     for (const t of w.fighters) {
       if (t === f || t.dead) continue;
       const rel = _c.set(t.pos.x - W.pos.x, 0, t.pos.z - W.pos.z), along = rel.dot(W.dir), across = Math.abs(rel.dot(side));
@@ -206,7 +287,10 @@ export class WaterSkills {
         if (W.hit.has(t) && W.hit.get(t) < 0.55) { W.hit.set(t, W.hit.get(t) + dt); t.ext.addScaledVector(W.dir, 26 * dt); }   // carried back with the water
       }
     }
-    if (W.t > 1.7 || w.arena.solidAt(_b.copy(W.pos).setY(W.pos.y + 1), 0.4)) { w.fx.splash(W.pos.clone().setY(W.pos.y + 1), 30); w.scene.remove(W.m); W.mat.dispose(); W.dead = true; }
+    if (W.t > 1.7 || w.arena.solidAt(_b.copy(W.pos).setY(W.pos.y + 1), 0.4)) {
+      w.fx.splash(W.pos.clone().setY(W.pos.y + 1), 30); w.scene.remove(W.m); W.mat.dispose();
+      w.scene.remove(W.foam.mesh); W.foam.mesh.geometry.dispose(); W.foam.mesh.material.dispose(); W.dead = true;
+    }
   }
 
   update(dt) {
@@ -216,13 +300,16 @@ export class WaterSkills {
     this.vortices = this.vortices.filter(V => !V.dead);
     for (const W of this.waves) this.updateWave(W, dt);
     this.waves = this.waves.filter(W => !W.dead);
+    for (const R of this.runs) this.updateRun(R, dt);
+    this.runs = this.runs.filter(R => !R.dead);
   }
   clear() {
     const sc = this.world.scene;
     for (const C of this.cloaks.values()) for (const A of C.arms) { sc.remove(A.tube.mesh); A.tube.mesh.geometry.dispose(); }
     for (const f of [...this.spears.keys()]) this.spearDrop(f);
-    for (const V of this.vortices) V.rings.forEach(m => sc.remove(m));
-    for (const W of this.waves) sc.remove(W.m);
-    this.cloaks.clear(); this.vortices = []; this.waves = [];
+    for (const V of this.vortices) { V.tubes.forEach(tb => sc.remove(tb.mesh)); sc.remove(V.base); }
+    for (const W of this.waves) { sc.remove(W.m); sc.remove(W.foam.mesh); }
+    for (const R of this.runs) sc.remove(R.tube.mesh);
+    this.cloaks.clear(); this.vortices = []; this.waves = []; this.runs = [];
   }
 }
