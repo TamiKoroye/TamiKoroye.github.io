@@ -134,7 +134,7 @@ export class Weapons {
           // (2 Dec, after review: "doesn't seem like it has damaging effect") the water bursts up off the floor round the
           // body with ice shards and spray, and the floor cracks wider
           const up = _c.set(at.x, at.y + 0.3, at.z);
-          w.fx.splash(up, 40); w.fx.splashDrops(up, 30); w.fx.debrisBurst(up, 14, 6, 0.09, 0xe6f7ff, 1.4); w.fx.dust(at, 12, 3);
+          w.fx.debrisBurst(up, 14, 6, 0.09, 0xe6f7ff, 1.4); w.fx.dust(at, 12, 3);
           for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; w.fx.puff(_d.set(at.x + Math.cos(a) * 0.8, at.y + 0.3, at.z + Math.sin(a) * 0.8), new THREE.Vector3(Math.cos(a) * 5, 2.5, Math.sin(a) * 5), 0.9, 0.55, 0xf2fbff, 0.6, 2.4); }
           w.hitStop && w.hitStop(0.1);
         }

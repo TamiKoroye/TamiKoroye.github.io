@@ -107,7 +107,7 @@ export class Combat {
     }
     if (waterBlow) {
       const fx = w.fx, k = level >= 1 ? 1 : 0.5;
-      fx.splash(at, Math.round(10 + 14 * k)); fx.splashDrops(at, Math.round(8 + 10 * k));
+      for (let i = 0; i < 4 + 4 * k; i++) fx.puff(_v.copy(at), _v2.set(dir.x * 3 + (Math.random() - 0.5) * 4, Math.random() * 2.5, dir.z * 3 + (Math.random() - 0.5) * 4), 0.45, 0.45, 0xeef8ff, 0.55, 2.2);   // white spray (Water throws no droplets)
       if (level >= 1) fx.ring(_v.set(t.pos.x, t.groundY + 0.08, t.pos.z), 3.0, 0x9fd8ff, 0.45);
       w.shake(0.16 * k, at);
     }

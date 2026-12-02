@@ -170,6 +170,7 @@ export class Fighter {
   // basic: a HAND / LEG strike. Strikes always happen: without the energy for bending they are performed as plain
   // martial-arts blows (same movement, physical damage only, no elemental effect).
   startTech(def, side, basic = false) {
+    if (this.style && this.style.tech.leg && (this.style.tech.leg.includes(def) || def === this.style.tech.waterDisc)) this.lastLegT = this.time;   // (2 Dec: the Water Disc waits for the kick chain)
     if (!def) return false;
     // (20 Nov) Earth's punches: the striking fist and forearm armour themselves in rock (earth.js gauntlet)
     if (this.el === 'earth' && this.world.bending && this.world.bending.earth && (def === this.style.tech.hand || def.variantOf === this.style.tech.hand)) this.world.bending.earth.gauntlet(this, (side ?? 1) > 0 ? 'R' : 'L');
@@ -223,7 +224,7 @@ export class Fighter {
       this.aiArmour = false; this.en -= 30; this.armourCd = this.time + 14; this.world.bending.earth.armour(this);
     }
     if (this.slamFall && this.onGround && this.action !== 'down' && !(this.restrainT > 0)) this.slamFall = false;   // a slam's fall ends on landing
-    if (this.bombDive && (this.onGround || this.reacting() || this.dead)) { const landed = this.onGround && !this.reacting() && !this.dead; this.bombDive = false; if (landed) { this.vel.x = this.vel.z = 0; if (this.earthSlam) { this.en -= this.style.tech.special.cost; this.startTech(this.style.tech.special, 1); this.world.fx.crater(this.pos, 2.5); this.world.audio.rumble(1.2, this.pos); } else if (this.el === 'air') { this.en -= this.style.tech.airBomb.cost; this.startTech(this.style.tech.airBomb, 1); } else this.world.bending.fireBomb(this); } this.earthSlam = false; }
+    if (this.bombDive && (this.onGround || this.reacting() || this.dead)) { const landed = this.onGround && !this.reacting() && !this.dead; this.bombDive = false; if (landed) { this.vel.x = this.vel.z = 0; if (this.earthSlam) { this.en -= this.style.tech.special.cost; this.startTech(this.style.tech.special, 1); this.world.fx.crater(this.pos, 2.5); this.world.audio.rumble(1.2, this.pos); } else if (this.el === 'air') { this.en -= this.style.tech.airBomb.cost; this.startTech(this.style.tech.airBomb, 1); } else if (this.iceDive) { this.en -= this.style.tech.iceDrop.cost; this.startTech(this.style.tech.iceDrop, 1); } else this.world.bending.fireBomb(this); } this.earthSlam = false; this.iceDive = false; }
     if (this.floatT > 0) this.floatT -= dt;   // lifted by wind: the Floating clip (hero.js)
     // footwork cues for hero.js (M9): the ground speed at take-off picks Running Jump / Standing Jump; the first stride
     // of a run from standing is the Male Locomotion Pose lunge; reversing the stick at a run plants and turns
@@ -389,6 +390,12 @@ export class Fighter {
       if (this.buf.leg && this.el === 'air' && this.onGround && !this.charging && canStrike && st.tech.airBlades && this.airDist() > 7 && this.speedNorm <= 0.45 && this.en >= st.tech.airBlades.cost) {
         this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.startTech(st.tech.airBlades, this.handSide = -this.handSide, true);
       }
+      // (2 Dec) Water: LEG tap with the rival beyond 8 m on the floor throws the Water Disc (closer in, the kicks as before).
+      // Within 1.2 s of a kick the chain carries on instead: a kick often throws the rival past 8 m, and the disc then
+      // took the rest of the chain away
+      if (this.buf.leg && this.el === 'water' && this.onGround && !this.mob && !this.charging && canStrike && st.tech.waterDisc && this.airDist() > 8 && this.time - (this.lastLegT ?? -9) > 1.2 && this.speedNorm <= 0.45 && this.en >= st.tech.waterDisc.cost) {
+        this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.startTech(st.tech.waterDisc, this.handSide = -this.handSide, true);
+      }
       // (20 Nov, Earth brief) Earth: LEG while GUARD is held: Slab Shackles (8 s cooldown); LEG with the stick pulled away
       // from the rival: Ground Shift (5 s cooldown)
       if (this.buf.leg && this.el === 'earth' && this.onGround && !this.charging && st.tech.shackles) {
@@ -494,12 +501,15 @@ export class Fighter {
         if (this.buf.special && !this.charging && canStrike && this.onGround && !this.mob && (this.spT ?? -1) < 0) { this.buf.special = 0; this.spT = 0; }
         if ((this.spT ?? -1) >= 0) {
           const close = this.airDist() > 0 && this.airDist() < 5;
-          if (inp.specialHeld && this.spT < 1.0) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, close ? 'WATER VORTEX' : 'ROLLING WAVE', false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, 'ICE COLUMNS', false); }
+          // (2 Dec) held 1 s with the rival within 4 m: the Ice Prison (10 s cooldown); further off, the ice columns
+          const near = this.airDist() > 0 && this.airDist() < 4 && st.tech.icePrison && (this.prisonCd || 0) <= this.time;
+          if (inp.specialHeld && this.spT < 1.0) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, close ? 'WATER VORTEX' : 'ROLLING WAVE', false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, near ? 'ICE PRISON' : 'ICE COLUMNS', false); }
           else {
-            const cols = this.spT >= 1.0 && st.tech.iceColumns, T = cols ? st.tech.iceColumns : close ? st.tech.waterVortex : st.tech.rollingWave, cdKey = cols ? 'columnsCd' : close ? 'vortexCd' : 'waveCd';
+            const top = this.spT >= 1.0, cols = top && !near && st.tech.iceColumns, pris = top && near;
+            const T = pris ? st.tech.icePrison : cols ? st.tech.iceColumns : close ? st.tech.waterVortex : st.tech.rollingWave, cdKey = pris ? 'prisonCd' : cols ? 'columnsCd' : close ? 'vortexCd' : 'waveCd';
             const big = this.spT >= 0.3 && this.en >= T.cost && (this[cdKey] || 0) <= this.time;
             this.spT = -1;
-            if (big) { this[cdKey] = this.time + (cols ? 5 : close ? 6 : 7); this.startTech(T, 1); }
+            if (big) { this[cdKey] = this.time + (pris ? 10 : cols ? 5 : close ? 6 : 7); this.startTech(T, 1); }
             else if (this.en >= st.tech.special.cost) this.startTech(st.tech.special, this.handSide);
           }
         }
@@ -546,6 +556,10 @@ export class Fighter {
           if (this.el === 'air' && st.tech.airBomb && !this.onGround && !this.bombDive && !(this.dodgeT > 0) && this.legHoldT > 0.18 && this.pos.y - this.groundY > 0.5 && this.en >= st.tech.airBomb.cost && !this.reacting()) {
             if (this.mob) { this.endMob(); this.mobCd = 0.6; }   // (out of flight too)
             this.legHoldT = -1; this.action = null; this.tech = null; this.bombDive = true; this.vel.y = -22; this.vel.x *= 0.3; this.vel.z *= 0.3; this.dodgeT = 0;
+          }
+          // (2 Dec) Water in the air: LEG held dives him down and the Ice Meteor bursts up where he lands
+          if (this.el === 'water' && st.tech.iceDrop && !this.onGround && !this.bombDive && !this.mob && !(this.dodgeT > 0) && this.legHoldT > 0.18 && this.pos.y - this.groundY > 0.5 && this.en >= st.tech.iceDrop.cost && !this.reacting()) {
+            this.legHoldT = -1; this.action = null; this.tech = null; this.bombDive = true; this.iceDive = true; this.vel.y = -22; this.vel.x *= 0.3; this.vel.z *= 0.3; this.dodgeT = 0;
           }
           // (20 Nov) Earth in the air: LEG held drives him down feet first and the Ground Rupture bursts out where he lands
           if (this.el === 'earth' && !this.onGround && !this.bombDive && this.legHoldT > 0.18 && this.pos.y - this.groundY > 0.6 && this.en >= st.tech.special.cost && !this.reacting()) {
