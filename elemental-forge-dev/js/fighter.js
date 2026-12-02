@@ -1291,7 +1291,8 @@ export class Fighter {
   takeHit(dmg, dir, knock, level) {
     level = level === true ? 1 : (level ?? 0);
     // (20 Nov) the Rock Armour takes 60 % of the blow and one step off the reaction (earth.js armourHit)
-    if (this.armour && level >= 0) { [dmg, level] = this.world.bending.earth.armourHit(this, dmg, level); knock *= 0.4; if (level < 0) { this.hp = Math.max(0, this.hp - dmg); this.flash = Math.max(this.flash, 0.5); if (this.hp <= 0) this.die(dir.lengthSq() ? dir : _v.set(0, 0, 1)); return; } }
+    const stoneCut = this.armourCut; this.armourCut = false;   // (2 Dec: a Fire blade cuts through the stone armour)
+    if (this.armour && level >= 0 && !stoneCut) { [dmg, level] = this.world.bending.earth.armourHit(this, dmg, level); knock *= 0.4; if (level < 0) { this.hp = Math.max(0, this.hp - dmg); this.flash = Math.max(this.flash, 0.5); if (this.hp <= 0) this.die(dir.lengthSq() ? dir : _v.set(0, 0, 1)); return; } }
     this.hp = Math.max(0, this.hp - dmg);
     if (level < 0) { this.flash = Math.max(this.flash, 0.35); if (this.hp <= 0) this.die(dir.lengthSq() ? dir : _v.set(0, 0, 1)); return; }
     this.flash = 1;

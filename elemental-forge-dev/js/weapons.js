@@ -384,6 +384,7 @@ export class Weapons {
     // licking off its whole length and embers thrown off the tip as it cracks
     if (W.ftube) W.ftube.set(W.pts.slice().reverse(), (s) => (0.1 + 0.2 * s) * Math.max(0.4, W.ext), W.t * 3);
     if (W.fcore) W.fcore.set(W.pts.slice().reverse(), (s) => (0.035 + 0.07 * s) * Math.max(0.4, W.ext), W.t * 4);
+    if (W.el === 'fire' && W.ext > 0.5) { this.B.fireCutWalls(W.f, tip); this.B.fireCutWalls(W.f, W.pts[N >> 1]); }
     if (W.el === 'fire') {
       for (let k = 2; k < N; k++) if (Math.random() < 0.4) w.fx.fire(W.pts[k], _b.subVectors(W.pts[k], W.prev[k]).multiplyScalar(20).add(_c.set(0, 1.2, 0)), (0.3 + 0.4 * k / N) * Math.max(0.4, W.ext), 0.26);
       if (ts > 4) for (let i = 0; i < 3; i++) w.fx.ember(tip.clone(), _b.copy(tv).multiplyScalar(0.25).add(_c.set(rand(-2, 2), rand(0, 3), rand(-2, 2))));
