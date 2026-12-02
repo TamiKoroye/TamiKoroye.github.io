@@ -89,10 +89,10 @@ export class Combat {
     const spiral = airBlow && level >= 1 && from.action === 'tech' && from.tech && /kick|sweep|hurricane|crescent|axe|heel|front|round|teep/i.test(from.tech.clip || '') && Math.hypot(t.pos.x - from.pos.x, t.pos.z - from.pos.z) < 3.5;
     if (spiral) { level = 2; knock *= 1.5; }
     // (2 Dec, after review: "the slamming doesn't seem like it has damaging effect compared to others") a waterbender's
-    // blow that lands throws 25 % harder and bursts with water: a burst of spray and drops off the body, a ring of water
-    // on the floor when it staggers or knocks down, a shake
+    // blow that lands bursts with water: a burst of spray and drops off the body, a ring of water on the floor when it
+    // staggers or knocks down, a shake. How far each blow throws is unchanged (throwing 25 % harder changed the spacing
+    // of the whip chain, which turned its lashes into grabs)
     const waterBlow = from && from !== t && from.el === 'water' && level >= 0;
-    if (waterBlow) knock *= 1.25;
     t.takeHit(dmg, dir, knock, level);
     if (level < 0) return;
     if (spiral && !t.dead) { t.vel.y = Math.max(t.vel.y, 6); t.onGround = false; t.spiralT = 0.9; w.popup(t, 'SPIRAL', true); }
