@@ -119,7 +119,7 @@ export class Weapons {
         t.vel.set(0, 0, 0); t.onGround = false; t.restrainT = Math.max(t.restrainT, 0.2);
         if (G.T >= G.slamAt) {
           G.slammed = true; t.restrainT = 0; t.slamFall = true;
-          w.combat.damage(t, 16, fw.clone(), f, 'whipSlam', t.chestPos(new THREE.Vector3()), 3, 2);
+          w.combat.damage(t, 24, fw.clone(), f, 'whipSlam', t.chestPos(new THREE.Vector3()), 3, 2);   // (2 Dec, after review: 16 before; the slam is Water's heaviest blow)
           t.vel.set(fw.x * 2, -24, fw.z * 2); t.onGround = false; t.invuln = Math.max(t.invuln, 0.6);
           w.audio.splash(1.2);
         }
@@ -128,9 +128,15 @@ export class Weapons {
         if (t.onGround || G.slamT > 0.45) {
           G.dead = true; t.slamFall = false;
           const at = _b.set(t.pos.x, t.groundY, t.pos.z);
-          w.fx.crater(at, 2.4); w.shake(0.45, at); w.audio.impact(1.3); w.popup(f, 'SLAM', true);
-          w.audio.splash(1.2, at);   // (19 Nov: no flat ring of water on the slam)
-          this.burst.spawn(at.x, at.y, at.z, 0.3);
+          w.fx.crater(at, 3.2); w.shake(0.75, at); w.audio.impact(1.6); w.popup(f, 'SLAM', true);
+          w.audio.splash(1.5, at); if (w.audio.play) w.audio.play('waterBig', { vol: 1.1, pos: at });   // (19 Nov: no flat ring of water on the slam)
+          this.burst.spawn(at.x, at.y, at.z, 0.45);
+          // (2 Dec, after review: "doesn't seem like it has damaging effect") the water bursts up off the floor round the
+          // body with ice shards and spray, and the floor cracks wider
+          const up = _c.set(at.x, at.y + 0.3, at.z);
+          w.fx.splash(up, 40); w.fx.splashDrops(up, 30); w.fx.debrisBurst(up, 14, 6, 0.09, 0xe6f7ff, 1.4); w.fx.dust(at, 12, 3);
+          for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; w.fx.puff(_d.set(at.x + Math.cos(a) * 0.8, at.y + 0.3, at.z + Math.sin(a) * 0.8), new THREE.Vector3(Math.cos(a) * 5, 2.5, Math.sin(a) * 5), 0.9, 0.55, 0xf2fbff, 0.6, 2.4); }
+          w.hitStop && w.hitStop(0.1);
         }
       }
       // the rope: hand to chest, taut while lifting (a slight sag), whipping straight on the slam

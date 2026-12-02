@@ -187,8 +187,13 @@ export class AirSkills {
   suffocate(f) {
     const w = this.world, t = f.target && !f.target.dead ? f.target : null;
     if (!t || Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z) > 7 || t.invuln > 0) { w.audio.gust(0.5); return; }
-    const m = this.body(this.sphereGeo, { opacity: 0.55, twist: 6, flow: -4, color: 0xdcecf8 });
-    this.smothers.push({ f, t, m, t0: 0, tick: 0.4 });
+    // (2 Dec, after review: "should look thicker pale air") a dense, pale ball: a milky core the head shows dimly
+    // through, two shells of swirling wind turning against each other, and pale mist rolling off it
+    const m = this.body(this.sphereGeo, { opacity: 1.0, twist: 6, flow: -4, color: 0xf2f6fa });
+    const m2 = this.body(this.sphereGeo, { opacity: 0.9, twist: -9, flow: 5, color: 0xe8eff5 });
+    const core = new THREE.Mesh(this.sphereGeo, new THREE.MeshBasicMaterial({ color: 0xeef3f7, transparent: true, opacity: 0.5, depthWrite: false }));
+    core.renderOrder = 4; w.scene.add(core);
+    this.smothers.push({ f, t, m, m2, core, t0: 0, tick: 0.4 });
     for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; w.fx.wind(t.chestPos(_v).add(_v2.set(Math.cos(a) * 1.4, 0.5, Math.sin(a) * 1.4)), _v3.set(-Math.cos(a) * 6, 0.4, -Math.sin(a) * 6), 0.5, 0.3); }
     w.audio.gust(1.0, t.pos); w.popup(t, 'SUFFOCATING', true);
   }
@@ -204,7 +209,10 @@ export class AirSkills {
     for (const S of this.smothers) {
       const t = S.t; S.t0 += dt;
       const head = t.chestPos(_v).setY(t.pos.y + 1.62), grow = Math.min(1, S.t0 / 0.25);
-      S.m.position.copy(head); S.m.scale.setScalar(0.42 * grow * (1 + 0.05 * Math.sin(S.t0 * 9))); S.m.material.uniforms.uTime.value = S.t0;
+      S.m.position.copy(head); S.m.scale.setScalar(0.54 * grow * (1 + 0.05 * Math.sin(S.t0 * 9))); S.m.material.uniforms.uTime.value = S.t0;
+      S.m2.position.copy(head); S.m2.scale.setScalar(0.47 * grow * (1 + 0.05 * Math.sin(S.t0 * 7 + 1))); S.m2.material.uniforms.uTime.value = S.t0; S.m2.rotation.y = -S.t0 * 4;
+      S.core.position.copy(head); S.core.scale.setScalar(0.44 * grow);
+      if (Math.random() < 0.5) this.world.fx.puff(head.clone().add(_v2.set(rand(-0.45, 0.45), rand(-0.3, 0.35), rand(-0.45, 0.45))), _v3.set(rand(-0.6, 0.6), rand(0, 0.5), rand(-0.6, 0.6)), 0.35, 0.5, 0xf0f4f8, 0.5, 1.8);
       if (!t.dead && S.t0 < 2.5) {
         t.restrainT = Math.max(t.restrainT, 0.15); if (t.action === 'tech') { t.action = null; t.tech = null; }
         S.tick -= dt; if (S.tick <= 0) { S.tick = 0.4; this.world.combat.damage(t, 3, _v2.set(0, 0, 0), S.f, 'suffocate', head.clone(), 0, -1); }
@@ -212,7 +220,7 @@ export class AirSkills {
       } else {
         if (!t.dead) { t.restrainT = 0; this.world.combat.damage(t, 6, _v2.set(t.pos.x - S.f.pos.x, 0, t.pos.z - S.f.pos.z).normalize().clone(), S.f, 'suffocate', head.clone(), 2, 1); this.world.popup(t, 'GASP', true); }
         for (let i = 0; i < 12; i++) this.world.fx.wind(head.clone(), _v3.set(rand(-5, 5), rand(-1, 4), rand(-5, 5)), 0.5, 0.3);
-        this.world.audio.gust(0.9, head); this.drop(S.m); S.dead = true;
+        this.world.audio.gust(0.9, head); this.drop(S.m); this.drop(S.m2); this.drop(S.core); S.dead = true;
       }
     }
     this.smothers = this.smothers.filter(S => !S.dead);
@@ -275,7 +283,7 @@ export class AirSkills {
     for (const P of this.bursts) this.drop(P.m);
     for (const P of this.pulls) this.drop(P.cone);
     for (const F of this.funnels.values()) this.drop(F.cone);
-    for (const S of this.smothers) { this.drop(S.m); if (S.t) S.t.restrainT = 0; }
+    for (const S of this.smothers) { this.drop(S.m); this.drop(S.m2); this.drop(S.core); if (S.t) S.t.restrainT = 0; }
     this.shots = []; this.bursts = []; this.pulls = []; this.funnels.clear(); this.smothers = [];
   }
 }

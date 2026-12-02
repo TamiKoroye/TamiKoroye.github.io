@@ -567,8 +567,10 @@ STYLES.air.tech.airSuffocate = T({ name: 'Suffocation', clip: 'magic_2h', clipSp
 //   SPECIAL tapped: the Drowning Sphere (as before); held 0.3 s: the water vortex (rival within 5 m) or the rolling wave;
 //   held 1 s: the ice columns (LEG is unchanged)
 STYLES.water.tech.cloak = [
-  T({ name: 'Water Cloak Jab', clip: 'fire_jab', clipSpeed: 1.8, dur: 0.42, cost: 4, cancel: 0.6, upper: true, move: 1.2, lunge: 4, keys: K0, events: [[0.35, 'water.cloak0']] }),
-  T({ name: 'Water Cloak Cross', clip: 'fire_punch', clipSpeed: 1.8, dur: 0.42, cost: 4, cancel: 0.6, upper: true, move: 1.2, lunge: 4, keys: K0, events: [[0.35, 'water.cloak1']] }),
+  // (2 Dec, after the critique: the boxing jab and cross read as a boxer with water gloves) the Tai Chi parry-and-punch
+  // and brush-knee palm from the pack, played about 1.6 times faster than captured; the sweep is kept
+  T({ name: 'Water Cloak Strike', clip: 'tc_parry_punch', clipSpeed: 2.8, dur: 0.42, cost: 4, cancel: 0.6, upper: true, move: 1.2, lunge: 4, keys: K0, events: [[0.35, 'water.cloak0']] }),
+  T({ name: 'Water Cloak Palm', clip: 'tc_brush_palm', clipSpeed: 2.8, dur: 0.42, cost: 4, cancel: 0.6, upper: true, move: 1.2, lunge: 4, keys: K0, events: [[0.35, 'water.cloak1']] }),
   T({ name: 'Water Cloak Sweep', clip: 'whip_h', clipSpeed: 1.6, dur: 0.55, cost: 6, cancel: 0.7, move: 0.8, lunge: 3, keys: K0, events: [[0.35, 'water.cloak2']] }),
 ];
 // the hands come together and gather water, part and draw it out long, it freezes, the palms drive it at the rival

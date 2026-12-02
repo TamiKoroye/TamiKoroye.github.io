@@ -723,11 +723,11 @@ export class Bending {
     const hit = new Set(), n = Math.max(2, Math.floor((len - 0.9) / step));
     for (let i = 0; i <= n; i++) {
       const dd = 0.9 + (len - 0.9) * i / n, x = from.x + dir.x * dd + rand(-0.15, 0.15), z = from.z + dir.z * dd + rand(-0.15, 0.15);
-      this.spikes.push({ owner: f, ice: true, size: (o.size || 1) * (0.6 + 0.4 * i / n) * rand(0.85, 1.15), t: -i * rate, pos: new THREE.Vector3(x, w.arena.groundAt(x, z, f.pos.y + 1), z), mesh: null, hit, dmg: o.dmg });
+      this.spikes.push({ owner: f, ice: true, size: (o.size || 1) * (0.6 + 0.4 * i / n) * rand(0.85, 1.15), t: -i * rate - (o.delay || 0), pos: new THREE.Vector3(x, w.arena.groundAt(x, z, f.pos.y + 1), z), mesh: null, hit, dmg: o.dmg });
     }
     for (let i = 0; i < (o.end || 0); i++) {
       const a = i / o.end * Math.PI * 2, x = to.x + Math.cos(a) * 0.8, z = to.z + Math.sin(a) * 0.8;
-      this.spikes.push({ owner: f, ice: true, size: (o.size || 1) * rand(1.1, 1.4), t: -(n + 1) * rate - rand(0, 0.04), pos: new THREE.Vector3(x, w.arena.groundAt(x, z, f.pos.y + 1), z), mesh: null, hit, dmg: o.dmg });
+      this.spikes.push({ owner: f, ice: true, size: (o.size || 1) * rand(1.1, 1.4), t: -(n + 1) * rate - rand(0, 0.04) - (o.delay || 0), pos: new THREE.Vector3(x, w.arena.groundAt(x, z, f.pos.y + 1), z), mesh: null, hit, dmg: o.dmg });
     }
     to.y = w.arena.groundAt(to.x, to.z, f.pos.y + 1);
     return t ? to : null;
