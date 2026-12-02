@@ -265,7 +265,7 @@ let hudAll = false;
 function refreshElementHUD() {
   const st = player.style;
   hudEl = player.el;
-  for (const b of document.querySelectorAll('.el')) b.classList.toggle('active', b.dataset.el === player.el);
+  for (const b of document.querySelectorAll('.el')) b.classList.toggle('active', b.dataset.el === (player.allEl ? player.spEl || 'fire' : player.el));
   const set = (id, t) => { const sm = $(id).querySelector('small'); if (sm) sm.textContent = t; };
   // (2 Dec) the four-element fighter: each button names its own element's move (HAND Fire, LEG Air, SPECIAL Water, GUARD Earth)
   const L = player.allEl ? { hand: STYLES.fire.labels.hand, leg: STYLES.air.labels.leg, guard: STYLES.earth.labels.guard, special: STYLES.water.labels.special } : st.labels;
@@ -366,6 +366,7 @@ function step(dt) {
   // (2 Dec, owner's rule: "once one bending has been chosen, he should be stuck until that round ends") the element
   // buttons work only before the fight starts (menu choice, or the round intro); the four-element fighter never needs them
   if (inp.pressed.el && state.phase !== 'menu' && state.phase !== 'fight' && !player.allEl) player.setElement(inp.pressed.el);
+  if (inp.pressed.el && player.allEl) player.spEl = inp.pressed.el;   // (the four-element fighter: the bar chooses SPECIAL's element)
   { const bar = $('elements'), lock = state.phase === 'fight' && !player.allEl; if (bar.classList.contains('locked') !== lock) bar.classList.toggle('locked', lock); if (bar.classList.contains('unbound') !== !!player.allEl) bar.classList.toggle('unbound', !!player.allEl); }
   state.aimHold -= dt;
 
@@ -386,7 +387,13 @@ function step(dt) {
   // where the rival is (as Fire's HAND does): HAND reads PALM COMBO close in, SUCTION far off, AIR SWIPE in the dodge,
   // otherwise AIR WHIP · HOLD BLAST; LEG reads AIR BLADES far off, HOLD: AIR BOMB in the air; SPECIAL reads TORNADO · HOLD,
   // then AIR BOMB and AIR VORTEX as it is held
-  if (player.allEl) { if (hudAll !== true) { hudAll = true; refreshElementHUD(); } }   // (labels fixed per button, set in refreshElementHUD)
+  if (player.allEl) {
+    if (hudAll !== true) { hudAll = true; refreshElementHUD(); }   // (labels fixed per button, set in refreshElementHUD)
+    // SPECIAL names the chosen element's SPECIAL (the element bar chooses it)
+    const b = $('btn-special'), lab = STYLES[player.spEl || 'fire'].labels.special;
+    if (b && b._airLab !== lab) { b._airLab = lab; const sm = b.querySelector('small'); if (sm) sm.textContent = lab; }
+    for (const e of document.querySelectorAll('.el')) e.classList.toggle('active', e.dataset.el === (player.spEl || 'fire'));
+  }
   else if ((hudAll && (hudAll = false, refreshElementHUD(), false)) || player.el === 'air') {
     const P = player, L = P.style.labels, gl = (P.dodgeKind === 'glide' || P.dodgeKind === 'flip') && P.dodgeT > 0, sp = P.spT ?? -1;
     const d = P.airDist ? P.airDist() : 0, ready = (P.suctionCd || 0) <= P.time;

@@ -105,10 +105,21 @@ export class Fighter {
     this.allEl = !!on;
     if (on) { this.setElement('fire', true); if (this.hero) this.hero.setSash(0xf2f2f2); }
   }
-  unboundPick(inp) {
+  unboundPick(inp, dt = 1 / 60) {
+    // (2 Dec, after review: "All the special moves of all bending should be there for that character. Do not pick and
+    // choose.") SPECIAL bends the element chosen on the element bar (spEl; a single tap on EARTH / FIRE / WATER / AIR,
+    // the bar stays live for this fighter), with that element's whole SPECIAL as its own bender has it: tap and hold
+    // times, distance moves and fallbacks. The computer-controlled villain picks the element and how long it holds at
+    // random each time
+    if (!this.spEl) this.spEl = 'fire';
+    if (inp.special && this.aiControlled) {
+      this.spEl = ['fire', 'water', 'earth', 'air'][Math.floor(Math.random() * 4)];
+      this.aiSpHold = [0, 0, 0.45, 1.15][Math.floor(Math.random() * 4)];
+    }
+    if (this.aiControlled && this.aiSpHold > 0) { this.aiSpHold -= dt; inp.specialHeld = true; }
     const gNew = inp.guard && !this._gPrev; this._gPrev = !!inp.guard;
     const key = gNew ? 'guard' : inp.special ? 'special' : inp.hand ? 'hand' : inp.leg ? 'leg' : null;
-    const want = { guard: 'earth', special: 'water', hand: 'fire', leg: 'air' }[key] || null;
+    const want = { guard: 'earth', special: this.spEl, hand: 'fire', leg: 'air' }[key] || null;
     if (want) { this.pendEl = want; this.pendT = 0.45; this.pendKey = key; }
     this.pendT = (this.pendT || 0) - (inp.dt || 1 / 60);
     if (!this.pendEl || this.pendT <= 0) { this.pendEl = null; return; }
@@ -119,8 +130,11 @@ export class Fighter {
     // until then the press waits (it would otherwise come out as the old element's move), and is made after the change
     if (!free) { if (this.pendKey && this.pendKey !== 'guard') { inp[this.pendKey] = false; this.buf[this.pendKey] = 0; } return; }
     if (this.mob && this.mob.el !== this.pendEl) this.endMob();   // (a ride or flight of the old element ends, as switching did)
-    this.el = this.pendEl; this.style = STYLES[this.el]; this.pendEl = null;
+    this.unboundSet(this.pendEl); this.pendEl = null;
     if (this.pendKey && this.pendKey !== 'guard' && !inp[this.pendKey]) this.buf[this.pendKey] = 0.45;
+  }
+  unboundSet(el) {
+    this.el = el; this.style = STYLES[el];
     const col = this.mesh.geometry.attributes.color, c = new THREE.Color(this.style.sash);
     for (const i of this.sashIdx) col.setXYZ(i, c.r, c.g, c.b);
     col.needsUpdate = true; if (this.hero) this.hero.setSash(this.style.sash);
@@ -233,7 +247,7 @@ export class Fighter {
   // ------------------------------------------------------------ simulation
   update(dt) {
     if (!(dt > 0)) return;
-    if (this.allEl) this.unboundPick(this.input);   // (before the style is read below)
+    if (this.allEl) this.unboundPick(this.input, dt);   // (before the style is read below)
     const w = this.world, inp = this.input, st = this.style, B = w.bending;
     this.time += dt;
     this.dodgeCd -= dt; this.guardCd -= dt; this.noEnPopT = (this.noEnPopT || 0) - dt; this.perfectT = (this.perfectT || 0) - dt; this.blockPopT = (this.blockPopT || 0) - dt; this.invuln -= dt; this.comboTimer -= dt; this.stunT -= dt; this.counterT -= dt;

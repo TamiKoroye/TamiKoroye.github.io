@@ -142,4 +142,4 @@ input[type=range] { width: 50%; }
 
 /* (2 Dec) the element is locked for the round: during the fight only the chosen element shows */
 #elements.locked .el:not(.active) { opacity: 0.25; pointer-events: none; }
-#elements.unbound .el { opacity: 1; pointer-events: none; }
+#elements.unbound .el:not(.active) { opacity: 0.55; }   /* (four-element fighter: the bar chooses SPECIAL's element) */
