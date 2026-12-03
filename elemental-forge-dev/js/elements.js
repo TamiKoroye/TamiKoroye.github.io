@@ -219,6 +219,7 @@ export class Bending {
     if (o.trails) for (const t of o.trails) t.release();
     if (o.tube) { this.world.scene.remove(o.tube.mesh); o.tube.mesh.geometry.dispose(); o.tube.mesh.material.dispose(); o.tube = null; }
     if (o.ftube) { o.ftube.dispose(); o.ftube = null; }
+    if (o.sun) { this.world.scene.remove(o.sun); this.world.scene.remove(o.glow); o.sun.material.dispose(); o.glow.material.dispose(); o.sun = o.glow = null; }
     const fx = this.world.fx, w = this.world;
     if (how === 'silent') return;
     if (o.el === 'earth') { fx.debrisBurst(o.pos, 12, 3.5, 0.1, 0x6e665e); fx.dust(o.pos, 5, 2, 0x9f9282); w.audio.rumble(0.8, o.pos); }
@@ -334,9 +335,12 @@ export class Bending {
         // leaves the fist along the punch; out of the fire wall the stream is long and forceful
         // (3 Dec, after the Drive review: the references throw fireballs as big as the bender's torso off a punch) the jab
         // throws a round ball (r 0.45 m), the cross a large round blast (r 0.6 m) on a longer jet of flame
-        const cross = /punch/.test(f.tech && f.tech.clip || '');
-        const o = this.fire(f.guarding ? 'fireOrb' : 'fireball', f, hand, { scale: f.guarding ? 1.4 : cross ? 2.2 : 1.6 }); o.dmg = f.guarding ? 11 : cross ? 8 : 7; o.bigBall = true;
-        this.flameJet(hand, o.vel.clone().normalize(), f.guarding ? 1.9 : cross ? 1.7 : 1.35); w.audio.fireWhoosh(f.guarding ? 1 : cross ? 0.9 : 0.7); return;
+        // (3 Dec, after review: "I can't distinguish between the flames, where it originates from and where it is going")
+        // the fireball is drawn like the references: a defined, boiling round head (white-yellow core to a red rim) with a
+        // tapered tail of flame running back towards the fist; only a small flash at the fist, few loose flames
+        const cross = /parry/.test(f.tech && f.tech.clip || '');
+        const o = this.fire(f.guarding ? 'fireOrb' : 'fireball', f, hand, { scale: f.guarding ? 1.4 : cross ? 1.9 : 1.5 }); o.dmg = f.guarding ? 11 : cross ? 8 : 7; o.bigBall = true; o.start = hand.clone();
+        this.flameJet(hand, o.vel.clone().normalize(), 0.45); w.audio.fireWhoosh(f.guarding ? 1 : cross ? 0.9 : 0.7); return;
       }
       case 'fire.glideBlast': {
         // Jet Blast: a big flame orb pushed out from between both palms, with a jet from each hand
@@ -1712,13 +1716,26 @@ export class Bending {
       const held = o.state !== 'flying', big = SPEC[o.kind].wide ? 6 : held ? 1 : 3;
       // (19 Nov, phase one: the jab's fireball was a long trail of large puffs that hid the fighter) a thrown fireball
       // is a compact bright ball with a short connected flame tail, and one small lick a frame
+      if (!SPEC[o.kind].wide && !held && o.bigBall) {
+        // the fist fireball: a small sun for the head, a corona round it, and a tail tapering back along the path
+        if (!o.sun) {
+          o.sun = new THREE.Mesh(this.cometGeo || (this.cometGeo = new THREE.IcosahedronGeometry(1, 4)), sunMaterial(0.32));
+          o.glow = new THREE.Mesh(this.cometGeo, coronaMaterial()); w.scene.add(o.sun); w.scene.add(o.glow);
+          o.ftube = makeFireTube(w.scene, 14, 8, { flow: 14, tipFade: 0.04 });
+        }
+        const dir = _v.copy(o.vel).normalize(), L = Math.min(o.start ? o.start.distanceTo(o.pos) : 2, 1.2 + o.r * 4), pts = [];
+        for (let i = 0; i <= 14; i++) { const q = i / 14; pts.push(new THREE.Vector3().copy(o.pos).addScaledVector(dir, -L * q).add(_v3.set(Math.sin(o.t * 30 + q * 9) * 0.05 * q, Math.cos(o.t * 26 + q * 7) * 0.05 * q, 0))); }
+        o.ftube.set(pts, (q) => o.r * (0.95 - 0.85 * q), o.t * 3);
+        o.sun.position.copy(o.pos); o.sun.scale.setScalar(o.r * 0.85); o.sun.material.uniforms.uTime.value = o.t;
+        o.glow.position.copy(o.pos); o.glow.scale.setScalar(o.r * 1.3); o.glow.material.uniforms.uTime.value = o.t;
+        if (Math.random() < 0.3) w.fx.fire(_v2.copy(o.pos).addScaledVector(dir, -L * 0.8), _v3.copy(o.vel).multiplyScalar(-0.1).setY(0.8), o.r * 0.7, 0.18);
+        m.scale.setScalar(o.r * 0.5); m.visible = false; return;
+      }
       if (!SPEC[o.kind].wide && !held) {
         if (!o.ftube) { o.ftube = makeFireTube(w.scene, 10, 8, { flow: 12, tipFade: 0.05 }); o.fhist = []; }
         o.fhist.unshift(o.pos.clone()); if (o.fhist.length > 6) o.fhist.pop();
         if (o.fhist.length > 1) o.ftube.set(o.fhist, (t) => o.r * (o.bigBall ? 1.35 : 1.15) * (1 - t * 0.8), o.t * 3);
         if (Math.random() < 0.6) w.fx.fire(o.pos, _v2.copy(o.vel).multiplyScalar(-0.15).add(_v3.set(rand(-0.4, 0.4), rand(0, 0.8), rand(-0.4, 0.4))), o.r * 1.1, 0.2);
-        // (3 Dec) a big fist ball boils: more flame licks round it, bigger
-        if (o.bigBall) for (let i = 0; i < 2; i++) w.fx.fire(_v.copy(o.pos).add(_v3.set(rand(-1, 1), rand(-0.7, 0.9), rand(-1, 1)).multiplyScalar(o.r * 0.7)), _v2.copy(o.vel).multiplyScalar(-0.1).add(_v3.set(rand(-0.6, 0.6), rand(0.2, 1.2), rand(-0.6, 0.6))), o.r * 1.5, 0.22);
         m.scale.setScalar(o.r * 0.75); return;
       }
       for (let i = 0; i < big; i++) w.fx.fire(o.pos.clone().add(_v.set(rand(-0.15, 0.15) * o.r * 3, rand(-0.1, 0.1), rand(-0.15, 0.15) * o.r * 3)), _v2.copy(o.vel).multiplyScalar(-0.35).add(_v3.set(rand(-0.6, 0.6), rand(0, 1.2), rand(-0.6, 0.6))), o.r * (held ? 1.0 : 1.9), 0.3);

@@ -382,15 +382,21 @@ export class Weapons {
     if (W.ribbons) { W.ribbons[0].push(W.pts[N - 1]); W.ribbons[1].push(W.pts[N - 4]); W.ribbons[2].push(W.pts[N - 8]); if (ts > 4 && Math.random() < 0.6) w.fx.wind(tip, tv.multiplyScalar(0.5), 0.6, 0.3); }
     // (2 Dec, after review: "pathetic") about twice as thick (0.1 at the hand to 0.3 m), the hot core inside, flames
     // licking off its whole length and embers thrown off the tip as it cracks
-    if (W.ftube) W.ftube.set(W.pts.slice().reverse(), (s) => (0.1 + 0.2 * s) * Math.max(0.4, W.ext), W.t * 3);
-    if (W.fcore) W.fcore.set(W.pts.slice().reverse(), (s) => (0.035 + 0.07 * s) * Math.max(0.4, W.ext), W.t * 4);
+    // (3 Dec, after review: "it does not even look like a whip ... just strings of fire, indistinguishable from the fire
+    // punches") a whip is thick at the hand and thin at the tip: one rope of flame tapering from 0.24 m at the hand to a
+    // fine tip (the tube runs tip first: s = 0 at the tip), its white-hot core inside; no loose flames along it; the tip cracks with a bright flash and sparks when
+    // it moves fast, and leaves a short streak of its path
+    if (W.ftube) W.ftube.set(W.pts.slice().reverse(), (s) => (0.05 + 0.19 * s) * Math.max(0.5, W.ext), W.t * 3);
+    if (W.fcore) W.fcore.set(W.pts.slice().reverse(), (s) => (0.015 + 0.075 * s) * Math.max(0.5, W.ext), W.t * 4);
     if (W.el === 'fire' && W.ext > 0.5) { this.B.fireCutWalls(W.f, tip); this.B.fireCutWalls(W.f, W.pts[N >> 1]); }
     if (W.el === 'fire') {
-      for (let k = 2; k < N; k++) if (Math.random() < 0.4) w.fx.fire(W.pts[k], _b.subVectors(W.pts[k], W.prev[k]).multiplyScalar(20).add(_c.set(0, 1.2, 0)), (0.3 + 0.4 * k / N) * Math.max(0.4, W.ext), 0.26);
-      if (ts > 4) for (let i = 0; i < 3; i++) w.fx.ember(tip.clone(), _b.copy(tv).multiplyScalar(0.25).add(_c.set(rand(-2, 2), rand(0, 3), rand(-2, 2))));
+      if (!W.tipTrail) W.tipTrail = w.fx.ribbons.start({ color: 0xffd060, width: 0.07, life: 0.18, alpha: 0.95 });
+      W.tipTrail.push(tip);
+      if (ts > 9 && (W.crackT || 0) <= 0) { W.crackT = 0.12; w.fx.spark(tip, 0xffe08a, 8); w.fx.fire(tip, _b.copy(tv).multiplyScalar(0.05), 0.5, 0.15); }
+      W.crackT = (W.crackT || 0) - 1 / 60;
     }
   }
-  dropWhip(W) { this.freeTube(W.tube); W.tube = null; if (W.ftube) { W.ftube.dispose(); W.ftube = null; } if (W.fcore) { W.fcore.dispose(); W.fcore = null; } if (W.ribbons) for (const r of W.ribbons) r.release(); W.ribbons = null; }
+  dropWhip(W) { this.freeTube(W.tube); W.tube = null; if (W.ftube) { W.ftube.dispose(); W.ftube = null; } if (W.fcore) { W.fcore.dispose(); W.fcore = null; } if (W.tipTrail) { W.tipTrail.release(); W.tipTrail = null; } if (W.ribbons) for (const r of W.ribbons) r.release(); W.ribbons = null; }
   // tests the whip's segments against fighters, enemy projectiles (the whip swats them aside) and burning ground
   whipHits(W) {
     const w = this.w, B = this.B, f = W.f, N = W.pts.length;
