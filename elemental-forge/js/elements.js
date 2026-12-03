@@ -19,8 +19,8 @@ import { Weapons } from './weapons.js';
 import { Specials } from './specials.js';
 
 const SPEC = {
-  rock:     { el: 'earth', r: 0.36, speed: 30, grav: 6,  dmg: 12, knock: 6.5, level: 1, life: 4 },
-  rockKick: { el: 'earth', r: 0.36, speed: 37, grav: 5,  dmg: 15, knock: 8,   level: 1, life: 4 },
+  rock:     { el: 'earth', r: 0.5, slab: true, speed: 30, grav: 6,  dmg: 12, knock: 6.5, level: 1, life: 4 },
+  rockKick: { el: 'earth', r: 0.5, slab: true, speed: 37, grav: 5,  dmg: 15, knock: 8,   level: 1, life: 4 },
   boulder:  { el: 'earth', r: 0.48, speed: 28, grav: 6,  dmg: 17, knock: 9,   level: 2, life: 4 },
   pebble:   { el: 'earth', r: 0.2,  speed: 28, grav: 5,  dmg: 5,  knock: 3,   level: 0, life: 2 },
   fireball: { el: 'fire',  r: 0.28, speed: 34, grav: 0,  dmg: 7,  knock: 2.5, level: 0, life: 1.1 },
@@ -48,6 +48,16 @@ function distPointSeg(p, a, b) {
 }
 
 const LINGER = 2.0;   // seconds a released guard stays up
+// (3 Dec) a rough slab of rock: a box with its corners and faces pushed about, flat shaded
+function slabGeometry() {
+  const g = new THREE.BoxGeometry(1.1, 0.7, 1.5, 2, 1, 2), p = g.attributes.position, seen = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const k = p.getX(i).toFixed(3) + ',' + p.getY(i).toFixed(3) + ',' + p.getZ(i).toFixed(3);
+    if (!seen.has(k)) seen.set(k, [rand(-0.09, 0.09), rand(-0.07, 0.07), rand(-0.1, 0.1)]);
+    const d = seen.get(k); p.setXYZ(i, p.getX(i) + d[0], p.getY(i) + d[1], p.getZ(i) + d[2]);
+  }
+  g.computeVertexNormals(); return g;
+}
 export class Bending {
   constructor(world) {
     this.world = world;
@@ -136,7 +146,10 @@ export class Bending {
   makeMesh(kind, scale) {
     const S = SPEC[kind], el = S.el;
     let m;
-    if (el === 'earth') { m = new THREE.Mesh(this.rockGeos[Math.floor(Math.random() * 5)], this.mat.rock); m.scale.setScalar(S.r * 1.15); m.castShadow = true; }
+    // (3 Dec, after the Drive review: the references tear rectangular slabs out of the ground and hurl them) punched and
+    // kicked rocks are slabs about 1.1 x 0.7 x 1.5 m
+    if (el === 'earth' && S.slab) { m = new THREE.Mesh(this.slabGeo || (this.slabGeo = slabGeometry()), this.mat.rock); m.scale.setScalar(S.r * 2.0); m.castShadow = true; }
+    else if (el === 'earth') { m = new THREE.Mesh(this.rockGeos[Math.floor(Math.random() * 5)], this.mat.rock); m.scale.setScalar(S.r * 1.15); m.castShadow = true; }
     else if (el === 'fire') {
       if (S.wide) { m = new THREE.Mesh(this.geo.crescent, this.mat.fireArc); m.scale.set(S.r, S.r, S.r * 1.6); }
       else { m = new THREE.Mesh(this.geo.sphere, this.mat.fireCore); m.scale.setScalar(S.r * 0.6); m.visible = false; }   // the flame tongues are the fireball
@@ -243,8 +256,8 @@ export class Bending {
         if (this.strikeStone(f, hand)) return;
         // burst a stone from the ground in front and punch it straight out
         const p = this.forwardPoint(f, 1.1, 0); p.y = w.arena.groundAt(p.x, p.z, f.pos.y + 0.3) + 0.9;
-        w.fx.debrisBurst(_v.set(p.x, p.y - 0.8, p.z), 8, 2, 0.08, 0x7a7068); w.fx.crater(_v.set(p.x, p.y - 0.9, p.z), 1);
-        const o = this.fire('rock', f, p); o.dmg = 9; w.audio.rumble(0.4); return;
+        w.fx.debrisBurst(_v.set(p.x, p.y - 0.8, p.z), 16, 3.5, 0.12, 0x7a7068); w.fx.crater(_v.set(p.x, p.y - 0.9, p.z), 1.8); w.fx.dust(_v.set(p.x, p.y - 0.9, p.z), 10, 2.5);   // (3 Dec: the slab tears out of the floor)
+        const o = this.fire('rock', f, p); o.dmg = 9; w.audio.rumble(0.6); w.shake(0.12, p); return;
       }
       case 'earth.teep': {
         // the push kick: a slab of rock bursts out of the ground in front of the planted foot and is driven out flat
@@ -258,8 +271,8 @@ export class Bending {
         if (held.length) { const o = held[0]; o.kind = o.kind === 'boulder' ? 'boulder' : 'rockKick'; this.launch(o, f, 1.2); w.shake(0.12, o.pos); return; }
         if (this.strikeStone(f, foot)) return;
         // the kick tears a rock out of the ground at the kicking foot and drives it on along the kick's line
-        const p = foot.clone(); const gy = w.arena.groundAt(p.x, p.z, f.pos.y + 0.3); p.y = Math.max(p.y, gy + 0.45);
-        w.fx.debrisBurst(_v.set(p.x, gy + 0.05, p.z), 10, 2.4, 0.09, 0x7a7068); w.fx.crater(_v.set(p.x, gy, p.z), 1.0);
+        const p = foot.clone(); const gy = w.arena.groundAt(p.x, p.z, f.pos.y + 0.3); p.y = Math.max(p.y, gy + 0.85);   // (3 Dec: 0.45 before; the bigger slab must clear the floor)
+        w.fx.debrisBurst(_v.set(p.x, gy + 0.05, p.z), 16, 3.5, 0.12, 0x7a7068); w.fx.crater(_v.set(p.x, gy, p.z), 1.6); w.fx.dust(_v.set(p.x, gy, p.z), 10, 2.5); w.shake(0.12, p);
         this.fire('rockKick', f, p); w.audio.rumble(0.5); return;
       }
       case 'earth.sweep': {
@@ -319,8 +332,11 @@ export class Bending {
         if (this.fireWallBurst(f, hand)) return;   // punching the lingering fire wall out
         // a compact fireball punched out of the striking fist (jab, cross or hook), carried on a stream of flame that
         // leaves the fist along the punch; out of the fire wall the stream is long and forceful
-        const o = this.fire(f.guarding ? 'fireOrb' : 'fireball', f, hand, { scale: f.guarding ? 1 : 0.72 }); o.dmg = f.guarding ? 11 : 7;
-        this.flameJet(hand, o.vel.clone().normalize(), f.guarding ? 1.5 : 1); w.audio.fireWhoosh(f.guarding ? 1 : 0.6); return;
+        // (3 Dec, after the Drive review: the references throw fireballs as big as the bender's torso off a punch) the jab
+        // throws a round ball (r 0.45 m), the cross a large round blast (r 0.6 m) on a longer jet of flame
+        const cross = /punch/.test(f.tech && f.tech.clip || '');
+        const o = this.fire(f.guarding ? 'fireOrb' : 'fireball', f, hand, { scale: f.guarding ? 1.4 : cross ? 2.2 : 1.6 }); o.dmg = f.guarding ? 11 : cross ? 8 : 7; o.bigBall = true;
+        this.flameJet(hand, o.vel.clone().normalize(), f.guarding ? 1.9 : cross ? 1.7 : 1.35); w.audio.fireWhoosh(f.guarding ? 1 : cross ? 0.9 : 0.7); return;
       }
       case 'fire.glideBlast': {
         // Jet Blast: a big flame orb pushed out from between both palms, with a jet from each hand
@@ -421,7 +437,7 @@ export class Bending {
       case 'earth.stompMark': { this.weapons.eruptionMark(f); return; }
       case 'earth.stomp': { this.weapons.eruptionFire(f); w.fx.dust(f.pos, 8, 2); w.fx.crater(f.pos, 1.2); return; }
       // kicks throw fire along the path the foot travelled: the roundhouse a rising flame arc, the spinning kick a wide flat one
-      case 'fire.leg': { this.weapons.limbArc(f, 'fire', 'foot', s > 0 ? 'L' : 'R', { span: 0.22, speed: 16, dmg: 8, knock: 6, level: 1 }); return; }
+      case 'fire.leg': { this.weapons.limbArc(f, 'fire', 'foot', s > 0 ? 'L' : 'R', { span: 0.24, speed: 16, grow: 1.7, dmg: 8, knock: 6, level: 1 }); return; }   // (3 Dec: grow 1.7, a bigger flame off the kick)
       case 'fire.sweep': {
         // the sweeping leg drags a wave of fire low along the ground round the bender, following the foot's path
         const sd = s > 0 ? 'L' : 'R';
@@ -438,7 +454,7 @@ export class Bending {
         f.hurrN = (f.hurrN || 0) + 1;
         this.weapons.limbArc(f, 'fire', 'foot', f.hurrN % 2 ? 'L' : 'R', { span: 0.22, speed: 15, grow: 1.6, dmg: 7, knock: 6, level: 1 }); return;
       }
-      case 'fire.spin': { this.ring(f, 'fire', 2.6, 9, { dmg: 7, knock: 6, level: 1 }); this.weapons.limbArc(f, 'fire', 'foot', s > 0 ? 'L' : 'R', { span: 0.3, speed: 13, grow: 1.9, dmg: 8, knock: 7, level: 1 }); return; }
+      case 'fire.spin': { this.ring(f, 'fire', 4.2, 11, { dmg: 7, knock: 6, level: 1 }); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; w.fx.fire(_v.set(f.pos.x + Math.cos(a) * 0.9, f.groundY + 0.2, f.pos.z + Math.sin(a) * 0.9), _v2.set(Math.cos(a) * 8, 0.8, Math.sin(a) * 8), 0.8, 0.45); }   /* (3 Dec: the ring of fire off the low spin kick reaches 4.2 m, was 2.6) */ this.weapons.limbArc(f, 'fire', 'foot', s > 0 ? 'L' : 'R', { span: 0.3, speed: 13, grow: 1.9, dmg: 8, knock: 7, level: 1 }); return; }
       case 'fire.charged': {
         const o = this.fire('fireArc', f, this.forwardPoint(f, 0.8, 0.9), { scale: 1.5 }); o.dmg = 14; o.level = 2; this.orientArc(o);
         this.ring(f, 'fire', 2.6, 10, { dmg: 6, knock: 5, level: 1 }); w.audio.fireWhoosh(1.2); w.shake(0.2, f.pos); return;
@@ -1699,8 +1715,10 @@ export class Bending {
       if (!SPEC[o.kind].wide && !held) {
         if (!o.ftube) { o.ftube = makeFireTube(w.scene, 10, 8, { flow: 12, tipFade: 0.05 }); o.fhist = []; }
         o.fhist.unshift(o.pos.clone()); if (o.fhist.length > 6) o.fhist.pop();
-        if (o.fhist.length > 1) o.ftube.set(o.fhist, (t) => o.r * 1.15 * (1 - t * 0.8), o.t * 3);
+        if (o.fhist.length > 1) o.ftube.set(o.fhist, (t) => o.r * (o.bigBall ? 1.35 : 1.15) * (1 - t * 0.8), o.t * 3);
         if (Math.random() < 0.6) w.fx.fire(o.pos, _v2.copy(o.vel).multiplyScalar(-0.15).add(_v3.set(rand(-0.4, 0.4), rand(0, 0.8), rand(-0.4, 0.4))), o.r * 1.1, 0.2);
+        // (3 Dec) a big fist ball boils: more flame licks round it, bigger
+        if (o.bigBall) for (let i = 0; i < 2; i++) w.fx.fire(_v.copy(o.pos).add(_v3.set(rand(-1, 1), rand(-0.7, 0.9), rand(-1, 1)).multiplyScalar(o.r * 0.7)), _v2.copy(o.vel).multiplyScalar(-0.1).add(_v3.set(rand(-0.6, 0.6), rand(0.2, 1.2), rand(-0.6, 0.6))), o.r * 1.5, 0.22);
         m.scale.setScalar(o.r * 0.75); return;
       }
       for (let i = 0; i < big; i++) w.fx.fire(o.pos.clone().add(_v.set(rand(-0.15, 0.15) * o.r * 3, rand(-0.1, 0.1), rand(-0.15, 0.15) * o.r * 3)), _v2.copy(o.vel).multiplyScalar(-0.35).add(_v3.set(rand(-0.6, 0.6), rand(0, 1.2), rand(-0.6, 0.6))), o.r * (held ? 1.0 : 1.9), 0.3);

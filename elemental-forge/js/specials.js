@@ -18,6 +18,8 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 export class Specials {
   constructor(B) {
     this.B = B; this.w = B.world; this.list = [];
+    // (3 Dec, after the Drive review: big angled slabs out of dust, not thin spikes) a tall slab of rock, standing on its end
+    this.slabGeo = (() => { const g = new THREE.BoxGeometry(1.2, 2.4, 0.55, 2, 3, 1); g.translate(0, 1.2, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.05) p.setXYZ(i, p.getX(i) * rand(0.85, 1.12) + rand(-0.06, 0.06), p.getY(i) * (p.getY(i) > 2.3 ? rand(0.85, 1.05) : 1), p.getZ(i) * rand(0.85, 1.15)); g.computeVertexNormals(); return g; })();
     this.spikeGeo = (() => { const g = new THREE.ConeGeometry(0.34, 1.9, 5, 1); g.translate(0, 0.95, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 1.8) p.setXYZ(i, p.getX(i) * rand(0.85, 1.15), p.getY(i), p.getZ(i) * rand(0.85, 1.15)); g.computeVertexNormals(); return g; })();
     this.ballGeo = new THREE.IcosahedronGeometry(1, 2);
   }
@@ -160,12 +162,16 @@ export class Specials {
           while (S.next < S.pts.length && S.t > S.pts[S.next].i * 0.08) {
             const p = S.pts[S.next], last = p.last, gy = this.ground(p.x, p.z, f.pos.y + 1); p.y = gy;
             this.B.weapons.burst.spawn(p.x, gy, p.z, last ? 1.6 : 0.5 + 0.07 * p.i);
-            const n = last ? 16 : 5;
+            // slabs tilted outward and forward along the line, a ring of great slabs at the rival, a few spikes between
+            const n = last ? 18 : 5;
             for (let i = 0; i < n; i++) {
-              const a = last ? i / n * 6.28 + rand(-0.2, 0.2) : rand(0, 6.28), r = last ? rand(1.2, 2.6) : rand(0.1, 0.8), m = new THREE.Mesh(this.spikeGeo, this.B.mat.stone);
-              m.position.set(p.x + Math.cos(a) * r, gy - 2, p.z + Math.sin(a) * r); m.castShadow = true;
-              m.rotation.set(Math.sin(a) * rand(0.2, 0.6), rand(0, 6), -Math.cos(a) * rand(0.2, 0.6)); m.scale.setScalar((last ? 1.9 : 1.15) * rand(0.75, 1.2));
-              w.scene.add(m); S.spikes.push({ m, gy, born: S.t, y0: gy - 1.9 * m.scale.y, life: rand(1.3, 1.7) });
+              const slab = last ? i % 3 !== 2 : i < 3, a = last ? i / n * 6.28 + rand(-0.2, 0.2) : rand(0, 6.28), r = last ? rand(1.2, 2.6) : rand(0.1, 0.9);
+              const m = new THREE.Mesh(slab ? this.slabGeo : this.spikeGeo, this.B.mat.stone), h = slab ? 2.4 : 1.9;
+              m.position.set(p.x + Math.cos(a) * r, gy - 2.5, p.z + Math.sin(a) * r); m.castShadow = true;
+              if (slab && !last) { const yaw = Math.atan2(S.dir.x, S.dir.z) + rand(-0.5, 0.5); m.rotation.order = 'YXZ'; m.rotation.set(rand(0.35, 0.7), yaw, rand(-0.3, 0.3)); }   // leaning forward along the rupture
+              else m.rotation.set(Math.sin(a) * rand(0.25, 0.6), slab ? a + Math.PI / 2 : rand(0, 6), -Math.cos(a) * rand(0.25, 0.6));
+              m.scale.setScalar((last ? (slab ? 1.5 : 1.9) : (slab ? 0.95 : 1.15)) * rand(0.8, 1.2));
+              w.scene.add(m); S.spikes.push({ m, gy, born: S.t, y0: gy - h * m.scale.y, life: rand(1.3, 1.7) });
             }
             w.fx.dust(p, last ? 20 : 7, last ? 5 : 2.5); w.fx.debrisBurst(_a.set(p.x, gy + 0.2, p.z), last ? 40 : 9, last ? 11 : 5, last ? 0.22 : 0.13, 0x6e5a48);
             if (last) { w.fx.crater(p, 3.2); w.fx.ring(_b.set(p.x, gy + 0.1, p.z), 5, 0xa08a70, 0.55); w.fx.debrisBurst(_a.set(p.x, gy + 0.5, p.z), 14, 13, 0.4, 0x7a6a58, 2.2); }

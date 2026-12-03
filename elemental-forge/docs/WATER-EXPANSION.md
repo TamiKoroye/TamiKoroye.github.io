@@ -132,3 +132,15 @@ its own bender has it:
 - Air: Tornado (tap), Suffocation (tap within 4 m), Air Bomb (0.3 s), Air Vortex (1 s).
 The villain picks the element and how long to hold at random each time. (A first r49 version gave one special per
 element by hold time; replaced.)
+
+## Backlog agreed on 3 Dec (after the Drive review)
+
+1. Earth: big slabs ripped from the floor and hurled; bigger rocks (in progress, r51).
+2. Fire: much larger fist / palm / kick fireballs; the four strike shapes (round fist ball, sharp finger jab, tall palm
+   blade, large two-hand blast); a bigger fire ring from the spin kick (in progress, r51).
+3. Air: wind wrapping the body on kicks, longer knockback with streaks and dust, solid tornado with a dust base, big
+   crescent blades.
+4. Water: octopus arms.
+5. New moves: lightning, the combustion beam, flying on hand and foot jets.
+6. Online play with friends (room code, phone to phone first).
+Also asked: characters faster.
