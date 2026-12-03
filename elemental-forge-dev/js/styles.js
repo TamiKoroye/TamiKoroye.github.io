@@ -590,3 +590,9 @@ STYLES.water.labels.special = 'DROWN · HOLD';
 STYLES.water.tech.waterDisc = T({ name: 'Water Disc', clip: 'round_kick2', clipSpeed: 1.6, dur: 0.55, cost: 9, cancel: 0.65, move: 0.8, keys: K0, events: [[0.45, 'water.disc']] });
 STYLES.water.tech.iceDrop = T({ name: 'Ice Meteor', clip: 'stand_jump', clipSpeed: 1.5, dur: 0.95, cost: 16, cancel: 0.75, move: 0, keys: K0, rawTiming: true, events: [[0.32, 'water.iceDrop']] });
 STYLES.water.tech.icePrison = T({ name: 'Ice Prison', clip: 'magic_2h', clipSpeed: 1.6, dur: 0.9, cost: 28, cancel: 0.8, move: 0, keys: K0, rawTiming: true, events: [[0.5, 'water.prison']] });
+
+// (3 Dec, owner: "the characters have to be faster") every bender moves and strikes faster; Air stays the fastest.
+// Earth, Fire, Water: walk / run / sprint 1.3x, acceleration 1.4x, techniques played 1.15x faster.
+// Air: walk / run / sprint 1.15x, acceleration 1.2x, techniques 1.6x (was 1.45x).
+for (const k of ['earth', 'fire', 'water']) { const L = STYLES[k].loco; L.walk *= 1.3; L.run *= 1.3; L.sprint *= 1.3; L.accel *= 1.4; STYLES[k].tempo = 1.15; }
+{ const L = STYLES.air.loco; L.walk *= 1.15; L.run *= 1.15; L.sprint *= 1.15; L.accel *= 1.2; STYLES.air.tempo = 1.6; }
