@@ -483,6 +483,11 @@ STYLES.fire.tech.hand.clipSpeed = 2.7;
 // (the lunging hook, earth_punch, turns the whole body a quarter turn: at jab speed that read as a jerk; the jabs are
 // the jab and the cross, each mirrored, so taps alternate left and right)
 STYLES.fire.tech.hand.clip = ['fire_jab', 'fire_punch'];
+// (3 Dec, after review: "the boxer's one two is such a weird fire punch ... look at the reference videos") the Fire Fist
+// is the straight punch from a deep front stance (earth_punch2) and the Tai Chi parry-and-punch (tc_parry_punch),
+// alternating; each throws its fireball off the extended fist. Played at their own speeds (the 2.7x of the jabs is dropped)
+STYLES.fire.tech.hand.clip = ['earth_punch2', 'tc_parry_punch'];
+delete STYLES.fire.tech.hand.clipSpeed;
 // Fire Daggers and Fire Blade (one melee family): HAND at close range (rival within 2.3 m, on the floor). Two quick
 // dagger slashes with short flames on both hands (elbows bent, whip_h / whip_d at speed), then a Fire Blade cut with
 // long flame blades (whip_d_single: the torso turns into a downward diagonal cut). fire.dagger in elements.js.

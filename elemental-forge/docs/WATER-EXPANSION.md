@@ -144,3 +144,14 @@ element by hold time; replaced.)
 5. New moves: lightning, the combustion beam, flying on hand and foot jets.
 6. Online play with friends (room code, phone to phone first).
 Also asked: characters faster.
+
+## Fire readability (r52, after review: "I can't distinguish between the flames, where it originates from and where it is going ... the boxer's one two is such a weird fire punch ... the fire whip does not even look like a whip")
+
+- Fire Fist: the straight punch from a deep front stance (earth_punch2) and the parry-and-punch (tc_parry_punch),
+  alternating, in place of the boxing jab and cross.
+- The fist fireball is drawn as in the references: a defined boiling round head (white-yellow core to a red rim, the
+  Comet's sun shader, smaller) with a corona and a tapered tail of flame trailing back towards the fist; only a small
+  flash at the fist (the big spray of flame puffs there hid both where it came from and where it went).
+- Fire Whip: one rope of flame tapering from 0.24 m at the hand to a fine tip, a white-hot core inside it, no loose
+  flames along it; a short bright streak follows the tip and it cracks with sparks when it moves fast. It does hit:
+  13 damage (and a burn) at 5 m in the captures, the lash or the overhead.
