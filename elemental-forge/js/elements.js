@@ -338,7 +338,7 @@ export class Bending {
         // (3 Dec, after review: "I can't distinguish between the flames, where it originates from and where it is going")
         // the fireball is drawn like the references: a defined, boiling round head (white-yellow core to a red rim) with a
         // tapered tail of flame running back towards the fist; only a small flash at the fist, few loose flames
-        const cross = /parry/.test(f.tech && f.tech.clip || '');
+        const cross = /fire_punch/.test(f.tech && f.tech.clip || '');
         const o = this.fire(f.guarding ? 'fireOrb' : 'fireball', f, hand, { scale: f.guarding ? 1.4 : cross ? 1.9 : 1.5 }); o.dmg = f.guarding ? 11 : cross ? 8 : 7; o.bigBall = true; o.start = hand.clone();
         this.flameJet(hand, o.vel.clone().normalize(), 0.45); w.audio.fireWhoosh(f.guarding ? 1 : cross ? 0.9 : 0.7); return;
       }

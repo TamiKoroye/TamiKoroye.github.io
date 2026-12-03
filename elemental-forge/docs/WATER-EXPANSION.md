@@ -147,7 +147,7 @@ Also asked: characters faster.
 
 ## Fire readability (r52, after review: "I can't distinguish between the flames, where it originates from and where it is going ... the boxer's one two is such a weird fire punch ... the fire whip does not even look like a whip")
 
-- Fire Fist: the straight punch from a deep front stance (earth_punch2) and the parry-and-punch (tc_parry_punch),
+- Fire Fist (r53: reverted on review, "bring back the old one, just make it look naturally"): the jab and cross again, at about 2x their captured speed (was 3.1x). (r52 had tried the straight punch from a deep front stance and the parry-and-punch,
   alternating, in place of the boxing jab and cross.
 - The fist fireball is drawn as in the references: a defined boiling round head (white-yellow core to a red rim, the
   Comet's sun shader, smaller) with a corona and a tapered tail of flame trailing back towards the fist; only a small
