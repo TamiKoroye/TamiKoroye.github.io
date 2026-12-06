@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { makeWaterTube } from './defence-fx.js';
 import { smooth01, rand, clamp } from './util.js';
+import { windMaterial } from './air.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -309,6 +310,17 @@ export class Specials {
     const end = S.t > S.life, fade = end ? Math.max(0, 1 - (S.t - S.life) / 0.5) : 1, g = S.grow * fade;
     const R = (h) => (0.35 + 2.1 * Math.pow(h / H, 1.6)) * g * Rk;
     if (S.big && g > 0.02) { const sk = 'vortex' + (f === w.fighters[0] ? 0 : 1); w.audio.hold(sk, 'windLoop', 0.6 + 0.8 * g, S.c); if (w.audio.roar) w.audio.roar(sk + 'r', 0.5 + 0.7 * g, S.c); }
+    // (6 Dec, after the Drive review: a solid grey-white funnel standing in a cloud of dust) a body of spinning air
+    // inside the bands (a lathe of the funnel's own profile), and a ring of dust churning round its foot
+    if (!S.funnel) {
+      const prof = []; for (let k = 0; k <= 16; k++) { const h = k / 16 * H; prof.push(new THREE.Vector2((0.35 + 2.1 * Math.pow(h / H, 1.6)) * Rk * 0.92, h)); }
+      S.funnel = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), windMaterial({ opacity: 0.8, twist: 3, flow: 6, color: 0xd9dfe4 })); S.funnel.renderOrder = 4;
+      S.base = new THREE.Mesh(new THREE.TorusGeometry(1.5 * Rk, 0.55 * Rk, 10, 32), windMaterial({ opacity: 0.85, twist: 5, flow: 5, color: 0xc8b596 })); S.base.rotation.x = Math.PI / 2; S.base.renderOrder = 4;
+      w.scene.add(S.funnel); w.scene.add(S.base);
+    }
+    S.funnel.position.copy(S.c); S.funnel.scale.set(g, g, g); S.funnel.rotation.y -= dt * 7; S.funnel.material.uniforms.uTime.value = S.t; S.funnel.visible = g > 0.02;
+    S.base.position.set(S.c.x, S.c.y + 0.35 * g, S.c.z); S.base.scale.setScalar(Math.max(0.01, g)); S.base.rotation.z -= dt * 5; S.base.material.uniforms.uTime.value = S.t; S.base.visible = g > 0.02;
+    if (g > 0.2) for (let i = 0; i < 3; i++) { const a = rand(0, 6.28), r = rand(1.0, 2.2) * Rk; w.fx.dust(_a.set(S.c.x + Math.cos(a) * r, S.c.y, S.c.z + Math.sin(a) * r), 1, 2.5, 0xc9b89a); }
     // three helical bands winding up the funnel, turning fast
     S.tubes.forEach((tb, i) => {
       const P = S.pts[i];
@@ -342,7 +354,7 @@ export class Specials {
       }
     }
     for (const o of this.B.objs) if (o.state === 'flying' && o.owner !== f && Math.hypot(o.pos.x - S.c.x, o.pos.z - S.c.z) < 2.5 * g && o.pos.y < S.c.y + H) this.B.kill(o);
-    if (S.t > S.life + 0.5) { S.dead = true; for (const tb of S.tubes) this.B.weapons.freeTube(tb); for (const [t] of S.held) { t.vel.y = 4; t.spinYaw = 0; } }
+    if (S.t > S.life + 0.5) { S.dead = true; for (const tb of S.tubes) this.B.weapons.freeTube(tb); for (const [t] of S.held) { t.vel.y = 4; t.spinYaw = 0; } if (S.funnel) { w.scene.remove(S.funnel); w.scene.remove(S.base); S.funnel.geometry.dispose(); S.base.geometry.dispose(); S.funnel.material.dispose(); S.base.material.dispose(); S.funnel = null; } }
   }
 
   clear() {
@@ -350,7 +362,7 @@ export class Specials {
       if (S.kind === 'fireBlast') for (const m of [S.core, S.mid, S.out]) this.w.scene.remove(m);
       if (S.kind === 'rupture') for (const sp of S.spikes) this.w.scene.remove(sp.m);
       if (S.kind === 'dragon' && S.tube) { this.w.scene.remove(S.tube.mesh); S.tube.mesh.geometry.dispose(); this.B.weapons.freeTube(S.inner); }
-      if (S.kind === 'tornado') for (const tb of S.tubes) this.B.weapons.freeTube(tb);
+      if (S.kind === 'tornado') { for (const tb of S.tubes) this.B.weapons.freeTube(tb); if (S.funnel && S.base) { this.w.scene.remove(S.funnel); this.w.scene.remove(S.base); S.funnel.geometry.dispose(); S.base.geometry.dispose(); S.funnel.material.dispose(); S.base.material.dispose(); } }
       if (S.kind === 'drown') { this.w.scene.remove(S.mesh); this.w.scene.remove(S.shards); if (S.tg) S.tg.restrainT = 0; }
     }
     this.list = [];

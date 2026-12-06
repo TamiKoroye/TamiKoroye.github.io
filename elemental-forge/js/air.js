@@ -41,7 +41,10 @@ export class AirSkills {
     // a crescent: an upright curved wall of wind (a band of an open cylinder) bowing forward (+Z), so it reads from the
     // side as well as from behind; the blade is the same, thin and short
     this.crescentGeo = new THREE.CylinderGeometry(1, 1, 0.8, 36, 2, true, -1.05, 2.1);
-    this.bladeGeo = new THREE.CylinderGeometry(1, 1, 0.16, 30, 1, true, -0.75, 1.5);
+    // (6 Dec, after the Drive review: the references slash big crescents of air) the blade is a wider, taller band
+    this.bladeGeo = new THREE.CylinderGeometry(1, 1, 0.42, 36, 1, true, -1.0, 2.0);
+    this.bandGeo = new THREE.CylinderGeometry(1, 1, 0.38, 32, 1, true);
+    this.wraps = []; this.trails = [];
     // the funnel / suction cone: narrow at z = 0 (the hands), wide at z = 1
     this.coneGeo = (() => { const g = new THREE.CylinderGeometry(1, 0.18, 1, 24, 6, true); g.translate(0, 0.5, 0); g.rotateX(Math.PI / 2); return g; })();
   }
@@ -114,7 +117,7 @@ export class AirSkills {
     const from = kick ? (fl.y > fr.y ? fl : fr).setY(Math.max(fl.y, fr.y, f.pos.y + 0.6)) : f.handPos(which > 0 ? 'R' : 'L', new THREE.Vector3()), dir = this.aimDir(f, from);
     const m = this.body(this.bladeGeo, { opacity: 0.95, twist: 1.5, flow: 8, color: 0xe4f3ff });
     m.userData.roll = which > 0 ? 0.7 : -0.7;
-    this.shots.push({ kind: 'blade', f, pos: from.clone().addScaledVector(dir, 0.4), dir, speed: 30, range: 14, t: 0, core: m, rings: [], r: 0.55, dmg: 6, from: from.clone() });
+    this.shots.push({ kind: 'blade', f, pos: from.clone().addScaledVector(dir, 0.4), dir, speed: 30, range: 14, t: 0, core: m, rings: [], r: 0.85, dmg: 6, from: from.clone() });   // (6 Dec: hit radius 0.85, was 0.55, as the crescent is bigger)
     this.world.audio.airBurst(0.7, from);
   }
   // ---------------------------------------------------------------- 5. Air Bomb (LEG close)
@@ -205,7 +208,28 @@ export class AirSkills {
     for (let s = 1; s < len; s += 1.2) w.fx.dust(_v.set(f.pos.x + fw.x * s, gy, f.pos.z + fw.z * s), 3, 2.5);
     w.shake(0.45, f.pos); w.audio.gust(1.5, f.pos); w.audio.airBurst(1.2, f.pos);
   }
+  // (6 Dec, after the Drive review: wind wraps the body as the bender kicks) a band of spinning wind round the waist,
+  // tilted with the kick, flaring out and fading in 0.45 s
+  wrap(f) {
+    const m = this.body(this.bandGeo, { opacity: 0.85, twist: 4, flow: 10, color: 0xeef6ff }), tilt = (Math.random() - 0.5) * 0.9;
+    this.wraps.push({ f, m, t: 0, tilt, spin: Math.random() < 0.5 ? 1 : -1 });
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; this.world.fx.wind(_v.set(f.pos.x + Math.cos(a) * 0.8, f.pos.y + 0.9, f.pos.z + Math.sin(a) * 0.8), _v2.set(-Math.sin(a) * 9, 0.5, Math.cos(a) * 9), 0.5, 0.3); }
+  }
+  // (6 Dec, after the Drive review: a rival hit by air flies a long way, trailing streaks and dust)
+  trail(t) { this.trails.push({ t, life: 0.6 }); }
   update(dt) {
+    for (const W of this.wraps) {
+      W.t += dt; const k = W.t / 0.45, f = W.f;
+      W.m.position.set(f.pos.x, f.pos.y + 0.95, f.pos.z); W.m.rotation.set(W.tilt, W.m.rotation.y + W.spin * dt * 14, W.tilt * 0.5);
+      W.m.scale.set(0.75 + 0.6 * k, 1 + 0.4 * k, 0.75 + 0.6 * k); W.m.material.uniforms.uTime.value = W.t; W.m.material.uniforms.uOpacity.value = 0.85 * (1 - k);
+      if (k >= 1) { this.drop(W.m); W.dead = true; }
+    }
+    this.wraps = this.wraps.filter(W => !W.dead);
+    for (const T of this.trails) {
+      T.life -= dt; const t = T.t, sp = Math.hypot(t.vel.x, t.vel.z);
+      if (sp > 2) { this.world.fx.wind(t.chestPos(_v).clone(), _v2.set(-t.vel.x * 0.4, 0.3, -t.vel.z * 0.4), 0.6, 0.3); if (t.pos.y - t.groundY < 0.6 && Math.random() < 0.5) this.world.fx.dust(_v.set(t.pos.x, t.groundY, t.pos.z), 2, 1.5); }
+    }
+    this.trails = this.trails.filter(T => T.life > 0);
     for (const S of this.smothers) {
       const t = S.t; S.t0 += dt;
       const head = t.chestPos(_v).setY(t.pos.y + 1.62), grow = Math.min(1, S.t0 / 0.25);
@@ -236,7 +260,7 @@ export class AirSkills {
         // crescents and blades: the arc faces forward and grows as it travels
         S.core.position.copy(S.pos); S.core.quaternion.setFromUnitVectors(_v.set(0, 0, 1), _v2.copy(S.dir).setY(0).normalize());
         if (S.core.userData.roll) S.core.rotateZ(S.core.userData.roll);
-        const g = S.kind === 'swipe' ? 1.2 + S.t * 1.6 : 0.55 + S.t * 0.4; S.core.scale.set(g, 1, g);
+        const g = S.kind === 'swipe' ? 1.2 + S.t * 1.6 : 1.1 + S.t * 1.2; S.core.scale.set(g, 1, g);   // (6 Dec: the blade crescent 1.1 m and growing, was 0.55)
         if (Math.random() < 0.5) w.fx.wind(S.pos.clone().add(_v.set(rand(-g, g) * 0.6, rand(-0.2, 0.2), rand(-g, g) * 0.6)), _v2.copy(S.dir).multiplyScalar(-3), 0.35, 0.2);
       }
       // the blow lands where the wind reaches the body
@@ -284,6 +308,7 @@ export class AirSkills {
     for (const P of this.pulls) this.drop(P.cone);
     for (const F of this.funnels.values()) this.drop(F.cone);
     for (const S of this.smothers) { this.drop(S.m); this.drop(S.m2); this.drop(S.core); if (S.t) S.t.restrainT = 0; }
+    for (const W of this.wraps) this.drop(W.m); this.wraps = []; this.trails = [];
     this.shots = []; this.bursts = []; this.pulls = []; this.funnels.clear(); this.smothers = [];
   }
 }

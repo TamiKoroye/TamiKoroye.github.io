@@ -155,3 +155,11 @@ Also asked: characters faster.
 - Fire Whip: one rope of flame tapering from 0.24 m at the hand to a fine tip, a white-hot core inside it, no loose
   flames along it; a short bright streak follows the tip and it cracks with sparks when it moves fast. It does hit:
   13 damage (and a burn) at 5 m in the captures, the lash or the overhead.
+
+## Air (r54, backlog item 3)
+
+- Every Air kick wraps a band of spinning wind round the body (flaring out and fading in 0.45 s).
+- Air blows that stagger or knock down throw 1.6x (was 1.35x; the extra stops at a knock of 40, so the Compression does
+  not throw across the arena), and the rival trails wind streaks, and dust near the floor, as they fly.
+- Tornado: a solid grey-white funnel of spinning air inside the bands, standing in a churning ring of dust.
+- Air Blades: a crescent 1.1 m across and growing as it flies (was 0.55 m), taller; hit radius 0.85 m (was 0.55).

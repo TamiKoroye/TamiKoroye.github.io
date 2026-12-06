@@ -241,6 +241,8 @@ export class Bending {
   event(f, name, tech) {
     const w = this.world, s = f.techSide || 1, aim = f.input.aimPoint;
     const hand = this.handPoint(f, -s), foot = this.footPoint(f, s);
+    // (6 Dec) every Air kick wraps the body in a band of spinning wind
+    if (f.el === 'air' && name.startsWith('air.') && tech && /kick|sweep|round|crescent|flair|hurricane|axe|heel|front|spin/i.test(tech.clip || '') && this.air) this.air.wrap(f);
     switch (name) {
       // ---------------- earth
       case 'earth.hand': {
