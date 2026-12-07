@@ -163,3 +163,15 @@ Also asked: characters faster.
   not throw across the arena), and the rival trails wind streaks, and dust near the floor, as they fly.
 - Tornado: a solid grey-white funnel of spinning air inside the bands, standing in a churning ring of dust.
 - Air Blades: a crescent 1.1 m across and growing as it flies (was 0.55 m), taller; hit radius 0.85 m (was 0.55).
+
+## Octopus Slam, Water speed (r55, 7 Dec)
+
+Owner: "there is air vortex in water. Fix ... water isn't as fast. The water wave comes from nowhere and is off a
+different colour. I like the freezing ... a special move is water getting eight water octopus hands that can grab the
+opponent and slam him two times. So no matter where the opponent is, the water catches him and slams him."
+- SPECIAL held 0.3 s is now the Octopus Slam (12 s cooldown, 35 energy): eight arms of water rise round the bender's
+  waist; the two nearest the rival stretch out to them wherever they are and haul them in, lift them 4 m and slam them
+  down 2.8 m in front of the bender (10), lift again and slam (16, knockdown). Hit during it, the bender lets go.
+- It replaces the Water Vortex (it read as Air's vortex) and the Rolling Wave on that hold. The freezing moves on the
+  1 s hold (Ice Prison close in, Ice Columns further off) are unchanged.
+- Water moves as fast as Fire (walk / run / sprint and acceleration) and its techniques play 1.3x (was 1.15x).

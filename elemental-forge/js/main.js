@@ -409,7 +409,7 @@ function step(dt) {
     const grab = d > 0 && d < 3.6 && world.bending.weapons.canWhipGrab(P);
     const want = { 'btn-hand': ground && d > 0 && d < 3.6 ? (grab ? 'WHIP GRAB' : 'WATER CLOAK') : ground && d > 8 && (P.spearCd || 0) <= P.time ? 'ICE SPEAR' : L.hand,
       'btn-leg': !P.onGround && !P.mob && P.pos.y - P.groundY > 0.5 ? 'HOLD: ICE METEOR' : ground && d > 8 ? 'WATER DISC' : L.leg,
-      'btn-special': sp >= 1 ? (d > 0 && d < 4 && (P.prisonCd || 0) <= P.time ? 'ICE PRISON' : 'ICE COLUMNS') : sp >= 0.3 ? (d > 0 && d < 5 ? 'WATER VORTEX' : 'ROLLING WAVE') : L.special };
+      'btn-special': sp >= 1 ? (d > 0 && d < 4 && (P.prisonCd || 0) <= P.time ? 'ICE PRISON' : 'ICE COLUMNS') : sp >= 0.3 ? 'OCTOPUS SLAM' : L.special };
     for (const id in want) { const b = $(id); if (b && b._airLab !== want[id]) { b._airLab = want[id]; const sm = b.querySelector('small'); if (sm) sm.textContent = want[id]; b.classList.toggle('airalt', want[id] !== L[id.slice(4)]); } }
   } else for (const id of ['btn-hand', 'btn-leg', 'btn-special']) { const b = $(id); if (b && b._airLab) { b._airLab = null; b.classList.remove('airalt'); const sm = b.querySelector('small'); if (sm) sm.textContent = player.style.labels[id.slice(4)]; } }
   // Fire holding GUARD: the SPECIAL button reads DRAGON BREATH (GUARD + SPECIAL breathes fire) and glows

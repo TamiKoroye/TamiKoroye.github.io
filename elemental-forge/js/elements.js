@@ -566,6 +566,7 @@ export class Bending {
       case 'water.disc': this.water.disc(f); return;
       case 'water.iceDrop': this.water.iceDrop(f); return;
       case 'water.prison': this.water.prison(f); return;
+      case 'water.octopus': this.water.octopus(f); return;
       case 'water.specialStart': this.specials.waterStart(f); return;
       case 'water.special': this.specials.waterEstablish(f); return;
       case 'water.specialRelease': this.specials.waterRelease(f); return;

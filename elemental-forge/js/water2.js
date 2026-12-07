@@ -19,7 +19,7 @@ function segDist(p, a, b) {
 export class WaterSkills {
   constructor(B) {
     this.B = B; this.world = B.world;
-    this.cloaks = new Map(); this.spears = new Map(); this.vortices = []; this.waves = []; this.runs = []; this.discs = []; this.prisons = [];
+    this.cloaks = new Map(); this.spears = new Map(); this.vortices = []; this.waves = []; this.runs = []; this.discs = []; this.prisons = []; this.octos = [];
     this.waveGeo = null;
   }
   rival(f) { return f.target && !f.target.dead ? f.target : null; }
@@ -357,7 +357,83 @@ export class WaterSkills {
     w.audio.ice('break', 1.3, c); w.scene.remove(P.g); P.dead = true;
   }
 
+  // ---------------------------------------------------------------- Octopus Slam (SPECIAL held 0.3 s)
+  // (7 Dec, owner's design: "eight water octopus hands that can grab the opponent and slam him two times ... no matter
+  // where the opponent is, the water catches him and slams him") eight arms of water rise from round the bender's waist
+  // and curl in the air; the two nearest the rival stretch out to them, wherever they are, and haul them in: lifted
+  // 4 m, slammed down in front of the bender (10), lifted again and slammed (16, knockdown). Hit during it, he lets go.
+  octopus(f) {
+    const w = this.world, t = this.rival(f); if (!t) return;
+    const yaw = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z), arms = [];
+    for (let i = 0; i < 8; i++) { const tb = makeWaterTube(22, 8, wmat(-6)); w.scene.add(tb.mesh); arms.push({ tube: tb, a: yaw + Math.PI / 8 + i * Math.PI / 4, ph: Math.random() * 6 }); }
+    // the two arms either side of the rival's direction are the grabbers
+    arms[0].grab = arms[7].grab = true;
+    this.octos.push({ f, t, arms, T: 0, held: false, slams: 0, home: null });
+    w.audio.splash(1.3, f.pos); if (w.audio.play) w.audio.play('waterBig', { vol: 1, pos: f.pos }); w.popup(f, 'OCTOPUS SLAM', true);
+  }
+  octoRelease(O) { const t = O.t; if (O.held && t && !t.dead) { t.restrainT = 0; t.slamFall = false; } O.held = false; }
+  updateOcto(O, dt) {
+    const w = this.world, f = O.f, t = O.t; O.T += dt;
+    if (!O.ending && (f.dead || f.reacting() || !t || t.dead)) { O.ending = O.T; this.octoRelease(O); }
+    const grow = smooth01(Math.min(1, O.T / 0.35)), fade = O.ending ? 1 - smooth01((O.T - O.ending) / 0.3) : O.T > 2.05 ? 1 - smooth01((O.T - 2.05) / 0.3) : 1, k = grow * fade;
+    const base = _a.set(f.pos.x, f.pos.y + 1.0, f.pos.z), fw = f.forward(_b).setY(0).normalize();
+    const g0 = f.groundY;
+    // where the rival is held: hauled to 2.8 m in front of the bender, 4 m up; slammed to the floor there
+    if (!O.home) O.home = new THREE.Vector3();
+    O.home.set(f.pos.x + fw.x * 2.8, g0, f.pos.z + fw.z * 2.8); O.home.y = w.arena.groundAt(O.home.x, O.home.z, g0 + 1);
+    let target = null;
+    if (!O.ending && t && !t.dead) {
+      const T = O.T;
+      if (T >= 0.7 && !O.held && O.slams === 0) { O.held = true; O.from = t.pos.clone(); w.fx.splash(t.chestPos(_c), 20); w.audio.splash(1.0, t.pos); w.popup(t, 'CAUGHT', true); }
+      if (O.held) {
+        // 0.7-1.15 haul and lift; 1.15-1.3 slam; 1.3-1.6 lift; 1.6-1.75 slam
+        const up = (u) => smooth01(Math.min(1, Math.max(0, u)));
+        let pos;
+        if (T < 1.15) { const u = up((T - 0.7) / 0.45); pos = O.from.clone().lerp(O.home, u); pos.y = O.from.y + (O.home.y + 4 - O.from.y) * u; }
+        else if (T < 1.3) { const u = ((T - 1.15) / 0.15) ** 2; pos = O.home.clone(); pos.y = O.home.y + 4 * (1 - u); }
+        else if (T < 1.6) { const u = up((T - 1.3) / 0.3); pos = O.home.clone(); pos.y = O.home.y + 3.6 * u; }
+        else { const u = Math.min(1, ((T - 1.6) / 0.15) ** 2); pos = O.home.clone(); pos.y = O.home.y + 3.6 * (1 - u); }
+        t.pos.copy(pos); t.vel.set(0, 0, 0); t.onGround = false; t.restrainT = Math.max(t.restrainT, 0.2); if (t.action === 'tech') { t.action = null; t.tech = null; }
+        const slam = (n, dmg, level) => {
+          O.slams = n; const at = _d.set(t.pos.x, O.home.y, t.pos.z);
+          w.combat.damage(t, dmg, fw.clone(), f, 'octopus', t.chestPos(new THREE.Vector3()), level >= 2 ? 6 : 1, level);
+          w.fx.crater(at, n === 2 ? 3.4 : 2.6); w.fx.ring(at, n === 2 ? 5 : 3.5, 0x9fd8ff, 0.45); w.shake(n === 2 ? 0.8 : 0.5, at); w.audio.impact(1.4, at); w.audio.splash(1.4, at);
+          for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; w.fx.puff(_c.set(at.x + Math.cos(a) * 0.6, at.y + 0.3, at.z + Math.sin(a) * 0.6), new THREE.Vector3(Math.cos(a) * 6, 2.5, Math.sin(a) * 6), 1.0, 0.55, 0xeef8ff, 0.6, 2.4); }
+          w.fx.debrisBurst(at, 12, 5, 0.1, 0x7a7068); if (w.hitStop) w.hitStop(0.1);
+        };
+        if (T >= 1.3 && O.slams === 0) slam(1, 10, 0);
+        if (T >= 1.75 && O.slams === 1) { slam(2, 16, 2); this.octoRelease(O); if (!t.dead) { t.vel.set(fw.x * 3, 2, fw.z * 3); } }
+        target = t.chestPos(_c).clone();
+      } else if (O.T < 0.7) { const u = smooth01(Math.max(0, (O.T - 0.3) / 0.4)); target = base.clone().lerp(t.chestPos(_c), u); }
+    }
+    // draw the arms
+    for (const A of O.arms) {
+      const ang = A.a + Math.sin(O.T * 2 + A.ph) * 0.15, out = _b.set(Math.sin(ang), 0, Math.cos(ang)), pts = [];
+      const anchor = base.clone().addScaledVector(out, 0.3);
+      if (A.grab && target) {
+        // a grabbing arm: arcs up out of the waist and down onto the rival
+        const ctrl = anchor.clone().lerp(target, 0.5); ctrl.y = Math.max(anchor.y, target.y) + 1.6 + anchor.distanceTo(target) * 0.12;
+        for (let i = 0; i <= 22; i++) { const s = i / 22, q = 1 - s; const p = new THREE.Vector3(q * q * anchor.x + 2 * q * s * ctrl.x + s * s * target.x, q * q * anchor.y + 2 * q * s * ctrl.y + s * s * target.y, q * q * anchor.z + 2 * q * s * ctrl.z + s * s * target.z); p.x += Math.sin(O.T * 9 + s * 8) * 0.08 * s; p.y += Math.cos(O.T * 8 + s * 7) * 0.08 * s; pts.push(p); }
+        pts.reverse();   // (tip first)
+        A.tube.set(pts, (s) => (0.08 + 0.16 * s) * k, O.T);
+        if (O.held && Math.random() < 0.5) w.fx.splash(target, 2);
+      } else {
+        // an idle arm: rises out from the waist and curls over, swaying
+        for (let i = 0; i <= 22; i++) { const s = i / 22, r = 0.3 + 1.7 * s * k, hgt = Math.sin(s * Math.PI * 0.85) * 1.9 * k - s * s * 0.6 * k;
+          const curl = s * s * 1.6 + Math.sin(O.T * 3 + A.ph + s * 4) * 0.35 * s;
+          const side = _c.set(out.z, 0, -out.x);
+          pts.push(anchor.clone().addScaledVector(out, r * Math.cos(curl * 0.4)).addScaledVector(side, Math.sin(curl) * 0.35 * s * k).setY(anchor.y + hgt)); }
+        pts.reverse();
+        A.tube.set(pts, (s) => (0.04 + 0.14 * s) * k, O.T);
+      }
+    }
+    if (k > 0.1 && Math.random() < 0.4) w.fx.splash(base, 1);
+    if (O.T > 2.4 || (O.ending && O.T - O.ending > 0.35)) { this.octoRelease(O); for (const A of O.arms) { w.scene.remove(A.tube.mesh); A.tube.mesh.geometry.dispose(); A.tube.mesh.material.dispose(); } O.dead = true; }
+  }
+
   update(dt) {
+    for (const O of this.octos) this.updateOcto(O, dt);
+    this.octos = this.octos.filter(O => !O.dead);
     for (const D of this.discs) this.updateDisc(D, dt);
     this.discs = this.discs.filter(D => !D.dead);
     for (const P of this.prisons) this.updatePrison(P, dt);
@@ -380,6 +456,7 @@ export class WaterSkills {
     for (const R of this.runs) sc.remove(R.tube.mesh);
     for (const D of this.discs) sc.remove(D.m);
     for (const P of this.prisons) { sc.remove(P.g); if (P.t) P.t.restrainT = 0; }
-    this.cloaks.clear(); this.vortices = []; this.waves = []; this.runs = []; this.discs = []; this.prisons = [];
+    for (const O of this.octos) { this.octoRelease(O); for (const A of O.arms) sc.remove(A.tube.mesh); }
+    this.cloaks.clear(); this.vortices = []; this.waves = []; this.runs = []; this.discs = []; this.prisons = []; this.octos = [];
   }
 }
