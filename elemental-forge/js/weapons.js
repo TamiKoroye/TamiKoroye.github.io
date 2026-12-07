@@ -97,7 +97,7 @@ export class Weapons {
     const T = f.style.tech.whipSlam;
     f.whipW = null; f.whipW2 = null;
     f.startTech(T, 1, true);
-    const G = { f, t, hand: hand || 'R', T: 0, tube: this.tube(), start: t.pos.clone(), slamAt: Math.max(0.35, T.impactT || 0.6), slammed: false, slamT: 0 };
+    const G = { f, t, hand: hand || 'R', T: 0, tube: this.tube(), start: t.pos.clone(), slamAt: Math.max(0.35, (T.impactT || 0.6) * Math.min(1.15, f.style.tempo || 1)) /* (7 Dec: Water's techniques now play 1.3x; the haul over the head keeps the 1.15x timing so it still rises its full height) */, slammed: false, slamT: 0 };
     this.grabs.push(G);
     t.restrainT = Math.max(t.restrainT, G.slamAt + 0.2); t.action = null; t.tech = null; t.vel.set(0, 0, 0); t.endMob && t.endMob();
     this.w.popup(f, 'WHIP GRAB', true); this.w.audio.splash(0.9);

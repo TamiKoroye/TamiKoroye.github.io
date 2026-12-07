@@ -174,4 +174,5 @@ opponent and slam him two times. So no matter where the opponent is, the water c
   down 2.8 m in front of the bender (10), lift again and slam (16, knockdown). Hit during it, the bender lets go.
 - It replaces the Water Vortex (it read as Air's vortex) and the Rolling Wave on that hold. The freezing moves on the
   1 s hold (Ice Prison close in, Ice Columns further off) are unchanged.
-- Water moves as fast as Fire (walk / run / sprint and acceleration) and its techniques play 1.3x (was 1.15x).
+- Water moves as fast as Fire (walk / run / sprint and acceleration) and its techniques play 1.3x (was 1.15x); the whip grab's haul over the head keeps the 1.15x timing so it still lifts the rival its full height.
+- At most 110 particle puffs alive at once (each is a draw call; a busy exchange with Earth or Air rivals reached 250).

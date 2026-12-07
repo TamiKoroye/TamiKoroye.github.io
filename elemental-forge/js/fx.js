@@ -91,9 +91,12 @@ export class FX {
   puff(pos, vel, size, life, color, alpha = 0.6, grow = 2.5, additive = false, rise = 0) {
     // ring-buffer allocation: O(1) and recycles the oldest sprite when the pool is saturated
     // (particles off or low: a sprite that is never in the scene, so callers need no change and no live one is taken)
-    if (this.skip()) { if (!this._spare) this._spare = { s: new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true })), life: 0, max: 1, vel: new THREE.Vector3(), grow: 1, base: 1, alpha: 1 }; return this._spare; }
+    // (7 Dec) at most 110 puffs alive at once: each is a draw call, and a busy exchange (dust, mist, smoke) could pass
+    // 250, too many for a phone. Past the cap a new puff is not made (the spare sprite stands in)
+    if (this.skip() || (this._live || 0) >= 110) { if (!this._spare) this._spare = { s: new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true })), life: 0, max: 1, vel: new THREE.Vector3(), grow: 1, base: 1, alpha: 1 }; return this._spare; }
     this._ix = ((this._ix || 0) + 1) % this.sprites.length;
     const sp = this.sprites[this._ix];
+    if (sp.life <= 0) this._live = (this._live || 0) + 1;
     sp.s.position.copy(pos); sp.vel.copy(vel); sp.base = size; sp.grow = grow; sp.life = sp.max = life; sp.alpha = alpha; sp.rise = rise;
     sp.s.material.color.setHex(color); sp.s.material.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending; sp.s.visible = true;
     return sp;
@@ -172,9 +175,10 @@ export class FX {
     this.debris.instanceMatrix.needsUpdate = true;
     if (this.debris.instanceColor) this.debris.instanceColor.needsUpdate = true;
     // sprites
+    this._live = 0;
     for (const sp of this.sprites) {
       if (sp.life <= 0) continue;
-      sp.life -= dt;
+      sp.life -= dt; this._live++;
       if (sp.life <= 0) { sp.s.visible = false; continue; }
       const k = 1 - sp.life / sp.max;
       sp.s.position.addScaledVector(sp.vel, dt); if (sp.rise) sp.vel.y += sp.rise * dt;
