@@ -96,7 +96,7 @@ export class Combat {
     t.lastHitFrom = from; t.lastHitKind = kind;   // the reaction clip is chosen from the blow (fighter.takeHit)
     // (21 Nov, after review: "visually, the moves of Air do not look devastating") an airbender's blow throws harder
     const airBlow = from && from !== t && from.el === 'air' && level >= 0;
-    if (airBlow) knock *= 1.35;
+    if (airBlow) knock = Math.max(knock * 1.35, Math.min(knock * 1.6, 40));   // (6 Dec, after the Drive review: Air throws further, 1.6x (was 1.35x), but the extra stops at 40 so the Compression does not throw across the arena)
     // (21 Nov, after review: "when they are close, the kick should send them spiralling back") an Air kick that lands
     // close in throws the rival off their feet, turning over and over as they fly back
     const spiral = airBlow && level >= 1 && from.action === 'tech' && from.tech && /kick|sweep|hurricane|crescent|axe|heel|front|round|teep/i.test(from.tech.clip || '') && Math.hypot(t.pos.x - from.pos.x, t.pos.z - from.pos.z) < 3.5;
@@ -110,6 +110,7 @@ export class Combat {
     if (level < 0) return;
     if (spiral && !t.dead) { t.vel.y = Math.max(t.vel.y, 6); t.onGround = false; t.spiralT = 0.9; w.popup(t, 'SPIRAL', true); }
     if (airBlow) {
+      if (w.bending && w.bending.air && level >= 1) w.bending.air.trail(t);   // (6 Dec: streaks and dust trail the flight)
       // and lands with a burst of wind: a shockwave ring round the body, streaks blown out along the blow, dust at the feet
       const fx = w.fx, gy = t.groundY, k = level >= 1 ? 1 : 0.6;
       fx.ring(_v.set(t.pos.x, at.y, t.pos.z), 2.2 + 1.6 * k, 0xffffff, 0.35);
