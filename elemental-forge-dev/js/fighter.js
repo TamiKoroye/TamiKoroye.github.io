@@ -540,19 +540,21 @@ export class Fighter {
       // ice columns (5 s). Without the energy or on cooldown it falls back to the Drowning Sphere. GUARD + SPECIAL and
       // SPECIAL while holding water are unchanged (above). (The ice columns were on LEG far off at first: that took the
       // kicks away beyond 7 m, so they moved here, where nothing else was.)
-      if (this.el === 'water' && st.tech.rollingWave && !this.guarding && !this.holding) {
+      if (this.el === 'water' && st.tech.octopus && !this.guarding && !this.holding) {
         if (this.buf.special && !this.charging && canStrike && this.onGround && !this.mob && (this.spT ?? -1) < 0) { this.buf.special = 0; this.spT = 0; }
         if ((this.spT ?? -1) >= 0) {
           const close = this.airDist() > 0 && this.airDist() < 5;
           // (2 Dec) held 1 s with the rival within 4 m: the Ice Prison (10 s cooldown); further off, the ice columns
           const near = this.airDist() > 0 && this.airDist() < 4 && st.tech.icePrison && (this.prisonCd || 0) <= this.time;
-          if (inp.specialHeld && this.spT < 1.0) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, close ? 'WATER VORTEX' : 'ROLLING WAVE', false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, near ? 'ICE PRISON' : 'ICE COLUMNS', false); }
+          if (inp.specialHeld && this.spT < 1.0) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, 'OCTOPUS SLAM', false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, near ? 'ICE PRISON' : 'ICE COLUMNS', false); }
           else {
             const top = this.spT >= 1.0, cols = top && !near && st.tech.iceColumns, pris = top && near;
-            const T = pris ? st.tech.icePrison : cols ? st.tech.iceColumns : close ? st.tech.waterVortex : st.tech.rollingWave, cdKey = pris ? 'prisonCd' : cols ? 'columnsCd' : close ? 'vortexCd' : 'waveCd';
+            // (7 Dec, after review) held 0.3 s: the Octopus Slam at any distance (12 s cooldown); it replaces the water
+            // vortex (it read as Air's vortex) and the rolling wave ("comes from nowhere and is a different colour")
+            const T = pris ? st.tech.icePrison : cols ? st.tech.iceColumns : st.tech.octopus, cdKey = pris ? 'prisonCd' : cols ? 'columnsCd' : 'octoCd';
             const big = this.spT >= 0.3 && this.en >= T.cost && (this[cdKey] || 0) <= this.time;
             this.spT = -1;
-            if (big) { this[cdKey] = this.time + (pris ? 10 : cols ? 5 : close ? 6 : 7); this.startTech(T, 1); }
+            if (big) { this[cdKey] = this.time + (pris ? 10 : cols ? 5 : 12); this.startTech(T, 1); }
             else if (this.en >= st.tech.special.cost) this.startTech(st.tech.special, this.handSide);
           }
         }

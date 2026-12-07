@@ -219,7 +219,7 @@ export class Bending {
     if (o.trails) for (const t of o.trails) t.release();
     if (o.tube) { this.world.scene.remove(o.tube.mesh); o.tube.mesh.geometry.dispose(); o.tube.mesh.material.dispose(); o.tube = null; }
     if (o.ftube) { o.ftube.dispose(); o.ftube = null; }
-    if (o.sun) { this.world.scene.remove(o.sun); this.world.scene.remove(o.glow); o.sun.material.dispose(); o.glow.material.dispose(); o.sun = o.glow = null; }
+    if (o.sun) { this.world.scene.remove(o.sun); o.sun.material.dispose(); o.sun = null; }
     const fx = this.world.fx, w = this.world;
     if (how === 'silent') return;
     if (o.el === 'earth') { fx.debrisBurst(o.pos, 12, 3.5, 0.1, 0x6e665e); fx.dust(o.pos, 5, 2, 0x9f9282); w.audio.rumble(0.8, o.pos); }
@@ -259,7 +259,7 @@ export class Bending {
         if (this.strikeStone(f, hand)) return;
         // burst a stone from the ground in front and punch it straight out
         const p = this.forwardPoint(f, 1.1, 0); p.y = w.arena.groundAt(p.x, p.z, f.pos.y + 0.3) + 0.9;
-        w.fx.debrisBurst(_v.set(p.x, p.y - 0.8, p.z), 16, 3.5, 0.12, 0x7a7068); w.fx.crater(_v.set(p.x, p.y - 0.9, p.z), 1.8); w.fx.dust(_v.set(p.x, p.y - 0.9, p.z), 10, 2.5);   // (3 Dec: the slab tears out of the floor)
+        w.fx.debrisBurst(_v.set(p.x, p.y - 0.8, p.z), 16, 3.5, 0.12, 0x7a7068); w.fx.crater(_v.set(p.x, p.y - 0.9, p.z), 1.8); w.fx.dust(_v.set(p.x, p.y - 0.9, p.z), 4, 2.5);   // (3 Dec: the slab tears out of the floor)
         const o = this.fire('rock', f, p); o.dmg = 9; w.audio.rumble(0.6); w.shake(0.12, p); return;
       }
       case 'earth.teep': {
@@ -275,7 +275,7 @@ export class Bending {
         if (this.strikeStone(f, foot)) return;
         // the kick tears a rock out of the ground at the kicking foot and drives it on along the kick's line
         const p = foot.clone(); const gy = w.arena.groundAt(p.x, p.z, f.pos.y + 0.3); p.y = Math.max(p.y, gy + 0.85);   // (3 Dec: 0.45 before; the bigger slab must clear the floor)
-        w.fx.debrisBurst(_v.set(p.x, gy + 0.05, p.z), 16, 3.5, 0.12, 0x7a7068); w.fx.crater(_v.set(p.x, gy, p.z), 1.6); w.fx.dust(_v.set(p.x, gy, p.z), 10, 2.5); w.shake(0.12, p);
+        w.fx.debrisBurst(_v.set(p.x, gy + 0.05, p.z), 16, 3.5, 0.12, 0x7a7068); w.fx.crater(_v.set(p.x, gy, p.z), 1.6); w.fx.dust(_v.set(p.x, gy, p.z), 4, 2.5); w.shake(0.12, p);
         this.fire('rockKick', f, p); w.audio.rumble(0.5); return;
       }
       case 'earth.sweep': {
@@ -566,6 +566,7 @@ export class Bending {
       case 'water.disc': this.water.disc(f); return;
       case 'water.iceDrop': this.water.iceDrop(f); return;
       case 'water.prison': this.water.prison(f); return;
+      case 'water.octopus': this.water.octopus(f); return;
       case 'water.specialStart': this.specials.waterStart(f); return;
       case 'water.special': this.specials.waterEstablish(f); return;
       case 'water.specialRelease': this.specials.waterRelease(f); return;
@@ -1722,14 +1723,13 @@ export class Bending {
         // the fist fireball: a small sun for the head, a corona round it, and a tail tapering back along the path
         if (!o.sun) {
           o.sun = new THREE.Mesh(this.cometGeo || (this.cometGeo = new THREE.IcosahedronGeometry(1, 4)), sunMaterial(0.32));
-          o.glow = new THREE.Mesh(this.cometGeo, coronaMaterial()); w.scene.add(o.sun); w.scene.add(o.glow);
+          w.scene.add(o.sun);   // (7 Dec: no separate corona mesh: one draw call less per fireball; the sun's own rim is red)
           o.ftube = makeFireTube(w.scene, 14, 8, { flow: 14, tipFade: 0.04 });
         }
         const dir = _v.copy(o.vel).normalize(), L = Math.min(o.start ? o.start.distanceTo(o.pos) : 2, 1.2 + o.r * 4), pts = [];
         for (let i = 0; i <= 14; i++) { const q = i / 14; pts.push(new THREE.Vector3().copy(o.pos).addScaledVector(dir, -L * q).add(_v3.set(Math.sin(o.t * 30 + q * 9) * 0.05 * q, Math.cos(o.t * 26 + q * 7) * 0.05 * q, 0))); }
         o.ftube.set(pts, (q) => o.r * (0.95 - 0.85 * q), o.t * 3);
         o.sun.position.copy(o.pos); o.sun.scale.setScalar(o.r * 0.85); o.sun.material.uniforms.uTime.value = o.t;
-        o.glow.position.copy(o.pos); o.glow.scale.setScalar(o.r * 1.3); o.glow.material.uniforms.uTime.value = o.t;
         if (Math.random() < 0.3) w.fx.fire(_v2.copy(o.pos).addScaledVector(dir, -L * 0.8), _v3.copy(o.vel).multiplyScalar(-0.1).setY(0.8), o.r * 0.7, 0.18);
         m.scale.setScalar(o.r * 0.5); m.visible = false; return;
       }
