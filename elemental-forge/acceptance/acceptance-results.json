@@ -24,12 +24,12 @@
   {
    "name": "3 punch plays its authored clip in every element",
    "ok": true,
-   "detail": "earth: earth_punch2_M; fire: fire_jab_M; water: whip_h_M; air: water_redirect_M"
+   "detail": "earth: earth_punch2_M; fire: fire_jab_M; water: magic_2h; air: water_redirect"
   },
   {
    "name": "4 kick plays its authored clip in every element",
    "ok": true,
-   "detail": "earth: fire_round_M; fire: round_kick2; water: water_kick; air: air_crescent_M"
+   "detail": "earth: fire_round_M; fire: round_kick2; water: round_kick2; air: air_crescent_M"
   },
   {
    "name": "5 sustained bending (held HAND) plays the authored hold loop",
@@ -44,12 +44,12 @@
   {
    "name": "7 attacks while moving: authored upper body over authored footwork, never running legs",
    "ok": true,
-   "detail": "earth: 23 frames, legs fire_round_M/earth_punch2/earth_punch_M; fire: 51 frames, legs dagger_in/dagger_out_M/dagger_stab_M/blade_spin/fire_round_M/dagger_out/fire_front; water: 11 frames, legs whip_h_M; air: 10 frames, legs air_crescent_M/fire_jab"
+   "detail": "earth: 26 frames, legs earth_punch2/earth_punch_M/fire_punch2; fire: 63 frames, legs dagger_in/dagger_out_M/dagger_stab_M/blade_spin/fire_round_M/fire_front/dagger_out/fire_spinback; water: 22 frames, legs fire_punch/water_kick/earth_punch_M; air: 20 frames, legs air_crescent_M/fire_jab_M/whip_h_M/move_kick_M"
   },
   {
    "name": "8 six quick attacks per element without refilling energy all play authored clips",
    "ok": true,
-   "detail": "distinct strikes 4/4/5/4, energy at the end 95/100/95/92, strikes without bending 0 frames"
+   "detail": "distinct strikes 5/5/5/4, energy at the end 44/90/94/91, strikes without bending 0 frames"
   },
   {
    "name": "9 switching through all four elements via the element buttons (in the round intro; locked during the fight)",
@@ -59,17 +59,17 @@
   {
    "name": "SPECIAL plays its authored clip in every element",
    "ok": true,
-   "detail": "earth: tc_brush_palm; fire: fire_breath; water: water_cast; air: turn_spin"
+   "detail": "earth: tc_brush_palm; fire: fire_breath; water: water_cast_M; air: turn_spin"
   },
   {
    "name": "NO procedural fallback: every technique/guard/hold frame shows a clip from the pack",
    "ok": true,
-   "detail": "805 frames checked, 0 procedural"
+   "detail": "936 frames checked, 0 procedural"
   },
   {
    "name": "NO procedural body in ANY frame of the session (stance, movement, reactions included)",
    "ok": true,
-   "detail": "1491 frames, 0 procedural"
+   "detail": "1249 frames, 0 procedural"
   },
   {
    "name": "10 all of the above through touch controls only, no page errors",
