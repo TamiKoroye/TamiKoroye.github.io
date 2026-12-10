@@ -176,3 +176,11 @@ opponent and slam him two times. So no matter where the opponent is, the water c
   1 s hold (Ice Prison close in, Ice Columns further off) are unchanged.
 - Water moves as fast as Fire (walk / run / sprint and acceleration) and its techniques play 1.3x (was 1.15x); the whip grab's haul over the head keeps the 1.15x timing so it still lifts the rival its full height.
 - At most 110 particle puffs alive at once (each is a draw call; a busy exchange with Earth or Air rivals reached 250).
+
+## Backlog additions (10 Dec)
+
+7. Animation quality: one Mixamo character for the fighters so the Mixamo moves play on their own skeleton (no
+   retargeting); the ~50 non-Mixamo clips replaced with Mixamo ones; natural playback speed, full recoveries, longer
+   pose-matched blends, whole-body strikes, locked feet, a live glide pose, longer travelling hit reactions.
+   (Three Mixamo characters uploaded to Ani on 10 Dec, 17 to 53 MB: over the Drive connector's 10 MB limit.)
+8. A female option for each bender (later, owner's call).
