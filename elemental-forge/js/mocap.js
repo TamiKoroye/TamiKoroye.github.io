@@ -75,6 +75,8 @@ export const LOOPS = {
   air: { idle: 'air_idle', guard: 'water_flow', hold: 'air_push' },   // guard: cloud hands, the arms keep circling inside the whirlwind
 };
 
+// highest playback speed for a strike (x its recording); slow-performed takes (CLIP_SPEED, Tai Chi) may go faster
+export const NATURAL = 1.35, NATURAL_SLOW = 2.0;
 // playback speed relative to the capture, per style (earth heavy, fire and air quick, water measured);
 // individual clips can override it (the tai chi take is performed very slowly)
 const SPEED = { earth: 1.45, fire: 1.75, water: 1.45, air: 1.65 };
@@ -103,11 +105,18 @@ export function adoptTiming(styles) {
 function timing(orig, name, sp) {
   const m = MOCAP[name];
   // (keepDur: a technique built on part of a long loop keeps its own length and plays only that much of the clip)
-  const dur = orig.keepDur ? orig.dur : m.clip.duration / sp;
+  // (12 Dec, stage 2 of the animation plan: "smooth kicks ... ours glitch and bend awkwardly") limbs move at close to
+  // their captured speed: a strike that played at more than NATURAL x its recording now plays at NATURAL x and starts
+  // part-way into its wind-up instead, so the blow lands exactly as soon after the press as before. The follow-through
+  // plays out in full unless the next move cancels it (from 0.22 s after the impact, as before)
+  const cap = CLIP_SPEED[name] ? NATURAL_SLOW : NATURAL;
+  const skip = !orig.keepDur && !orig.rawTiming && m.impact !== undefined && sp > cap ? m.impact * (1 - cap / sp) : 0;
+  const D = m.clip.duration - skip, spd = skip ? cap : sp;
+  const dur = orig.keepDur ? orig.dur : D / spd;
   const u0 = orig.events && orig.events.length ? orig.events[0][0] : (orig.active ? orig.active.from : 0.4);
-  const evU = (m.impact ?? m.clip.duration * 0.5) / m.clip.duration;   // evasions without a strike: timed from the middle
+  const evU = ((m.impact ?? m.clip.duration * 0.5) - skip) / D;   // evasions without a strike: timed from the middle
   const map = (u) => THREE.MathUtils.clamp(evU + (u - u0) * orig.dur / dur, 0, 0.98);
-  const out = { clip: name, dur, impactT: evU * dur };
+  const out = { clip: name, dur, impactT: evU * dur, clipStart: skip };
   // (a technique marked rawTiming already gives its events as fractions of this clip, e.g. the Fire Comet's charge on
   // the raised arms and launch on the downward drive; they are kept as written)
   if (orig.events) out.events = orig.rawTiming ? orig.events.map(e => [...e]) : orig.events.map(([u, n]) => [map(u), n]);
@@ -131,6 +140,7 @@ export function clipFor(T, side) {
     const kind = m.limb[0], want = kind + (kind === 'p' ? (side > 0 ? 'R' : 'L') : (side > 0 ? 'L' : 'R'));
     if (m.limb !== want && MOCAP[base + '_M']) name = base + '_M';
   }
-  const ts = T.keepDur ? (T.clipSpeed || 1) : m.impact !== undefined && T.impactT ? THREE.MathUtils.clamp(m.impact / T.impactT, 0.6, 3) : T.dur ? THREE.MathUtils.clamp(m.clip.duration / T.dur, 0.6, 4) : 1;
-  return [name, ts];
+  const st = T.clipStart || 0;
+  const ts = T.keepDur ? (T.clipSpeed || 1) : m.impact !== undefined && T.impactT ? THREE.MathUtils.clamp((m.impact - st) / T.impactT, 0.6, 3) : T.dur ? THREE.MathUtils.clamp((m.clip.duration - st) / T.dur, 0.6, 4) : 1;
+  return [name, ts, st];
 }

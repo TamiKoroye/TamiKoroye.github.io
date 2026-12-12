@@ -21,8 +21,23 @@ const TARGET = {
     thumb: [1, 2, 3].map(i => `DEF-thumb0${i}${s}`), index: [1, 2, 3].map(i => `DEF-f_index0${i}${s}`), middle: [1, 2, 3].map(i => `DEF-f_middle0${i}${s}`),
     ring: [1, 2, 3].map(i => `DEF-f_ring0${i}${s}`), pinky: [1, 2, 3].map(i => `DEF-f_pinky0${i}${s}`) }),
 };
+// (12 Dec) the same slots on a Mixamo character (targetRig: 'mixamo'), for clips that play natively on the bender
+// characters; names without the "mixamorig" prefix
+const TARGET_MX = {
+  hips: 'Hips', spine: ['Spine', 'Spine1', 'Spine2'], neck: 'Neck', head: 'Head',
+  side: (s) => { const S = s === 'L' ? 'Left' : 'Right'; return { shoulder: S + 'Shoulder', arm: S + 'Arm', fore: S + 'ForeArm', hand: S + 'Hand',
+    thigh: S + 'UpLeg', shin: S + 'Leg', foot: S + 'Foot', toe: S + 'ToeBase',
+    thumb: [1, 2, 3].map(i => S + 'HandThumb' + i), index: [1, 2, 3].map(i => S + 'HandIndex' + i), middle: [1, 2, 3].map(i => S + 'HandMiddle' + i),
+    ring: [1, 2, 3].map(i => S + 'HandRing' + i), pinky: [1, 2, 3].map(i => S + 'HandPinky' + i) }; },
+};
 // source rigs: bone name per slot (S = 'Left' | 'Right'); null entries are skipped
 const RIGS = {
+  // (12 Dec) the game's own mannequin (Quaternius UAL) as a source: its authored clips re-baked onto the Mixamo characters
+  ual: { hips: 'DEF-hips', spine: ['DEF-spine001', 'DEF-spine002', 'DEF-spine003'], neck: 'DEF-neck', head: 'DEF-head',
+    side: (S) => { const s = S === 'Left' ? 'L' : 'R'; return { shoulder: 'DEF-shoulder' + s, arm: 'DEF-upper_arm' + s, fore: 'DEF-forearm' + s, hand: 'DEF-hand' + s, handChild: 'DEF-f_middle01' + s,
+      thigh: 'DEF-thigh' + s, shin: 'DEF-shin' + s, foot: 'DEF-foot' + s, toe: 'DEF-toe' + s,
+      thumb: [1, 2, 3].map(i => `DEF-thumb0${i}${s}`), index: [1, 2, 3].map(i => `DEF-f_index0${i}${s}`), middle: [1, 2, 3].map(i => `DEF-f_middle0${i}${s}`),
+      ring: [1, 2, 3].map(i => `DEF-f_ring0${i}${s}`), pinky: [1, 2, 3].map(i => `DEF-f_pinky0${i}${s}`) }; } },
   cmu: { hips: 'Hips', spine: ['LowerBack', 'Spine', 'Spine1'], neck: 'Neck', head: 'Head',
     side: (S) => ({ shoulder: S + 'Shoulder', arm: S + 'Arm', fore: S + 'ForeArm', hand: S + 'Hand', handChild: S + 'FingerBase',
       thigh: S + 'UpLeg', shin: S + 'Leg', foot: S + 'Foot', toe: S + 'ToeBase' }) },
@@ -74,6 +89,7 @@ const wp = (o) => o.getWorldPosition(new THREE.Vector3());
 
 export function detectRig(names) {
   const has = (n) => names.includes(n);
+  if (has('DEF-hips') && has('DEF-thighL')) return 'ual';
   if (has('LowerBack')) return 'cmu';
   if (has('B-hips') && has('B-upperArmL')) return 'hbm';
   if (has('pelvis') && has('calf_l') && has('spine_05')) return 'ue5';
@@ -87,7 +103,7 @@ export function detectRig(names) {
 
 // [sourceBone, targetBone, sourceChild, targetChild] rows for a rig
 function pairs(rig, opts) {
-  const R = RIGS[rig], T = TARGET, rows = [];
+  const R = RIGS[rig], T = opts.targetRig === 'mixamo' ? TARGET_MX : TARGET, rows = [];
   const add = (s, t, sc, tc) => { if (s && t) rows.push([s, t, sc ?? null, tc ?? null]); };
   add(R.hips, T.hips, R.spine[0], T.spine[0]);
   // each spine bone aims at the next source bone that exists (a rig with fewer spine bones skips a slot)
@@ -122,7 +138,9 @@ export function retargetSkeleton(srcRoot, clip, target, opts = {}) {
   const S = {}; srcRoot.traverse(o => { if (o.isBone || o.type === 'Bone' || o.isObject3D) { const n = o.name.replace(/^(mixamorig|EEJANAIBot)[:_]?/, ''); if (n && !(n in S)) S[n] = o; } });
   const rig = opts.rig || detectRig(Object.keys(S));
   if (!rig) throw new Error('unknown skeleton: ' + Object.keys(S).slice(0, 12).join(','));
-  const T = {}; target.traverse(o => { if (o.isBone) T[o.name] = o; });
+  const MX = opts.targetRig === 'mixamo', TT = MX ? TARGET_MX : TARGET;
+  const T = {}; target.traverse(o => { if (o.isBone) T[MX ? o.name.replace(/^mixamorig\d*:?/, '') : o.name] = o; });
+  const tHipsN = TT.hips, tFootL = TT.side('L').foot;
   target.updateMatrixWorld(true);
 
   // rest pose: the skeleton's bind state as loaded (FBX), or a given frame (BVH from this release: its added
@@ -146,7 +164,7 @@ export function retargetSkeleton(srcRoot, clip, target, opts = {}) {
   const flip = restPos[legL.thigh].x < restPos[legR.thigh].x;      // left leg on -X means the actor faces -Z
   const R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), flip ? Math.PI : 0);
 
-  const swap = (n) => n && (mirror ? n.replace(/L$/, '#').replace(/R$/, 'L').replace(/#$/, 'R') : n);
+  const swap = (n) => n && (mirror ? (MX ? n.replace(/^Left/, '#').replace(/^Right/, 'Left').replace(/^#/, 'Right') : n.replace(/L$/, '#').replace(/R$/, 'L').replace(/#$/, 'R')) : n);
   const rows = [];
   for (const [s, t0, sc, tc0] of pairs(rig, opts)) {
     const t = swap(t0), tc = swap(tc0);
@@ -165,16 +183,16 @@ export function retargetSkeleton(srcRoot, clip, target, opts = {}) {
     rows.push({ s: S[s], sn: s, t: T[t], C: new THREE.Quaternion().setFromUnitVectors(dT, dS), tRest });
   }
   const byTarget = new Map(rows.map(r => [r.t, r]));
-  const order = []; const walk = (b) => { order.push(b); for (const c of b.children) if (c.isBone) walk(c); }; walk(T.root || T['DEF-hips']);
+  const order = []; const walk = (b) => { order.push(b); for (const c of b.children) if (c.isBone) walk(c); }; walk(MX ? T[tHipsN] : (T.root || T['DEF-hips']));
   const restLocal = new Map(order.map(b => [b, b.quaternion.clone()]));
   const baseQ = wq(order[0].parent);
 
   // leg-length scale (also converts units: CMU inches-ish, FBX centimetres, mannequin metres)
   const hipsN = RIGS[rig].hips, footN = legL.foot, toeL = legL.toe, toeR = legR.toe;
-  const srcLeg = restPos[hipsN].y - restPos[footN].y, tgtLeg = wp(T['DEF-hips']).y - wp(T['DEF-footL']).y;
+  const srcLeg = restPos[hipsN].y - restPos[footN].y, tgtLeg = wp(T[tHipsN]).y - wp(T[tFootL]).y;
   const scale = tgtLeg / Math.max(1e-6, srcLeg);
-  const tHipsRestLocal = T['DEF-hips'].position.clone();
-  const tHipsParentInv = new THREE.Matrix4().copy(T['DEF-hips'].parent.matrixWorld).invert();
+  const tHipsRestLocal = T[tHipsN].position.clone();
+  const tHipsParentInv = new THREE.Matrix4().copy(T[tHipsN].parent.matrixWorld).invert();
   const toeRest = Math.min(restPos[toeL].y, restPos[toeR].y) - restPos[hipsN].y;   // toes below the hips at rest
 
   // floor of the take: lowest toe-joint height over the whole recording
@@ -240,7 +258,7 @@ export function retargetSkeleton(srcRoot, clip, target, opts = {}) {
     if (mirror) p.x = -p.x;
     travel[i * 2] = p.x; travel[i * 2 + 1] = p.z;
     if (inPlace) { p.x = 0; p.z = 0; }
-    const restHipsWorld = new THREE.Vector3().copy(tHipsRestLocal).applyMatrix4(T['DEF-hips'].parent.matrixWorld);
+    const restHipsWorld = new THREE.Vector3().copy(tHipsRestLocal).applyMatrix4(T[tHipsN].parent.matrixWorld);
     const hw = restHipsWorld.add(new THREE.Vector3(0, Math.min(opts.noRise ? 0 : 1e9, (wp(S[hipsN]).y - floorY + toeRest) * scale), 0)).add(p);
     const hl = hw.applyMatrix4(tHipsParentInv);
     hp[i * 3] = hl.x; hp[i * 3 + 1] = hl.y; hp[i * 3 + 2] = hl.z;
@@ -250,7 +268,7 @@ export function retargetSkeleton(srcRoot, clip, target, opts = {}) {
     const d = a[i * 4] * a[i * 4 - 4] + a[i * 4 + 1] * a[i * 4 - 3] + a[i * 4 + 2] * a[i * 4 - 2] + a[i * 4 + 3] * a[i * 4 - 1];
     if (d < 0) for (let k = 0; k < 4; k++) a[i * 4 + k] *= -1;
   }
-  const tracks = [new THREE.VectorKeyframeTrack('DEF-hips.position', times, hp)];
+  const tracks = [new THREE.VectorKeyframeTrack(T[tHipsN].name + '.position', times, hp)];
   for (const [name, a] of qv) tracks.push(new THREE.QuaternionKeyframeTrack(name + '.quaternion', times, a));
   holder.remove(srcRoot);
   return { clip: new THREE.AnimationClip(opts.name || 'mocap', (n - 1) / fps, tracks), travel, rig };

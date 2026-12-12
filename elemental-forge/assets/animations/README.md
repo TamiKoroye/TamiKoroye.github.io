@@ -68,3 +68,9 @@ To rebake, put the supplied files in `.anim-src/mixamo/` and `.anim-src/rokoko/`
 | dodge_side | Mixamo | Dodging Right.fbx | 0.1-1.1 s | side dodge (mirror = left) |
 | dodge_back | Mixamo | Backflip.fbx | 0-end s | back flip |
 | block_hit | Mixamo | Blocking.fbx | 0-end s | blocking impact |
+
+## native.js (12 Dec)
+
+The same clips as `martial.js` plus the mannequin's authored clips, baked onto the Mixamo skeleton (reference
+character: the ninja, Mixamo Ch24) by `tools/retarget/bake-native.mjs` from the same source files, for the bender
+characters to play on their own bones. Fingers are not included (the game's hand-shape layer sets them).

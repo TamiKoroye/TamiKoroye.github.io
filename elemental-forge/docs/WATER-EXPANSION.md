@@ -199,3 +199,18 @@ Owner: "I need these characters as the different benders. I dont want shirtless 
   two rest poses). Every move in the game plays on the new bodies with no other change. Models are loaded the first
   time an element is chosen (1.5 to 4 MB each); the mannequin stands in until then.
 - This is step 1 of backlog item 7. Step 2 plays the Mixamo clips on these skeletons directly.
+
+## Animation quality, stage 2 (r57, 12 Dec)
+
+- Native playback: every clip in the game (the 235 mocap clips and the mannequin's 15 authored ones) was baked again
+  from the original files straight onto the Mixamo skeleton (`tools/retarget/bake-native.mjs`, output
+  `assets/animations/native.js`, 3.3 MB), with the same trims, facing, mirroring and in-place treatment as before.
+  Each character plays them on its own bones with its own mixer, kept in step with the game's animation state (same
+  clips, times and blend weights). The Mixamo moves now run on a Mixamo body exactly as recorded, with no conversion to
+  the mannequin and back. The mannequin's pose is still used where the game poses the body itself: the head turned to
+  the rival, hand shapes, and procedural poses.
+- Effects and hit checks read hand, foot, forearm, shin and head positions from the visible character.
+- Natural speed: a strike that played at more than 1.35x its recording (2x for the slow Tai Chi takes) now plays at
+  that speed and starts part-way into its wind-up, so the blow lands exactly as soon after the press as before (was up
+  to 3.6x). The follow-through plays out in full; from 0.22 s after the impact (unchanged) a new move, or stepping
+  off, cancels it and the footwork blends in.
