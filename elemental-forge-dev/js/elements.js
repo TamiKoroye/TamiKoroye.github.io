@@ -1325,7 +1325,7 @@ export class Bending {
     const w = this.world;
     for (const B of this.breaths || []) {
       B.t += dt; const f = B.f;
-      const head = f.hero && f.hero.bones['DEF-head'] ? f.hero.bones['DEF-head'].getWorldPosition(new THREE.Vector3()) : f.chestPos(new THREE.Vector3()).setY(f.pos.y + 1.6);
+      const head = f.hero && f.hero.limb('DEF-head') ? f.hero.limb('DEF-head').getWorldPosition(new THREE.Vector3()) : f.chestPos(new THREE.Vector3()).setY(f.pos.y + 1.6);
       const t = f.target && !f.target.dead ? f.target : null, want = f.forward(new THREE.Vector3());
       if (t) want.subVectors(t.chestPos(new THREE.Vector3()), head).normalize();
       if (B.phase === 'inhale') {
@@ -1483,7 +1483,7 @@ export class Bending {
       // blade turns with the wrist through every cut; an outer red-orange blade and a short yellow-white core
       if (!f._blades) f._blades = [0, 1, 2, 3].map(i => makeFireTube(w.scene, 10, 8, i % 2 ? { flow: 16, heat: 1, tipFade: 0.3, core: 0xfffbe0, mid: 0xffe46a, edge: 0xffb020 } : { flow: 12, heat: 0.7, tipFade: 0.15, core: 0xffc040, mid: 0xff6a12, edge: 0xc82808 }));
       ['L', 'R'].forEach((sd, i) => {
-        const hb = f.hero && f.hero.bones['DEF-hand' + sd], fb = f.hero && f.hero.bones['DEF-forearm' + sd];
+        const hb = f.hero && f.hero.limb('DEF-hand' + sd), fb = f.hero && f.hero.limb('DEF-forearm' + sd);
         const hand = f.handPos(sd, new THREE.Vector3());
         let dir;
         if (hb && fb) {

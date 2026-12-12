@@ -187,8 +187,8 @@ export class Fighter {
     for (let j = H.n; j >= 1; j--) { const k = (H.i - j + 20) % 20; if (this.time - H.t[k] <= span + 1e-6) out.push(a[k].clone()); }
     return out;
   }
-  handPos(side, out = new THREE.Vector3()) { return (this.hero ? this.hero.bones['DEF-hand' + side] : this.J['w' + side]).getWorldPosition(out); }
-  footPos(side, out = new THREE.Vector3()) { return (this.hero ? this.hero.bones['DEF-foot' + side] : this.J['a' + side]).getWorldPosition(out); }
+  handPos(side, out = new THREE.Vector3()) { return (this.hero ? this.hero.limb('DEF-hand' + side) : this.J['w' + side]).getWorldPosition(out); }
+  footPos(side, out = new THREE.Vector3()) { return (this.hero ? this.hero.limb('DEF-foot' + side) : this.J['a' + side]).getWorldPosition(out); }
   // (20 Nov, after review: "the flames do not all come from the back of the leg, especially the bent leg ... the back
   // of the leg is the heel. Investigate.") The rig's foot bone starts at the lower shin, about 0.29 m above the floor
   // when standing, so a point a few centimetres from it was on the shin, not the heel. The heel is now found on the
@@ -207,7 +207,7 @@ export class Fighter {
   // the fist: the middle of the closed hand, about where the knuckles fold (wrist to the base of the middle finger)
   fistPos(side, out = new THREE.Vector3()) {
     this.handPos(side, out); if (!this.hero) return out;
-    const k = this.hero.bones['DEF-f_middle01' + side]; if (!k) return out;
+    const k = this.hero.limb('DEF-f_middle01' + side); if (!k) return out;
     k.getWorldPosition(_heelT); return out.lerp(_heelT, 0.85);
   }
 
@@ -659,6 +659,9 @@ export class Fighter {
     let mx = live && !restrained ? inp.mx : 0, mz = live && !restrained ? inp.mz : 0;
     const mlen = Math.hypot(mx, mz);
     if (mlen > 1) { mx /= mlen; mz /= mlen; }
+    // (12 Dec) a strike's follow-through now plays out at its natural speed (mocap.js timing): once it can be cancelled,
+    // stepping off ends it and the footwork blends in over it
+    if (this.action === 'tech' && this.tech && !this.tech.full && mlen > 0.35 && this.onGround && this.free('move')) { this.action = null; this.tech = null; }
     this.sprinting = live && inp.sprint && mlen > 0.85 && this.onGround && !this.guarding && !this.holding && !this.charging && !this.action && this.en > 2;
     if (this.guarding) this.en -= 8 * dt;
     else if (this.sprinting) this.en -= 7 * dt;

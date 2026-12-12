@@ -57,7 +57,7 @@ export class WaterSkills {
       const u = striking ? C.strikeT / 0.5 : 1, reach = C.stage === 2 ? 2.0 : 1.65;
       A.want = striking ? (u < 0.3 ? 0.3 + reach * smooth01(u / 0.3) : 0.3 + reach * (1 - smooth01((u - 0.3) / 0.7))) : 0.3;
       A.ext += (A.want - A.ext) * Math.min(1, dt * 18);
-      const elbow = f.hero ? f.hero.bones['DEF-forearm' + A.s].getWorldPosition(new THREE.Vector3()) : f.chestPos(new THREE.Vector3());
+      const elbow = f.hero ? f.hero.limb('DEF-forearm' + A.s).getWorldPosition(new THREE.Vector3()) : f.chestPos(new THREE.Vector3());
       const hand = f.handPos(A.s, new THREE.Vector3());
       const dir = hand.clone().sub(elbow); dir.normalize();
       if (striking && C.stage === 2) dir.lerp(fw.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (A.s === 'R' ? 1 : -1) * (0.9 - 1.8 * u)), 0.6).normalize();

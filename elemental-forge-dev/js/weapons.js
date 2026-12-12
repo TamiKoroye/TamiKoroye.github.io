@@ -280,7 +280,7 @@ export class Weapons {
   limbPos(f, limb, s, out) { return limb === 'foot' ? f.footPos(s, out) : f.handPos(s, out); }
   // the limb's pointing direction: elbow to hand, or knee to foot
   limbDir(f, limb, s, out) {
-    const tip = this.limbPos(f, limb, s, _c), b = f.hero && f.hero.bones[limb === 'foot' ? 'DEF-shin' + s : 'DEF-forearm' + s];
+    const tip = this.limbPos(f, limb, s, _c), b = f.hero && f.hero.limb(limb === 'foot' ? 'DEF-shin' + s : 'DEF-forearm' + s);
     if (b) b.getWorldPosition(out); else f.chestPos(out);
     return out.subVectors(tip, out).normalize();
   }

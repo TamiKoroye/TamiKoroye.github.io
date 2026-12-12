@@ -19,7 +19,11 @@ export const OUTFIT_FOR = { fire: 'ninja', earth: 'armour', water: 'suit', air: 
 const BASE = { all: [1.0, 0.45, 0.4] };   // colour multiplier for a character worn by a second role (The Unbound: crimson)
 const loading = {}, ready = {};
 
+// a character model and the native clips (both are needed before it is worn)
 export function loadOutfit(name) {
+  return Promise.all([loadModel(name), loadNative()]).then(([g, n]) => (g && n ? g : null));
+}
+function loadModel(name) {
   if (!loading[name]) loading[name] = (async () => {
     const mod = await import(`../assets/characters/${name}.glb.js`);
     const bin = atob(mod.default), bytes = new Uint8Array(bin.length);
@@ -29,7 +33,41 @@ export function loadOutfit(name) {
   })().catch(e => { console.warn('outfit ' + name + ' failed: ' + (e && e.message || e)); loading[name] = null; return null; });
   return loading[name];
 }
-export const outfitReady = (name) => !!ready[name];
+export const outfitReady = (name) => !!ready[name] && !!NATIVE;
+
+// (12 Dec, stage 2) every clip of the game baked onto the Mixamo skeleton (tools/retarget/bake-native.mjs, reference
+// character: the ninja). Each character plays them on its own bones, in step with the mannequin's mixer: same clips,
+// same times, same blend weights. The mannequin's retargeted pose is then used only for what the game sets
+// procedurally (hand shapes, the head turned to the rival, procedural poses).
+let NATIVE = null, nativeLoading = null, REF = null;
+export function loadNative() {
+  if (!nativeLoading) nativeLoading = (async () => {
+    const [mod] = await Promise.all([import('../assets/animations/native.js'), loadModel('ninja')]);
+    const d = mod.default, fps = d.fps || 30, out = {};
+    for (const j of d.clips) {
+      const tracks = j.tracks.map(t => {
+        const bin = atob(t.d), a = new Int16Array(bin.length / 2);
+        for (let i = 0; i < a.length; i++) a[i] = (bin.charCodeAt(i * 2) | (bin.charCodeAt(i * 2 + 1) << 8)) << 16 >> 16;
+        const st = t.k === 'q' ? 4 : 3, n = a.length / st, k = t.k === 'q' ? 1 / 32767 : 1 / 10, v = new Float32Array(a.length);
+        for (let i = 0; i < a.length; i++) v[i] = a[i] * k;
+        if (!j.loop && n >= 3) for (let c = 0; c < st; c++) v[(n - 1) * st + c] = v[(n - 2) * st + c];   // as the mannequin pack (mocap.js unpack)
+        if (st === 4) for (let i = 0; i < n; i++) { const o = i * 4, l = Math.hypot(v[o], v[o + 1], v[o + 2], v[o + 3]) || 1; for (let c = 0; c < 4; c++) v[o + c] /= l; }
+        const times = new Float32Array(n); for (let i = 0; i < n; i++) times[i] = i / fps;
+        return { bone: t.n.split('.')[0], q: st === 4, times, v };
+      });
+      out[j.name] = { duration: j.duration, tracks };
+    }
+    // the reference character's rest pose (the clips' local rotations are relative to it)
+    const ref = ready.ninja; if (!ref) throw new Error('reference character missing');
+    REF = { q: {}, hips: null };
+    ref.scene.traverse(o => { if (o.isBone) { const k = o.name.replace(/^mixamorig\d*:?/, ''); REF.q[k] = o.quaternion.clone(); if (k === 'Hips') REF.hips = o.position.clone(); } });
+    NATIVE = out; return out;
+  })().catch(e => { console.warn('native clips failed: ' + (e && e.message || e)); nativeLoading = null; return null; });
+  return nativeLoading;
+}
+const LOWER_MX = /^(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase|Toe_End))$/;
+// always the mannequin's (procedural layers): head and neck (turned to the rival), fingers (hand shapes)
+const COPY_MX = /^(Neck|Head|HeadTop_End|(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)\d)$/;
 
 // mannequin bone -> mixamorig bone (GLTFLoader drops the ':' and '.' from names)
 const PAIRS = [['DEF-hips', 'Hips'], ['DEF-spine001', 'Spine'], ['DEF-spine002', 'Spine1'], ['DEF-spine003', 'Spine2'], ['DEF-neck', 'Neck'], ['DEF-head', 'Head']];
@@ -47,7 +85,7 @@ for (const [s, S] of [['L', 'Left'], ['R', 'Right']]) {
 const PARENT_PAIR = {};   // bones without a measured child borrow their parent's alignment
 for (const [d] of PAIRS) if (!CHILD[d]) PARENT_PAIR[d] = true;
 
-const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _q = new THREE.Quaternion();
+const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 function rigQ(o, stop, out) { out.identity(); for (let x = o; x && x !== stop; x = x.parent) out.premultiply(x.quaternion); return out; }
 function rigP(o, stop, out) { o.updateWorldMatrix(true, false); out.setFromMatrixPosition(o.matrixWorld); if (stop) { stop.updateWorldMatrix(true, false); out.applyMatrix4(_m.copy(stop.matrixWorld).invert()); } return out; }
 
@@ -119,7 +157,17 @@ export class Outfit {
     // bones in hierarchy order from the hips
     this.order = []; const walk = (b) => { this.order.push(b); for (const c of b.children) if (c.isBone) walk(c); }; walk(this.bones.Hips);
     this.hipK = mp.Hips.y / R.p['DEF-hips'].y; this.hipRestM = mp.Hips.clone(); this.hipRestD = R.p['DEF-hips'].clone();
-    this.rq = new Map(); this.srcQ = new Map();
+    this.rq = new Map(); this.srcQ = new Map(); this.nq = new Map();
+    // native playback: rest pose (local), the character's own mixer, per-bone layer
+    this.restL = new Map(); for (const b of this.order) this.restL.set(b, b.quaternion.clone());
+    this.hipsRestL = this.bones.Hips.position.clone();
+    this.key = new Map(); for (const [k, b] of Object.entries(this.bones)) this.key.set(b, k);
+    this.layer = new Map(); for (const b of this.order) { const k = this.key.get(b); this.layer.set(b, COPY_MX.test(k) ? 2 : LOWER_MX.test(k) ? 1 : 0); }
+    this.mixer = new THREE.AnimationMixer(sc); this.nat = new Map(); this.natClips = {};
+    // bones the game reads positions from (effects, hit checks): the visible body's
+    this.alias = { 'DEF-handL': 'LeftHand', 'DEF-handR': 'RightHand', 'DEF-footL': 'LeftFoot', 'DEF-footR': 'RightFoot', 'DEF-forearmL': 'LeftForeArm', 'DEF-forearmR': 'RightForeArm',
+      'DEF-shinL': 'LeftLeg', 'DEF-shinR': 'RightLeg', 'DEF-head': 'Head', 'DEF-f_middle01L': 'LeftHandMiddle1', 'DEF-f_middle01R': 'RightHandMiddle1' };
+    for (const k of Object.keys(this.alias)) this.alias[k] = this.bones[this.alias[k]];
     this.setVisible(true);
   }
   tint(on) { const b = BASE[this.role] || [1, 1, 1], k = on ? [0.62, 0.68, 0.82] : [1, 1, 1]; for (const m of this.meshes) for (const t of [].concat(m.material)) t.color.setRGB(b[0] * k[0], b[1] * k[1], b[2] * k[2]); }
@@ -134,7 +182,7 @@ export class Outfit {
   }
   // the mannequin hides while the outfit is worn
   setVisible(on) {
-    this.root.visible = on;
+    this.root.visible = on; this.hero.limbs = on ? this.alias : null;
     this.hero.scene.traverse(o => { if (o.isMesh && !this.isMine(o)) o.visible = !on; });
   }
   isMine(o) { for (let x = o; x; x = x.parent) if (x === this.root) return true; return false; }
@@ -142,8 +190,69 @@ export class Outfit {
     this.setVisible(false); this.root.parent && this.root.parent.remove(this.root);
     this.root.traverse(o => { if (o.isMesh && o.name !== 'outline') { /* geometry and textures are shared with the cached model */ } });
   }
-  // copy the mannequin's final pose (call after hero.drive, floorGuard and lookAtFoe)
+  // a native clip for one of the mannequin's actions ("name", "name|U" upper body, "name|L" lower body), converted to
+  // this character: rotations relative to its own rest pose, hips travel scaled to its leg length
+  natClip(name) {
+    if (name in this.natClips) return this.natClips[name];
+    const bar = name.indexOf('|'), N = NATIVE && NATIVE[bar < 0 ? name : name.slice(0, bar)], sub = bar < 0 ? '' : name.slice(bar + 1);
+    if (!N) return (this.natClips[name] = null);
+    const tracks = [], D = new THREE.Quaternion(), q = new THREE.Quaternion(), k = this.hipsRestL.y / REF.hips.y;
+    for (const t of N.tracks) {
+      const b = this.bones[t.bone]; if (!b || !REF.q[t.bone]) continue;
+      const low = LOWER_MX.test(t.bone); if ((sub === 'U' && low) || (sub === 'L' && !low)) continue;
+      const v = new Float32Array(t.v.length);
+      if (t.q) {
+        D.copy(this.restL.get(b) || b.quaternion).multiply(_q.copy(REF.q[t.bone]).invert());
+        for (let i = 0; i < v.length; i += 4) q.fromArray(t.v, i).premultiply(D).toArray(v, i);
+        tracks.push(new THREE.QuaternionKeyframeTrack(b.uuid + '.quaternion', t.times, v));
+      } else {
+        for (let i = 0; i < v.length; i += 3) for (let c = 0; c < 3; c++) v[i + c] = this.hipsRestL.getComponent(c) + (t.v[i + c] - REF.hips.getComponent(c)) * k;
+        tracks.push(new THREE.VectorKeyframeTrack(b.uuid + '.position', t.times, v));
+      }
+    }
+    return (this.natClips[name] = new THREE.AnimationClip(name, N.duration, tracks));
+  }
+  // the character's mixer follows the mannequin's: every action that is playing, at its time and weight
+  syncNative() {
+    if (!NATIVE || (typeof window !== 'undefined' && window.__noNative)) return false;   // (__noNative: comparison captures)
+    for (const b of this.order) b.quaternion.copy(this.restL.get(b));   // what the mixer blends toward where weights sum below 1
+    this.bones.Hips.position.copy(this.hipsRestL);
+    let any = false;
+    for (const a of this.hero.mixer._actions) {
+      const w = a.enabled && a.isScheduled() ? a.getEffectiveWeight() : 0;
+      let n = this.nat.get(a);
+      if (n === undefined) {
+        if (w <= 0) continue;
+        const c = this.natClip(a.getClip().name);
+        n = c ? this.mixer.clipAction(c) : null;
+        if (n) { n.setLoop(THREE.LoopOnce, 1); n.clampWhenFinished = true; }
+        this.nat.set(a, n);
+      }
+      if (!n) continue;
+      if (w > 0) { if (!n.isScheduled()) n.play(); n.enabled = true; n.paused = false; n.setEffectiveWeight(w); n.time = Math.min(a.time, n.getClip().duration); any = true; }
+      else if (n.isScheduled()) n.stop();
+    }
+    if (any) {
+      // three's PropertyMixer.apply only writes a bone when the mixed value differs from last frame's; the bones were
+      // just reset to rest above, so clear both cached accumulators to force every bound bone to be written again
+      for (const pm of this.mixer._bindings) pm.buffer.fill(NaN, pm.valueSize, pm.valueSize * 3);
+      this.mixer.update(0);
+    }
+    return any;
+  }
+  // the final pose: the native clip pose, with the mannequin's (copied) pose where the game poses the body itself
   update() {
+    const native = this.syncNative();
+    if (!native) return this.copyPose(null);
+    const H = this.hero, nq = this.nq; nq.clear();
+    const hips = this.bones.Hips, base = rigQ(hips.parent, H.scene, new THREE.Quaternion());
+    for (const b of this.order) nq.set(b, (b === hips ? base : nq.get(b.parent)).clone().multiply(b.quaternion));
+    const nh = hips.position.clone();
+    this.copyPose([H.wU, H.wL, 1], nq, nh);
+  }
+  // copy the mannequin's final pose (after hero.drive, floorGuard and lookAtFoe); with w, blend from the native pose
+  // nq (rig space) by the per-layer weight [upper, lower, head/fingers]
+  copyPose(w, nq, nh) {
     const H = this.hero, stop = H.scene, src = this.srcQ;
     // mannequin rig-space rotations, walked down its hierarchy (the hand layer and head turn changed locals after drive)
     src.clear();
@@ -153,15 +262,18 @@ export class Outfit {
     for (const b of this.order) {
       const parentQ = b === hips ? base : rq.get(b.parent);
       const e = this.map.get(b);
-      if (e) {
-        const T = _q.copy(src.get(e.src)).multiply(e.K);
-        b.quaternion.copy(parentQ).invert().multiply(T);
-        rq.set(b, T.clone());
-      } else rq.set(b, parentQ.clone().multiply(b.quaternion));
+      let T;
+      if (e) T = _q.copy(src.get(e.src)).multiply(e.K);
+      else T = _q.copy(parentQ).multiply(b.quaternion);   // unmapped (finger tips, toe ends): their own local rotation
+      if (w && e) { const k = w[this.layer.get(b)]; if (k < 0.999) _q2.copy(nq.get(b)).slerp(T, Math.max(0, k)), T.copy(_q2); }
+      b.quaternion.copy(parentQ).invert().multiply(T);
+      rq.set(b, T.clone());
     }
     // hips position: the mannequin's hips offset from rest, scaled to this body's leg length
     const hp = rigP(H.bones['DEF-hips'], stop, _v).sub(this.hipRestD).multiplyScalar(this.hipK).add(this.hipRestM);
     hips.parent.updateWorldMatrix(true, false);
     hips.position.copy(hp.applyMatrix4(stop.matrixWorld).applyMatrix4(_m.copy(hips.parent.matrixWorld).invert()));
+    if (w) hips.position.lerpVectors(nh, hips.position, Math.min(1, w[1]));
+    this.root.updateMatrixWorld(true);
   }
 }

@@ -394,7 +394,7 @@ export class Hero {
       // Water's ice arch: the legs in the ice-surfing stance, the upper body in the water stance or the strike thrown
       else if (f.dodgeKind === 'arch' && has('surf_stance')) {
         clip = L.idle; ts = LOOP_SPEED[L.idle] || 1; fade = 0.1;
-        if (f.action === 'tech' && f.tech && f.tech.clip) { const [n, scale] = clipFor(f.tech, f.techSide); if (has(n)) { clip = n; ts = scale; fade = 0.06; if (f.techN !== this.techN) { this.techN = f.techN; restart = true; } } }
+        if (f.action === 'tech' && f.tech && f.tech.clip) { const [n, scale, cs] = clipFor(f.tech, f.techSide); if (has(n)) { clip = n; ts = scale; fade = 0.06; if (f.techN !== this.techN) { this.techN = f.techN; restart = true; startAt = cs; } } }
         wU = wL = 0; layered = true; glideLegs = ['surf_stance', LOOP_SPEED.surf_stance || 1];
       }
       // (20 Nov, after review, with the user's reference clip and their Mixamo Running Arc) the rocket dodge and the
@@ -403,12 +403,12 @@ export class Hero {
       // A strike thrown while gliding replaces only the upper body; the legs stay frozen in that stance.
       else if (f.dodgeKind === 'rocket' && has('run_arc_l')) {
         clip = 'run_arc_l'; ts = 0; fade = 0.1; startAt = GLIDE_POSE_T;
-        if (f.action === 'tech' && f.tech && f.tech.clip) { const [n, scale] = clipFor(f.tech, f.techSide); if (has(n)) { clip = n; ts = scale; fade = 0.06; startAt = 0; if (f.techN !== this.techN) { this.techN = f.techN; restart = true; } } }
+        if (f.action === 'tech' && f.tech && f.tech.clip) { const [n, scale, cs] = clipFor(f.tech, f.techSide); if (has(n)) { clip = n; ts = scale; fade = 0.06; startAt = 0; if (f.techN !== this.techN) { startAt = cs; this.techN = f.techN; restart = true; } } }
         wU = wL = 0; layered = true; glideLegs = ['run_arc_l', 0, GLIDE_POSE_T];
       }
       else if (f.dodgeKind === 'rocket' && has('skate_ride')) {
         clip = has('fire_action') ? 'fire_action' : 'fire_idle'; ts = 1; fade = 0.08;
-        if (f.action === 'tech' && f.tech && f.tech.clip) { const [n, scale] = clipFor(f.tech, f.techSide); if (has(n)) { clip = n; ts = scale; fade = 0.06; if (f.techN !== this.techN) { this.techN = f.techN; restart = true; } } }
+        if (f.action === 'tech' && f.tech && f.tech.clip) { const [n, scale, cs] = clipFor(f.tech, f.techSide); if (has(n)) { clip = n; ts = scale; fade = 0.06; if (f.techN !== this.techN) { this.techN = f.techN; restart = true; startAt = cs; } } }
         wU = wL = 0; layered = true; glideLegs = ['skate_ride', 0.6];
       }
       else {
@@ -424,10 +424,10 @@ export class Hero {
       if (has(n)) { if (f.wall.kind === 'surf') { clip = n; ts = LOOP_SPEED.surf_stance || 1; wU = wL = 0; fade = 0.15; } else once(n, f.wall.kind === 'run' ? this.actions[n].getClip().duration / f.wall.dur : 1.3, 0.1); }
     }
     if (clip === 'Idle_Loop' && f.action === 'tech' && f.tech.clip) {
-      const [n, scale] = clipFor(f.tech, f.techSide);
+      const [n, scale, cs] = clipFor(f.tech, f.techSide);
       if (has(n)) {
         clip = n; ts = scale; wU = wL = 0; fade = f.tech.fadeIn || 0.14;
-        if (f.techN !== this.techN) { this.techN = f.techN; restart = true; }
+        if (f.techN !== this.techN) { this.techN = f.techN; restart = true; startAt = cs; }   // (clipStart: see mocap.js timing)
         // a strike on the ground is the whole authored clip, feet planted; only on the ice, the rock slab or in flight
         // do the arms strike over the riding pose
         if (lowOv) layered = true;
@@ -613,5 +613,7 @@ export class Hero {
     }
     this.applyHands(dt);
   }
+  // a bone the game reads a position from: the visible character's matching bone when one is worn (outfit.js)
+  limb(n) { return (this.limbs && this.limbs[n]) || this.bones[n]; }
   setEmissive(r, g, b) { this.material.emissive.setRGB(r, g, b); }
 }
