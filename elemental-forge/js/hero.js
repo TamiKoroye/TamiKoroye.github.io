@@ -13,6 +13,7 @@ import { MOCAP, clipFor, LOOPS, LOOP_SPEED, STANCE_MIX } from './mocap.js';
 
 let TEMPLATE = null, CLIPS = null;
 export const heroReady = () => !!TEMPLATE;
+export const heroTemplate = () => TEMPLATE;
 
 // three-step cel ramp shared by characters and the arena
 export const TOON_RAMP = (() => {

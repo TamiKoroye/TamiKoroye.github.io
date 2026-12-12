@@ -184,3 +184,18 @@ opponent and slam him two times. So no matter where the opponent is, the water c
    pose-matched blends, whole-body strikes, locked feet, a live glide pose, longer travelling hit reactions.
    (Three Mixamo characters uploaded to Ani on 10 Dec, 17 to 53 MB: over the Drive connector's 10 MB limit.)
 8. A female option for each bender (later, owner's call).
+
+## Bender characters (r56, 12 Dec)
+
+Owner: "I need these characters as the different benders. I dont want shirtless or etc."
+- Fire: masked ninja (Mixamo Ch24, short sleeves). Earth: dark armoured ninja (Ch45). Water: white hooded suit with
+  blue gloves (Ch11). Air: horned figure in black and gold with a sash (Ch40). The Unbound: the horned figure, tinted
+  crimson. A mirror match (same element both sides) shades the rival's copy darker and cooler.
+- Left out: the plain skin body (Ch36, no clothes). Not readable: character (2) and (3) in Ani are in the old FBX 6.1
+  format; downloaded again from Mixamo as "FBX Binary (.fbx)" they can be added (for example one for Air, so The
+  Unbound has a body of its own).
+- How: `js/outfit.js`. The mannequin still runs every clip, pose, hand shape, head turn and floor correction, hidden; each
+  frame its pose is copied bone by bone onto the character's own skeleton (rotation away from rest, after lining up the
+  two rest poses). Every move in the game plays on the new bodies with no other change. Models are loaded the first
+  time an element is chosen (1.5 to 4 MB each); the mannequin stands in until then.
+- This is step 1 of backlog item 7. Step 2 plays the Mixamo clips on these skeletons directly.
