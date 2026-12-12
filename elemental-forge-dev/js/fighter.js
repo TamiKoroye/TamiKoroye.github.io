@@ -6,6 +6,7 @@ import { buildSkinnedFighter } from './character.js';
 import { JOINTS, JI, PN, POSE_LEN, PX, PY, PZ, LEG_START, S, add, arm, legRaw, legIK, hipDown, seg, stanceLegs, HIP_H } from './pose.js';
 import { STYLES } from './styles.js';
 import { Hero, heroReady } from './hero.js';
+import { Outfit, OUTFIT_FOR, loadOutfit, outfitReady } from './outfit.js';
 import { MOCAP } from './mocap.js';
 import { HALF } from './arena.js';
 import { JetSet } from './firefx.js';
@@ -95,6 +96,7 @@ export class Fighter {
     for (const i of this.sashIdx) col.setXYZ(i, c.r, c.g, c.b);
     col.needsUpdate = true;
     if (this.hero) this.hero.setSash(this.style.sash);
+    if (!this.allEl) this.wearOutfit(el);
     if (!quiet) { this.world.popup(this, this.style.name.toUpperCase(), true); this.world.audio.whoosh(0.3); }
   }
 
@@ -103,8 +105,23 @@ export class Fighter {
   // was used last). Every tap, long-press and distance move of that element on that button is there
   setAllElements(on) {
     this.allEl = !!on;
-    if (on) { this.setElement('fire', true); if (this.hero) this.hero.setSash(0xf2f2f2); }
+    if (on) { this.setElement('fire', true); if (this.hero) this.hero.setSash(0xf2f2f2); this.wearOutfit('all'); }
   }
+  // (12 Dec) the bender's character (outfit.js): one per element, The Unbound its own. Loaded on first use; until it
+  // has loaded the mannequin stands in. Built outfits are kept (hidden) so switching back costs nothing
+  wearOutfit(role) {
+    this.wantOutfit = role;
+    if (!this.hero || (typeof window !== 'undefined' && window.__noOutfit)) return;
+    const name = OUTFIT_FOR[role]; if (!name) return;
+    if (this.outfit && this.outfit.role === role) return;
+    if (!outfitReady(name)) { loadOutfit(name).then(g => { if (g && this.wantOutfit === role) this.wearOutfit(role); }); return; }
+    this._outfits = this._outfits || {};
+    if (this.outfit) this.outfit.setVisible(false);
+    this.outfit = this._outfits[role] || (this._outfits[role] = new Outfit(this.hero, role, this.hero.material.emissive));
+    this.outfit.setVisible(true); this.outfit.tint(this.outfitTint);
+  }
+  // a second copy of the same character (mirror match) is shaded darker and cooler
+  setOutfitTint(on) { this.outfitTint = !!on; if (this.outfit) this.outfit.tint(this.outfitTint); }
   unboundPick(inp, dt = 1 / 60) {
     // (2 Dec, after review: "All the special moves of all bending should be there for that character. Do not pick and
     // choose.") SPECIAL bends the element chosen on the element bar (spEl; a single tap on EARTH / FIRE / WATER / AIR,
@@ -874,7 +891,7 @@ export class Fighter {
     if (Math.abs(this.wallRoll) > 1e-3 || Math.abs(this.wallPitch) > 1e-3) {
       this.root.quaternion.setFromAxisAngle(_up, this.yaw).multiply(_qw.setFromAxisAngle(_zx.set(0, 0, 1), this.wallRoll)).multiply(_qw.setFromAxisAngle(_zx.set(1, 0, 0), this.wallPitch));
     }
-    if (this.hero) { this.root.updateMatrixWorld(true); this.hero.drive(this, dt); this.floorGuard(dt); this.lookAtFoe(dt); }
+    if (this.hero) { this.root.updateMatrixWorld(true); this.hero.drive(this, dt); this.floorGuard(dt); this.lookAtFoe(dt); if (this.outfit) this.outfit.update(); }
     this.fireJets(dt);
     this.recLimbs();
     const f = this.flash, ch = this.charging ? Math.min(1, this.chargeT / 0.55) * (0.15 + 0.1 * Math.sin(this.time * 30)) : 0;

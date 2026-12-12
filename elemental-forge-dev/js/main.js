@@ -13,6 +13,7 @@ import { loadIce } from './ice.js';
 import { Audio } from './audio.js';
 import { clamp, damp } from './util.js';
 import { loadHeroAssets, TOON_RAMP, heroReady } from './hero.js';
+import { loadOutfit } from './outfit.js';
 import { loadMocap, adoptTiming, MOCAP, PACK_STATUS, requiredClips } from './mocap.js';
 import { BUILD } from './build.js';
 
@@ -88,6 +89,9 @@ LOAD.ok = LOAD.character === 'ok' && (LOAD.mode !== 'authored' || (LOAD.clipsDec
 window.__LOAD = LOAD;
 const player = new Fighter(world, { name: 'YOU', team: 0, skin: 0x8c5a3c, pants: 0x26324f, sash: 0xd88a2a, wrap: 0xd8cbb0, build: 1.04, bulk: 1.05 });
 const opp = new Fighter(world, { name: 'RIVAL', team: 1, skin: 0x6e4630, pants: 0x4a5531, sash: 0x3a7fc4, wrap: 0xb9c3cf, build: 1.0, bulk: 0.97 });
+// (12 Dec) the bender characters (outfit.js) load in the background one by one after start-up, so every element's
+// character is ready (and stored for offline play) before it is first chosen
+if (heroReady()) setTimeout(async () => { for (const n of ['ninja', 'armour', 'suit', 'horned']) await loadOutfit(n); }, 3000);
 player.target = opp; opp.target = player;
 world.fighters.push(player, opp);
 const controls = new Controls(canvas);
@@ -154,6 +158,8 @@ function startMatch() {
   if (state.rivalEl !== 'all') opp.setElement(state.rivalEl === 'random' ? ELEMENTS[Math.floor(Math.random() * 4)] : state.rivalEl, true);
   player.setAllElements(state.yourEl === 'all');
   if (state.yourEl && state.yourEl !== 'all') player.setElement(state.yourEl, true);
+  // (12 Dec) same character on both sides: the rival's is shaded darker
+  opp.setOutfitTint(player.wantOutfit === opp.wantOutfit);
   $('opp-name').textContent = opp.allEl ? 'THE UNBOUND · ALL FOUR' : 'RIVAL · ' + opp.style.name.toUpperCase();
 }
 function startRound() {
