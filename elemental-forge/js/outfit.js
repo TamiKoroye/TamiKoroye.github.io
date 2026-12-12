@@ -232,7 +232,12 @@ export class Outfit {
       if (w > 0) { if (!n.isScheduled()) n.play(); n.enabled = true; n.paused = false; n.setEffectiveWeight(w); n.time = Math.min(a.time, n.getClip().duration); any = true; }
       else if (n.isScheduled()) n.stop();
     }
-    if (any) this.mixer.update(0);
+    if (any) {
+      // three's PropertyMixer.apply only writes a bone when the mixed value differs from last frame's; the bones were
+      // just reset to rest above, so clear both cached accumulators to force every bound bone to be written again
+      for (const pm of this.mixer._bindings) pm.buffer.fill(NaN, pm.valueSize, pm.valueSize * 3);
+      this.mixer.update(0);
+    }
     return any;
   }
   // the final pose: the native clip pose, with the mannequin's (copied) pose where the game poses the body itself
