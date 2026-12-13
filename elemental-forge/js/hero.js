@@ -377,9 +377,14 @@ export class Hero {
       // several hits landing together (a punch and its fireball, a whip's two lashes) are one reaction: within
       // 0.3 s of a reaction starting, the clip already playing continues instead of switching or restarting
       const recent = /^hit_/.test(this.curName || '') && this.clock - (this.reactAt || -9) < 0.3 && !(heavy && !/^hit_(big|body|stomach)/.test(this.curName)) && !(cut && !this.curName.startsWith(cut.replace(/_M$/, '')));
-      if (recent) { clip = this.curName; ts = this.cur.timeScale; wU = wL = 0; fade = 0.1; }
-      else if (has(n)) { clip = n; ts = cut ? (heavy ? 1.6 : 1.5) : heavy ? 1.15 : /^hit_head/.test(n) ? 2.0 : 1.35; wU = wL = 0; fade = 0.1; if (f.actionT < dt * 1.5 || this.curName !== n) { restart = true; this.reactAt = this.clock; } }
+      if (recent) { clip = this.curName.split('|')[0]; ts = this.cur.timeScale; wU = wL = 0; fade = 0.1; }
+      else if (has(n)) { clip = n; ts = cut ? (heavy ? 1.6 : 1.5) : heavy ? 1.15 : /^hit_head/.test(n) ? 2.0 : 1.35; wU = wL = 0; fade = 0.1; if (f.actionT < dt * 1.5 || (this.curName || '').split('|')[0] !== n) { restart = true; this.reactAt = this.clock; } }
       else { clip = f.hitAlt ? 'Hit_Head' : 'Hit_Chest'; wU = wL = 0; if (this.curName !== clip || f.actionT < dt * 1.5) restart = true; ts = 1.2; fade = 0.05; }
+      // (13 Dec, after the user's r57 recording: "the legs too when hit ... they move weird") a blow that drives the
+      // fighter back slides the body 1.8 to 5.5 m while the reaction clip keeps both feet planted, so the fighter skated.
+      // While the slide is fast, the legs step with it (backpedal / jog back / sidestep, matched to the speed) and the
+      // reaction plays on the upper body
+      if (f.onGround && sp > 1.3) { layered = true; glideLegs = loco(); }
     }
     else if (f.dodgeT > 0) {
       // dodge direction relative to facing picks the clip: sideways steps aside, backwards flips (air), anything

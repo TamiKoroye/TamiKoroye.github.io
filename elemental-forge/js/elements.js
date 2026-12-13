@@ -140,7 +140,8 @@ export class Bending {
     // no rope out yet (the technique started without energy for it, or was entered mid-way): thrown from the hand now
     const s = f.techSide || 1; f.whipW = this.weapons.whipStrike(f, el, this.whipKind(f), { hand: s > 0 ? 'R' : 'L', tech: f.tech, released: true, dmg: 7, knock: el === 'air' ? 10 : 7, level: 1 });
   }
-  handPoint(f, side, out = new THREE.Vector3()) { return f.handPos(side > 0 ? 'L' : 'R', out); }
+  // (13 Dec) projectiles leave from the fist (the knuckles), not the wrist
+  handPoint(f, side, out = new THREE.Vector3()) { return f.fistPos(side > 0 ? 'L' : 'R', out); }
   footPoint(f, side, out = new THREE.Vector3()) { return f.footPos(side > 0 ? 'L' : 'R', out); }
 
   makeMesh(kind, scale) {
@@ -364,7 +365,7 @@ export class Bending {
         // Fire Whip: thrown on the swing of the arm and laid along the hand's path (weapons.whipStrike), long enough
         // to reach the rival up to 6.5 m away
         const t = f.target && !f.target.dead ? f.target : null, d = t ? Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z) : 5;
-        this.weapons.whipStrike(f, 'fire', this.whipKind(f), { released: true, len: clamp(d + 0.6, 3, 6.5), dmg: 13, knock: 11, level: 1, tech: f.tech, life: 0.7, hitWin: 0.32, tag: 'fireWhip' }); return;   // (2 Dec: 10 / 9 before)
+        this.weapons.whipStrike(f, 'fire', this.whipKind(f), { released: true, len: clamp(d + 0.6, 3, 6.5), dmg: 13, knock: 11, level: 1, tech: f.tech, life: 1.3, hitWin: 0.4, tag: 'fireWhip', unroll: 7 }); return;   // (2 Dec: 10 / 9 before)
       }
       case 'fire.cometCharge': {
         // the hands draw a ball of fire in front of the chest; it grows until the launch (updateComets)

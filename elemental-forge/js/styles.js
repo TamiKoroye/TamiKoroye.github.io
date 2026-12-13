@@ -496,7 +496,10 @@ STYLES.fire.tech.melee = T({ name: 'Fire Daggers', clip: ['dagger_in', 'dagger_o
   events: [[0.45, 'fire.dagger']] });
 // Fire Whip: HAND with the stick pulled away from the rival (draw back and lash): the arm draws back and the whip is
 // released on the swing, following the hand (whip_v overhead, whip_h across). fire.whip in elements.js.
-STYLES.fire.tech.whip = T({ name: 'Fire Whip', clip: ['whip_v', 'whip_h'], clipSpeed: 2.6, dur: 0.5, cost: 7, cancel: 0.7, move: 0.5, keys: K0,
+// (13 Dec, after the user's r57 recording: "the fire whip, too quick that i barely notice it is a whip and what it
+// does") the arm played at 2.6x its recording and the rope was out for about 0.3 s. The arm now plays at close to its
+// captured speed (the full draw back and lash), the rope pays out visibly and stays out for the follow-through.
+STYLES.fire.tech.whip = T({ name: 'Fire Whip', clip: ['whip_v', 'whip_h'], clipSpeed: 1.3, dur: 0.9, cost: 7, cancel: 0.7, move: 0.5, keys: K0,
   events: [[0.42, 'fire.whip']] });
 // Fire Bomb: in the air, LEG held: the fighter drives down feet first and explodes on landing (from the reference: a
 // leap that comes down in a dome of fire). The dive is in fighter.js, the blast is fire.bomb in elements.js.
