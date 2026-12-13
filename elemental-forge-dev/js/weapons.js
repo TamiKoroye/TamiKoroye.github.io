@@ -253,7 +253,7 @@ export class Weapons {
     const W = {
       f, el, kind, limb, ls, t: 0, tRel: -1, ext: 0, out: true, tech: opts.tech || null, life: opts.life || 1.6,
       len: opts.len ? Math.min(el === 'fire' ? 6.5 : 4.6, opts.len) : this.whipLen(f, el, kind, t, dist), dmg: opts.dmg ?? 8, knock: opts.knock ?? 7, level: opts.level ?? 1,
-      hitWin: opts.hitWin || 0.3, pts: Array.from({ length: N }, () => root.clone()), old: Array.from({ length: N }, () => root.clone()),
+      hitWin: opts.hitWin || 0.3, unroll: opts.unroll || 22, pts: Array.from({ length: N }, () => root.clone()), old: Array.from({ length: N }, () => root.clone()),
       prev: Array.from({ length: N }, () => root.clone()), rootPrev: root.clone(), vRoot: new THREE.Vector3(), dir: new THREE.Vector3(),
       hit: new Set(), frozen: !!opts.frozen, aim: this.B.aimDir(f, root, new THREE.Vector3()), tag: opts.tag || el + 'Whip', spin: kind === 'circle',
     };
@@ -336,7 +336,7 @@ export class Weapons {
     W.vRoot.lerp(_b.subVectors(root, W.rootPrev).divideScalar(Math.max(dt, 1e-3)), 0.5); W.rootPrev.copy(root);
     // reach: a short coil around the hand during the wind-up, full length from the release, none when drawn back
     const want = !W.out ? 0 : rel ? 1 : 0.4;
-    W.ext += (want - W.ext) * Math.min(1, dt * (rel && W.out ? 22 : W.out ? 9 : 11));
+    W.ext += (want - W.ext) * Math.min(1, dt * (rel && W.out ? W.unroll : W.out ? 9 : 11));   // (unroll: how fast the thrown rope pays out; the Fire Whip unrolls visibly)
     const seg = W.len * W.ext / (N - 1);
     // lay direction: the forearm, the hand's motion and, around the release, the aim
     const fd = this.limbDir(f, W.limb, W.ls, _c), sp = W.vRoot.length();

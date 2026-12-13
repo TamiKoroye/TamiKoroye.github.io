@@ -112,7 +112,8 @@ export class JetSet {
     let J = this.map.get(key);
     if (!J) {
       J = {
-        outer: makeFireTube(this.scene, 16, 10, { flow: 16, heat: 0.5, tipFade: 0.35, opacity: 0.6, core: 0xffa02a, mid: 0xf06414, edge: 0xc8280a }),
+        outer: makeFireTube(this.scene, 16, 10, { flow: 16, heat: 0.5, tipFade: 0.5, opacity: 0.4,   // (13 Dec: fainter, the flame licks from fighter.jetLicks give the plume its ragged edge)
+        core: 0xffa02a, mid: 0xf06414, edge: 0xc8280a }),
         body: makeFireTube(this.scene, 16, 9, { flow: 22, heat: 1, tipFade: 0.3, core: 0xffe85a, mid: 0xffa21c, edge: 0xf0500e }),
         core: makeFireTube(this.scene, 10, 7, { flow: 30, heat: 1, tipFade: 0.4, core: 0xfffbe0, mid: 0xffe680, edge: 0xffb02a }),
         k: 0, seed: Math.random() * 10,

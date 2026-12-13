@@ -194,11 +194,17 @@ export class Fighter {
   // when standing, so a point a few centimetres from it was on the shin, not the heel. The heel is now found on the
   // character's own mesh: in the rest pose, the lowest and rearmost vertex skinned to each foot, stored in the foot
   // bone's local space, so it turns with the foot through every pose (bent, pointed, tucked).
+  // (13 Dec, after the user's r57 recording: "when he does dodging, the flame appears weird on his heels") the heel
+  // was still found on the hidden mannequin's foot, so with a character worn the jets came out beside or above the
+  // visible heel. The heel is now found the same way on the worn character's own mesh and foot bone.
   heelPos(side, out = new THREE.Vector3()) {
     if (!this.hero) return this.footPos(side, out);
-    const bone = this.hero.bones['DEF-foot' + side];
-    if (!this._heelOff) this._heelOff = {};
-    if (this._heelOff[side] === undefined) this._heelOff[side] = findHeel(this.hero, side);
+    const O = this.outfit && this.outfit.root.visible ? this.outfit : null, key = O ? O : this.hero;
+    const bone = O ? O.bones[side === 'L' ? 'LeftFoot' : 'RightFoot'] : this.hero.bones['DEF-foot' + side];
+    if (!this._heelOff || this._heelOff.key !== key) this._heelOff = { key };
+    if (this._heelOff[side] === undefined) this._heelOff[side] = O
+      ? findHeelOn(O.meshes, bone, O.bones[side === 'L' ? 'LeftToeBase' : 'RightToeBase'])
+      : findHeel(this.hero, side);
     const o = this._heelOff[side];
     if (!o) return this.footPos(side, out);
     bone.updateWorldMatrix(true, false);
@@ -1139,8 +1145,11 @@ export class Fighter {
     for (const sd of ['L', 'R']) {
       const strike = punching && (this.techSide > 0 ? 'R' : 'L') === sd;
       if (!strike) continue;   // (18 Nov, after review: no flames on the fists at rest; they flare only on the strike)
-      const h = this.handPos(sd, _v2);
-      F.spawn('fire_flames', { pos: h, vel: _v.set(rand(-0.3, 0.3), rand(0.8, 1.6), rand(-0.3, 0.3)), size: strike ? [0.2, 0.26] : [0.16, 0.22], grow: 1.4, life: strike ? 0.18 : 0.18, f0: 8, f1: 30, fadeIn: 0.02, rot: rand(-0.4, 0.4) });
+      // (13 Dec, after the user's r57 recording: "flames are meant to be coming from fists too") the flame was spawned
+      // at the wrist, small and short-lived, and on the worn characters it was barely seen. It now wraps the fist
+      // itself (knuckles), bigger and lasting longer, with a trail behind the punch
+      const h = this.fistPos(sd, _v2);
+      for (let k = 0; k < 2; k++) F.spawn('fire_flames', { pos: _zx.copy(h).add(_qwv.set(rand(-0.05, 0.05), rand(-0.03, 0.05), rand(-0.05, 0.05))), vel: _v.set(rand(-0.4, 0.4), rand(0.9, 1.8), rand(-0.4, 0.4)), size: [0.26, 0.36], grow: 1.5, life: 0.28, f0: 8, f1: 30, fadeIn: 0.02, rot: rand(-0.4, 0.4) });
     }
   }
   // Fire's rocket jets (firefx JetSet): on the jump's blast-off and while JUMP holds the jets, straight down out of both
@@ -1160,6 +1169,7 @@ export class Fighter {
       for (const sd of ['L', 'R']) {
         const hp = this.heelPos(sd, _v2), s = sd === 'L' ? 1 : -1;
         this.jets.fire('f' + sd, hp, _fwd.copy(back).add(_zx.set(0, -0.35, 0)), 3.2 * ease + 0.4, 0.3);
+        this.jetLicks(hp, _fwd, 3.2 * ease + 0.4, dt);
         if (Math.random() < 0.85) {
           const d = rand(1.6, 3.0);
           this.world.fx.fire(_zx.copy(hp).addScaledVector(back, d).setY(hp.y - 0.1 * d), _fwd.copy(back).multiplyScalar(rand(2, 5)).addScaledVector(side, s * rand(1.5, 4)).add(_qwv.set(0, rand(0.6, 2), 0)), rand(0.45, 0.8), 0.32);
@@ -1168,11 +1178,23 @@ export class Fighter {
       burning = true;
     } else if (live && this.jetBurstT > 0 && !this.onGround) {
       // the jump: straight down out of both heels (a touch against the drift)
-      for (const sd of ['L', 'R']) this.jets.fire('f' + sd, this.heelPos(sd, _v2), _fwd.set(-this.vel.x * 0.04, -1, -this.vel.z * 0.04), 2.4, 0.21);
+      for (const sd of ['L', 'R']) { const hp = this.heelPos(sd, _v2); this.jets.fire('f' + sd, hp, _fwd.set(-this.vel.x * 0.04, -1, -this.vel.z * 0.04).normalize(), 2.4, 0.21); this.jetLicks(hp, _fwd, 2.4, dt); }
       burning = true;
     }
     if (burning) this.world.audio.jet('jet' + (this === this.world.fighters[0] ? 0 : 1), this.dodgeKind === 'rocket' && this.dodgeT > 0 ? 1 : 0.85, this.pos);
     this.jets.update(dt);
+  }
+  // (13 Dec, after the user's r57 recording: "when he does dodging, the flame appears weird on his heels") the jets
+  // were smooth tubes and read as rigid spikes fixed to the feet. Flame licks now pour out of the heel along the jet,
+  // spread and slow as they go, and billow out at its end, so the plume flickers and breaks up like real fire.
+  jetLicks(from, dir, len, dt) {
+    const F = this.world.fx.flip, n = Math.max(1, Math.round(dt * 60 * 3));
+    for (let k = 0; k < n; k++) {
+      const a = Math.random(), sp = rand(3, 6), r = 0.05 + a * 0.35;
+      F.spawn('fire_flames', { pos: _qi2.copy(from).addScaledVector(dir, len * a * 0.85).add(_qv2.set(rand(-r, r), rand(-r, r) * 0.6, rand(-r, r))),
+        vel: _qv3.copy(dir).multiplyScalar(sp).add(_qv2.set(rand(-1.2, 1.2), rand(0.4, 1.8), rand(-1.2, 1.2))), drag: 3.0,
+        size: [0.28 + a * 0.62, 0.34 + a * 0.74], grow: 2.0, life: rand(0.18, 0.32), f0: 4, f1: 30, fadeIn: 0.02, rot: rand(-0.9, 0.9) });
+    }
   }
   jumpFx(air) {
     const w = this.world;
@@ -1629,11 +1651,19 @@ const ARCH_H = 1.6;   // how high Water's ice arch lifts the bender off the floo
 const _up = new THREE.Vector3(0, 1, 0), _zx = new THREE.Vector3(), _qw = new THREE.Quaternion();
 const _axis = new THREE.Vector3(), _qwv = new THREE.Vector3(), _qi = new THREE.Quaternion(), _fwd = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const _heelT = new THREE.Vector3(), _heelD = new THREE.Vector3();
+const _qi2 = new THREE.Vector3(), _qv2 = new THREE.Vector3(), _qv3 = new THREE.Vector3();
 // the heel vertex of a foot on the hero's skinned mesh, in that foot bone's local space (see heelPos)
 function findHeel(hero, side) {
-  const name = 'DEF-foot' + side, toeName = 'DEF-toe' + side, p = new THREE.Vector3(), bindInv = new THREE.Matrix4();
-  for (const mesh of hero.meshes || []) {
-    const sk = mesh.skeleton, bi = sk.bones.findIndex(b => b.name === name), ti = sk.bones.findIndex(b => b.name === toeName);
+  const name = 'DEF-foot' + side, toeName = 'DEF-toe' + side;
+  return findHeelOn(hero.meshes, (b) => b.name === name, (b) => b.name === toeName);
+}
+// foot / toe: the bones themselves, or tests on a bone
+function findHeelOn(meshes, foot, toe) {
+  const isF = typeof foot === 'function' ? foot : (b) => b === foot, isT = typeof toe === 'function' ? toe : (b) => b === toe;
+  const p = new THREE.Vector3(), bindInv = new THREE.Matrix4();
+  for (const mesh of meshes || []) {
+    if (!mesh.isSkinnedMesh) continue;
+    const sk = mesh.skeleton, bi = sk.bones.findIndex(isF), ti = sk.bones.findIndex(isT);
     if (bi < 0 || ti < 0) continue;
     const g = mesh.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
     if (!pos || !si || !sw) continue;
