@@ -40,7 +40,20 @@ const waterFS = /* glsl */`
     float edge = max(smoothstep(uFoamFrom, uFoamFrom + 0.12, uv.y + n * 0.08), max(smoothstep(0.93, 1.0, uv.x), smoothstep(0.07, 0.0, uv.x)));
     col = mix(col, uFoam, edge);
     col += uHit * 0.35;
-    float a = uOpacity * (0.62 + band * 0.25 + streak * 0.2 + edge * 0.3);
+    // (14 Dec brief: "translucent blue-white appearance with realistic reflections, flowing textures, foam and spray")
+    // the sky mirrored at grazing angles (Fresnel), a sharp sun glint broken up by the flowing ripples, and a lift of
+    // the whole body toward blue-white; the water stays see-through face-on and turns bright and glassy at its edges
+    vec3 Nn = normalize(vN), Vv = normalize(vView);
+    float fres = pow(1.0 - facing, 3.0);
+    vec3 Rr = reflect(-Vv, Nn);
+    vec3 sky = mix(vec3(0.62, 0.78, 0.9), vec3(0.97, 0.99, 1.0), smoothstep(-0.3, 0.7, Rr.y));
+    col = mix(col, sky, fres * 0.6);
+    vec3 Hh = normalize(normalize(vec3(-0.35, 0.85, 0.4)) + Vv);
+    float sp = pow(max(dot(Nn, Hh), 0.0), 48.0) * (0.6 + 0.8 * n2);
+    float glint = smoothstep(0.35, 0.55, sp);
+    col = mix(col, vec3(1.0), glint * 0.85) + sp * 0.25;
+    col = mix(col, vec3(0.9, 0.96, 1.0), 0.12);
+    float a = uOpacity * (0.58 + band * 0.25 + streak * 0.2 + edge * 0.3 + fres * 0.18 + glint * 0.35);
     // ragged, dripping top edge
     if (uv.y > 0.93 + (n - 0.5) * 0.12) discard;
     gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));

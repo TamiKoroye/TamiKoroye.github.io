@@ -34,7 +34,7 @@ export function windMaterial(o = {}) {
 export class AirSkills {
   constructor(B) {
     this.B = B; this.world = B.world;
-    this.shots = []; this.bursts = []; this.funnels = new Map(); this.pulls = []; this.smothers = [];
+    this.shots = []; this.bursts = []; this.booms = []; this.funnels = new Map(); this.pulls = []; this.smothers = [];
     this.sphereGeo = new THREE.SphereGeometry(1, 20, 14);
     this.ringGeo = new THREE.TorusGeometry(1, 0.12, 6, 28);
     // a crescent: a band of a ring, lying flat, opening forward (+Z)
@@ -217,7 +217,73 @@ export class AirSkills {
   }
   // (6 Dec, after the Drive review: a rival hit by air flies a long way, trailing streaks and dust)
   trail(t) { this.trails.push({ t, life: 0.6 }); }
+  // ---------------------------------------------------------------- Crescent Boomerang (LEG, rival 4.5-7 m)
+  // (14 Dec brief, from the Flow Elements reference) the kick throws a wide crescent of wind that does not fly straight:
+  // it swings out to one side in a curve, cuts across the rival, carries on a few metres, turns and comes back along the
+  // other side to the bender's hand, where it breaks up. It strikes on the way out (7) and again on the way back (7, a
+  // stagger), so a rival who sidesteps the first pass can still be caught by the return.
+  boomerang(f, side) {
+    const w = this.world, t = f.target && !f.target.dead ? f.target : null;
+    const from = f.chestPos(new THREE.Vector3()), aim = t ? new THREE.Vector3(t.pos.x - f.pos.x, 0, t.pos.z - f.pos.z) : f.forward(new THREE.Vector3()).setY(0);
+    const reach = Math.min(10, Math.max(6, aim.length() + 2.5)); aim.normalize();
+    const m = this.body(this.bladeGeo, { opacity: 0.95, twist: 2, flow: 9, color: 0xe8f6ff }); m.scale.set(1.1, 1.3, 1.1);
+    const rib = w.fx.ribbons ? [w.fx.ribbons.start({ color: 0xcfe2ff, width: 0.2, life: 0.35, alpha: 0.9 }), w.fx.ribbons.start({ color: 0xcfe2ff, width: 0.2, life: 0.35, alpha: 0.9 })] : null;
+    this.booms.push({ f, m, rib, from, aim, side: side || 1, reach, t: 0, dur: 1.45, hitOut: false, hitBack: false, y: from.y - 0.25 });
+    w.audio.airBurst ? w.audio.airBurst(0.9, from) : w.audio.gust(0.9, from);
+  }
+  updateBooms(dt) {
+    const w = this.world;
+    for (const B of this.booms) {
+      B.t += dt; const u = Math.min(1, B.t / B.dur), f = B.f;
+      // out: a curve bowing to one side that passes through where the rival is, on past them 2.5 m; then it turns and
+      // comes back along a curve on the other side to the bender's chest (it passes the rival again within reach)
+      const t = f.target && !f.target.dead ? f.target : null, lat = new THREE.Vector3(B.aim.z, 0, -B.aim.x);
+      if (!B.R) B.R = t ? t.chestPos(new THREE.Vector3()) : B.from.clone().addScaledVector(B.aim, B.reach - 2.5);
+      if (!B.E) B.E = B.R.clone().addScaledVector(B.aim, 2.5);
+      const home = f.chestPos(new THREE.Vector3()), quad = (a, c, b, s) => new THREE.Vector3().copy(a).multiplyScalar((1 - s) * (1 - s)).addScaledVector(c, 2 * s * (1 - s)).addScaledVector(b, s * s);
+      let p;
+      if (u < 0.5) {
+        const s = u / 0.5, k = 0.72;
+        if (s < k) { const C = B.from.clone().lerp(B.R, 0.5).addScaledVector(lat, 2.4 * B.side); p = quad(B.from, C, B.R, s / k); }
+        else { const C = B.R.clone().lerp(B.E, 0.5).addScaledVector(lat, -0.6 * B.side); p = quad(B.R, C, B.E, (s - k) / (1 - k)); }
+      } else { const s = (u - 0.5) / 0.5, C = B.E.clone().lerp(home, 0.5).addScaledVector(lat, -2.0 * B.side); p = quad(B.E, C, home, s); }
+      p.y = B.y + Math.sin(u * Math.PI * 2) * 0.25;
+      const vel = B.prev ? p.clone().sub(B.prev).divideScalar(Math.max(dt, 1e-4)) : B.aim.clone(); B.prev = p.clone();
+      if (vel.lengthSq() > 1e-4) { B.m.position.copy(p); B.m.quaternion.setFromUnitVectors(_v.set(0, 0, 1), vel.clone().normalize()); B.m.rotateZ(B.side * 0.5); }
+      B.m.material.uniforms.uTime.value = B.t; B.m.material.uniforms.uOpacity.value = 0.95 * (u > 0.88 ? 1 - (u - 0.88) / 0.12 : 1);
+      if (B.rib) { const q = new THREE.Vector3(1, 0, 0).applyQuaternion(B.m.quaternion); B.rib[0].push(p.clone().addScaledVector(q, 1.0)); B.rib[1].push(p.clone().addScaledVector(q, -1.0)); }
+      if (Math.random() < 0.6) w.fx.wind(p.clone(), vel.clone().multiplyScalar(-0.05), 0.5, 0.25);
+      for (const t2 of w.fighters) {
+        if (t2 === f || t2.dead || t2.invuln > 0) continue;
+        const out = u < 0.5; if (out ? B.hitOut : B.hitBack) continue;
+        if (Math.hypot(t2.pos.x - p.x, t2.pos.z - p.z) < 1.25 && p.y > t2.pos.y - 0.2 && p.y < t2.pos.y + 2.2) {
+          if (out) B.hitOut = true; else B.hitBack = true;
+          w.combat.damage(t2, 7, vel.clone().setY(0).normalize(), f, 'airBlade', t2.chestPos(new THREE.Vector3()), out ? 4 : 7, out ? 0 : 1);
+        }
+      }
+      if (w.arena.solidAt(p, 0.1) && u > 0.05 && u < 0.95) { B.t = B.dur; }
+      if (B.t >= B.dur) { for (let i = 0; i < 8; i++) w.fx.wind(p.clone(), new THREE.Vector3(rand(-3, 3), rand(-1, 2), rand(-3, 3)), 0.5, 0.3); this.drop(B.m); if (B.rib) B.rib.forEach(r => r.release()); B.dead = true; }
+    }
+    this.booms = this.booms.filter(B => !B.dead);
+  }
+  // ---------------------------------------------------------------- Thousand Steps (DODGE again during an Air dodge)
+  // an afterimage left at each step: a pale column of wind the shape of the body, fading where he stood
+  afterimage(f) {
+    const w = this.world;
+    for (let i = 0; i < 5; i++) w.fx.puff(new THREE.Vector3(f.pos.x + rand(-0.08, 0.08), f.pos.y + 0.25 + i * 0.36, f.pos.z + rand(-0.08, 0.08)), new THREE.Vector3(0, 0.2, 0), i === 4 ? 0.34 : 0.42, 0.42, 0xdcecff, 0.55, 1.1);
+    w.fx.wind(f.pos.clone().setY(f.pos.y + 0.9), new THREE.Vector3(-f.vel.x * 0.2, 0.3, -f.vel.z * 0.2), 0.8, 0.3);
+    w.fx.dust(new THREE.Vector3(f.pos.x, f.groundY, f.pos.z), 4, 1.4, 0xd6ccbc);
+  }
+  // ---------------------------------------------------------------- Tailwind (DODGE held 0.5 s)
+  tailwind(f, dt) {
+    const w = this.world;
+    // wind wound round the legs, streaming back along the run
+    if (Math.random() < 0.7) for (const s of ['L', 'R']) { const p = f.footPos(s, new THREE.Vector3()); p.y += 0.25; w.fx.wind(p, new THREE.Vector3(-f.vel.x * 0.35 + rand(-0.4, 0.4), rand(0.2, 0.8), -f.vel.z * 0.35 + rand(-0.4, 0.4)), 0.55, 0.3); }
+    if (Math.hypot(f.vel.x, f.vel.z) > 4 && Math.random() < 0.3 && f.onGround) w.fx.dust(new THREE.Vector3(f.pos.x, f.groundY, f.pos.z), 2, 1.2, 0xd6ccbc);
+  }
   update(dt) {
+    this.updateBooms(dt);
+    for (const f of this.world.fighters) if (f.tailwindT > 0) this.tailwind(f, dt);
     for (const W of this.wraps) {
       W.t += dt; const k = W.t / 0.45, f = W.f;
       W.m.position.set(f.pos.x, f.pos.y + 0.95, f.pos.z); W.m.rotation.set(W.tilt, W.m.rotation.y + W.spin * dt * 14, W.tilt * 0.5);
@@ -309,6 +375,7 @@ export class AirSkills {
     for (const F of this.funnels.values()) this.drop(F.cone);
     for (const S of this.smothers) { this.drop(S.m); this.drop(S.m2); this.drop(S.core); if (S.t) S.t.restrainT = 0; }
     for (const W of this.wraps) this.drop(W.m); this.wraps = []; this.trails = [];
+    for (const B of this.booms) { this.drop(B.m); if (B.rib) B.rib.forEach(r => r.release()); } this.booms = [];
     this.shots = []; this.bursts = []; this.pulls = []; this.funnels.clear(); this.smothers = [];
   }
 }

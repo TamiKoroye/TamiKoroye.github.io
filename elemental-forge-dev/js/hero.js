@@ -372,13 +372,14 @@ export class Hero {
       // floor, and on the hooded characters the head disappeared behind the shoulders on every rock hit. Stomach Hit
       // recoils with the chest at most about 45 degrees forward and the head up)
       const heavy = f.action === 'stagger';
-      const cut = f.cutClip && has(f.cutClip) ? (hlx > 0.3 && has(f.cutClip + '_M') ? f.cutClip + '_M' : f.cutClip) : null;
+      const cutM = f.cutMirror === true || f.cutMirror === false ? f.cutMirror : hlx > 0.3;   // (14 Dec: mirrored to the side the cut landed on)
+      const cut = f.cutClip && has(f.cutClip) ? (cutM && has(f.cutClip + '_M') ? f.cutClip + '_M' : f.cutClip) : null;
       const n = cut || (heavy ? (Math.abs(hlx) > 0.45 && has('hit_big') ? (hlx > 0 ? 'hit_big_M' : 'hit_big') : has('hit_stomach') ? (hlx > 0.15 ? 'hit_stomach_M' : 'hit_stomach') : has('hit_body') ? 'hit_body' : 'hit_b') : f.headHit && has('hit_head') ? (hlx > 0 ? 'hit_head_M' : 'hit_head') : f.hitAlt ? 'hit_b' : 'hit_a');   // a punch snaps the head back (Head Hit)
       // several hits landing together (a punch and its fireball, a whip's two lashes) are one reaction: within
       // 0.3 s of a reaction starting, the clip already playing continues instead of switching or restarting
-      const recent = /^hit_/.test(this.curName || '') && this.clock - (this.reactAt || -9) < 0.3 && !(heavy && !/^hit_(big|body|stomach)/.test(this.curName)) && !(cut && !this.curName.startsWith(cut.replace(/_M$/, '')));
+      const recent = /^hit_/.test(this.curName || '') && this.clock - (this.reactAt || -9) < 0.3 && !(heavy && !/^hit_(big|body|stomach)/.test(this.curName)) && !(cut && (this.curName.split('|')[0] !== cut || (f.hitN !== this.cutSeen && this.clock - (this.reactAt || -9) > 0.12)));   // (14 Dec: each dagger cut restarts its own reaction; two blades landing together stay one)
       if (recent) { clip = this.curName.split('|')[0]; ts = this.cur.timeScale; wU = wL = 0; fade = 0.1; }
-      else if (has(n)) { clip = n; ts = cut ? (heavy ? 1.6 : 1.5) : heavy ? 1.15 : /^hit_head/.test(n) ? 2.0 : 1.35; wU = wL = 0; fade = 0.1; if (f.actionT < dt * 1.5 || (this.curName || '').split('|')[0] !== n) { restart = true; this.reactAt = this.clock; } }
+      else if (has(n)) { clip = n; ts = cut ? (/^hit_big/.test(n) ? 1.8 : heavy ? 1.6 : 1.5) : heavy ? 1.15 : /^hit_head/.test(n) ? 2.0 : 1.35; wU = wL = 0; fade = 0.1; if ((f.actionT < dt * 1.5 && !cut) || (cut && f.hitN !== this.cutSeen) || (this.curName || '').split('|')[0] !== n) { restart = true; this.reactAt = this.clock; this.cutSeen = f.hitN; } }
       else { clip = f.hitAlt ? 'Hit_Head' : 'Hit_Chest'; wU = wL = 0; if (this.curName !== clip || f.actionT < dt * 1.5) restart = true; ts = 1.2; fade = 0.05; }
       // (13 Dec, after the user's r57 recording: "the legs too when hit ... they move weird") a blow that drives the
       // fighter back slides the body 1.8 to 5.5 m while the reaction clip keeps both feet planted, so the fighter skated.

@@ -162,7 +162,7 @@ export class Fighter {
     this.yaw = this.faceYaw = this.prevFace = yaw; this.spinYaw = 0;
     this.hp = this.maxHp; this.en = this.maxEn; this.dead = false;
     this.action = null; this.tech = null; this.guarding = false; this.holding = false; this.charging = false; this.handHoldT = this.legHoldT = -1;
-    this.dodgeT = 0; this.stunT = 0; this.invuln = 0; this.flash = 0; this.counterT = 0; this.lungeT = 0; this.restrainT = 0; this.airJumps = 0; if (this.wall && this.wall.slab) this.world.scene.remove(this.wall.slab); this.wall = null;
+    this.dodgeT = 0; this.stunT = 0; this.invuln = 0; this.flash = 0; this.counterT = 0; this.lungeT = 0; this.restrainT = 0; this.spout = null; this.joltT = 0; this.airJumps = 0; if (this.wall && this.wall.slab) this.world.scene.remove(this.wall.slab); this.wall = null;
     this.endMob(); this.highJump = false; this.jetFuel = 0; this.dodgeHoldT = -1;
     for (const k in this.buf) this.buf[k] = 0;
     this.tumble.quaternion.identity(); this.tumble.position.y = 0.6;
@@ -366,6 +366,26 @@ export class Fighter {
         if (this.buf.leg && this.en >= 15 && (this.captureCd || 0) <= 0) { this.buf.leg = 0; this.captureCd = 4; if (B.weapons.capture(this)) this.en -= 15; }
       }
       this.captureCd = (this.captureCd || 0) - dt;
+      // (14 Dec brief, Air) Thousand Steps: DODGE pressed again while the Air dodge (the whirlwind glide or a flip) is
+      // carrying him: three blurred steps in quick succession, each about 3.5 m, zigzagging toward the stick's way (or,
+      // without the stick, in toward the rival and round to their side), an afterimage left where each step began.
+      // Protected throughout. Once per dodge.
+      if (this.el === 'air' && this.buf.dodge && this.dodgeT > 0 && (this.dodgeKind === 'glide' || this.dodgeKind === 'flip') && this.dodgeDur - this.dodgeT > 0.12 && !this.stepsUsed && this.en >= 10) {
+        this.buf.dodge = 0; this.stepsUsed = true; this.en -= 10;
+        const tg = this.target && !this.target.dead ? this.target : null;
+        let dx = inp.mx, dz = inp.mz;
+        if (Math.hypot(dx, dz) < 0.3) { if (tg) { dx = tg.pos.x - this.pos.x; dz = tg.pos.z - this.pos.z; } else { dx = Math.sin(this.faceYaw); dz = Math.cos(this.faceYaw); } }
+        const l = Math.hypot(dx, dz) || 1; this.stepBase = new THREE.Vector3(dx / l, 0, dz / l); this.stepN = 0;
+        this.dodgeKind = 'steps'; this.dodgeDur = 0.54; this.dodgeT = 0.54; this.invuln = Math.max(this.invuln, 0.6); this.action = null; this.tech = null;
+        w.popup(this, 'THOUSAND STEPS', true); w.audio.gust(0.8, this.pos);
+      }
+      // (14 Dec brief, Air) Tailwind: DODGE kept held 0.5 s (the dodge it started carries on): the wind gathers at the
+      // legs and drives him 45 % faster for 6 s (14 s cooldown)
+      if (this.el === 'air' && this.dodgeHoldT > 0.5 && !(this.tailwindT > 0) && (this.tailwindCd || 0) <= this.time && this.en >= 15) {
+        this.tailwindT = 6; this.tailwindCd = this.time + 14; this.en -= 15; w.popup(this, 'TAILWIND', true); w.audio.gust(1.0, this.pos);
+        for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; w.fx.wind(new THREE.Vector3(this.pos.x + Math.cos(a) * 0.6, this.groundY + 0.3, this.pos.z + Math.sin(a) * 0.6), new THREE.Vector3(-Math.sin(a) * 4, 1.5, Math.cos(a) * 4), 0.6, 0.4); }
+      }
+      if (this.dodgeT <= 0) this.stepsUsed = false;
       if (this.input.roll) this.buf.dodge = 0.2;   // the AI asks for a roll directly
       if (this.buf.dodge && this.dodgeCd <= 0 && this.free('dodge') && !this.charging) {
         const T = st.tech;
@@ -433,6 +453,8 @@ export class Fighter {
       // queued for the next opening instead of replacing this one in the same frame
       // with both waiting, the opposite of the last strike goes first, so alternating presses (hand, leg, hand, leg)
       // come out alternating even when a slow strike's recovery lets both queue up
+      // (14 Dec) HAND while the Blood Grip holds the rival up: the Blood Hurl
+      if (this.el === 'water' && this.buf.hand && this.action === 'tech' && this.tech === st.tech.bloodGrip && st.tech.bloodHurl && B.water.grips.some(G => G.f === this && G.held && !G.hurled)) { this.buf.hand = 0; this.startTech(st.tech.bloodHurl, 1, true); }
       const handFirst = this.buf.hand && (!this.buf.leg || (this.lastStrike ? this.lastStrike === 'leg' : this.buf.hand <= this.buf.leg));
       let struck = false;
       if (this.buf.hand && handFirst && !this.charging && canStrike) {
@@ -455,6 +477,10 @@ export class Fighter {
       // running fast, the Running Kick)
       if (this.buf.leg && this.el === 'air' && this.onGround && !this.charging && canStrike && st.tech.airBlades && this.airDist() > 7 && this.speedNorm <= 0.45 && this.en >= st.tech.airBlades.cost) {
         this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.startTech(st.tech.airBlades, this.handSide = -this.handSide, true);
+      }
+      // (14 Dec) Air: LEG tap with the rival 4.5 to 7 m away: the Crescent Boomerang (3 s cooldown; otherwise the kicks)
+      if (this.buf.leg && this.el === 'air' && this.onGround && !this.charging && canStrike && st.tech.boomerang && this.airDist() > 4.5 && this.airDist() <= 7 && (this.boomCd || 0) <= this.time && this.speedNorm <= 0.45 && this.en >= st.tech.boomerang.cost) {
+        this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.boomCd = this.time + 3; this.startTech(st.tech.boomerang, this.handSide = -this.handSide, true);
       }
       // (2 Dec) Water: LEG tap with the rival beyond 8 m on the floor throws the Water Disc (closer in, the kicks as before).
       // Within 1.2 s of a kick the chain carries on instead: a kick often throws the rival past 8 m, and the disc then
@@ -569,7 +595,10 @@ export class Fighter {
           const close = this.airDist() > 0 && this.airDist() < 5;
           // (2 Dec) held 1 s with the rival within 4 m: the Ice Prison (10 s cooldown); further off, the ice columns
           const near = this.airDist() > 0 && this.airDist() < 4 && st.tech.icePrison && (this.prisonCd || 0) <= this.time;
-          if (inp.specialHeld && this.spT < 1.0) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, 'OCTOPUS SLAM', false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, near ? 'ICE PRISON' : 'ICE COLUMNS', false); }
+          // (14 Dec) held 2 s: the Blood Grip on a rival within 10 m (16 s cooldown)
+          const grip = st.tech.bloodGrip && this.airDist() > 0 && this.airDist() < 10 && (this.gripCd || 0) <= this.time && this.en >= st.tech.bloodGrip.cost;
+          if (inp.specialHeld && this.spT < 2.0) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, 'WATER TENTACLES', false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, near ? 'ICE PRISON' : 'ICE COLUMNS', false); if (was < 2.0 && this.spT >= 2.0 && grip) w.popup(this, 'BLOOD GRIP', false); }
+          else if (this.spT >= 2.0 && grip) { this.spT = -1; this.gripCd = this.time + 16; this.startTech(st.tech.bloodGrip, 1); }
           else {
             const top = this.spT >= 1.0, cols = top && !near && st.tech.iceColumns, pris = top && near;
             // (7 Dec, after review) held 0.3 s: the Octopus Slam at any distance (12 s cooldown); it replaces the water
@@ -606,9 +635,12 @@ export class Fighter {
       // LEG held -> gather force, release for the element's charged technique
       if (this.legHoldT >= 0) {
         if (!inp.legHeld) {
-          if (this.charging) { this.charging = false; if (this.chargeT >= 0.3 && this.legHoldT >= 0.85) this.startTech(st.tech.stomp && this.onGround ? st.tech.stomp : st.tech.charged, 1); }   // judged on the whole hold, so a kick's hit-stop cannot eat it
+          if (this.charging) { this.charging = false; if (this.chargeT >= 0.3 && this.legHoldT >= 0.85) this.startTech(st.tech.stomp && this.onGround ? (this.el === 'earth' && st.tech.lavaRift && Math.min(this.airDist(), this.legD0 ?? 99) > 8 && this.en >= st.tech.lavaRift.cost ? st.tech.lavaRift : st.tech.stomp) : st.tech.charged, 1); }   // judged on the whole hold, so a kick's hit-stop cannot eat it
           this.legHoldT = -1;
         } else {
+          // the range when LEG went down: Lava Rift needs the rival far away both then and at release, so a tap kick
+          // that knocks a mid-range rival back during the charge still gives Earth Sinking
+          if (this.legHoldT === 0) this.legD0 = this.airDist();
           this.legHoldT += dt;
           // a held LEG starts gathering force straight away: a kick that has not landed yet is abandoned
           const K = this.tech, kev = K && K.events && K.events.length ? K.events[0][0] : 0.3;
@@ -685,6 +717,8 @@ export class Fighter {
     // on the ground a strike is delivered from planted feet: at most a shuffle (the running kick, whose clip steps
     // forward, keeps its own speed)
     if (A && !A.soft && !A.react && this.onGround && !this.mob && !(this.tech && this.tech.travels)) maxSpeed = Math.min(maxSpeed, 1.0);
+    this.tailwindT = Math.max(0, (this.tailwindT || 0) - dt);
+    if (this.tailwindT > 0 && this.el === 'air') maxSpeed *= 1.45;
     if (this.stunT > 0 || restrained) maxSpeed = 0;
     if (this.launchPrepT > 0) maxSpeed = 0;   // (crouched for the Earth Launch)
     if (this.armour) maxSpeed *= 0.8;   // (20 Nov) the weight of the Rock Armour
@@ -701,6 +735,16 @@ export class Fighter {
         const gsp = 5.5 + 12 * k;   // (21 Nov, after review: "dodge easily": was 4 + 9 * k)
         this.vel.x = this.dodgeDir.x * gsp; this.vel.z = this.dodgeDir.z * gsp;
         this.vel.y = (0.7 - (this.pos.y - this.groundY)) * 6 + 21 * dt; this.onGround = false;
+      } else if (this.dodgeKind === 'steps') {
+        // three steps of 0.18 s: each a burst at full speed easing to almost nothing, the next turned the other way
+        const el = this.dodgeDur - this.dodgeT, n = Math.min(2, Math.floor(el / 0.18)), u = (el - n * 0.18) / 0.18;
+        if (n >= this.stepN) { this.stepN = n + 1; w.bending.air.afterimage(this); this.stepSide = n === 1 ? -1 : 1; }
+        const b = this.stepBase, lat = (this.stepSide || 1) * (n === 2 ? 0.2 : 0.6), sx = b.x + b.z * lat, sz = b.z - b.x * lat, sl = Math.hypot(sx, sz) || 1;
+        let sp = 52 * (1 - u) * (1 - u);   // (about 3.1 m a step)
+        const tg = this.target && !this.target.dead ? this.target : null;
+        if (tg && Math.hypot(tg.pos.x - this.pos.x, tg.pos.z - this.pos.z) < 1.4) sp = Math.min(sp, 3);   // (stops at the rival, not through them)
+        this.vel.x = sx / sl * sp; this.vel.z = sz / sl * sp; if (this.onGround) this.vel.y = 0;
+        if (tg) this.faceYaw = Math.atan2(tg.pos.x - this.pos.x, tg.pos.z - this.pos.z);
       } else if (this.dodgeKind === 'flip') {
         // Air's corkscrew / cartwheel: along the stick (or the clip's path), fastest at the start, a small hop
         const u = 1 - this.dodgeT / this.dodgeDur, fsp = this.flipSpeed * 2 * (1 - u);   // fastest at the start: a dodge gets away first
@@ -773,12 +817,33 @@ export class Fighter {
     const alt = this.pos.y - this.groundY;
     // (M9: the water wraps round the body as well as under the feet, and lifts the bender higher: up to about 6.5 m;
     //  from up there DODGE slides down on an ice arch and strikes go on over it)
-    if (this.el === 'water' && live && !restrained && !this.onGround && inp.jumpHeld && this.jetFuel > 0 && this.en > 1 && this.dodgeT <= 0 && !this.mob && !(this.A && this.A.react) && alt < 6.5) {
+    // (14 Dec brief) the Water Spout: JUMP kept held on the column for 0.55 s turns it into a tall column of water that
+    // keeps circulating under the bender and carries him: he rides about 4.6 m up (as high as the column lifted him before) for up to 6 s, the stick moves the
+    // spout across the floor, and his upper body is free (HAND, LEG and SPECIAL strike from up there). JUMP tapped again,
+    // a heavy blow, the energy running out or the time ending collapses it into splashes and spray and he drops; DODGE
+    // slides down off it on the ice arch. Water draws 7 energy a second while it stands. (water2.js spout draws it.)
+    this.spoutCd = (this.spoutCd || 0) - dt;
+    if (this.el === 'water' && live && !restrained && !this.spout && !this.onGround && inp.jumpHeld && (this.waterJetT || 0) > 0.55 && this.spoutCd <= 0 && this.en >= 20 && this.dodgeT <= 0 && !this.mob && !(this.A && this.A.react)) {
+      this.spout = { t: 0, life: 6 }; this.en -= 10; this.waterJetT = 0; this.jumpReleased = false; B.water.spoutStart(this); w.popup(this, 'WATER SPOUT', true);
+    }
+    if (this.spout) {
+      const S = this.spout; S.t += dt; this.en -= 7 * dt;
+      if (!inp.jumpHeld) this.jumpReleased = true;
+      const end = S.t > S.life || this.en < 1 || this.dead || restrained || (this.A && this.A.react) || this.dodgeT > 0 || this.el !== 'water' || (this.jumpReleased && this.buf.jump && S.t > 0.4);
+      if (end) { if (this.buf.jump) this.buf.jump = 0; this.spoutEnd(); }
+      else {
+        const H = 4.6 + Math.sin(S.t * 1.3) * 0.15, rise = Math.min(1, S.t / 0.5);
+        this.vel.y = (H - alt) * 5 * rise + (1 - rise) * this.vel.y + 21 * dt;   // (gravity is applied below as usual)
+        const sp = 5.5, k = 1 - Math.exp(-3 * dt); this.vel.x += (mx * sp - this.vel.x) * k; this.vel.z += (mz * sp - this.vel.z) * k;
+        this.highJump = true; this.airJumps = 9; this.jetFuel = 0; this.buf.jump = 0;
+      }
+    }
+    if (this.el === 'water' && live && !restrained && !this.spout && !this.onGround && inp.jumpHeld && this.jetFuel > 0 && this.en > 1 && this.dodgeT <= 0 && !this.mob && !(this.A && this.A.react) && alt < 6.5) {
       this.jetting = true; this.waterJetT = (this.waterJetT || 0) + dt; if (this.waterJetT > 0.12) this.highJump = true; this.jetFuel -= dt * 0.7; this.en -= 20 * dt;   // (a quick tap of JUMP stays an ordinary jump)
       this.vel.y = Math.min(this.vel.y + 34 * (1 - alt / 7) * dt, 6.5);
       this.vel.x += mx * 10 * dt; this.vel.z += mz * 10 * dt;
       B.weapons.selfColumn(this, alt);
-    } else if (this.el === 'water') B.weapons.selfColumn(this, -1);
+    } else if (this.el === 'water' || this._col) B.weapons.selfColumn(this, -1);
     // (20 Nov, after review: "the jump should last longer ... not as long as Air, but a little longer") a tap keeps the
     // heel jets burning for 0.5 s after take-off on its own (autoJetT), and holding JUMP has 1.1 s of fuel (was 0.8 s)
     this.autoJetT = Math.max(0, (this.autoJetT || 0) - dt);
@@ -895,12 +960,17 @@ export class Fighter {
       rocketRoll = this.action === 'tech' ? Math.sign(lx || 1) * 0.25 * jolt * ease * Math.min(1, Math.abs(lx) * 1.4) : 0;
       rocketPitch = (this.action === 'tech' ? lz * 0.2 + 0.1 : 0.14) * jolt * ease;
     }
+    if (this.spout) {
+      // balancing on the spout: the body sways gently over the moving column and leans into its drift
+      const t = this.spout.t, vl = this.vel.x * Math.cos(this.yaw) - this.vel.z * Math.sin(this.yaw), vf = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw);
+      rocketRoll += Math.sin(t * 1.9) * 0.06 - vl * 0.018; rocketPitch += Math.sin(t * 1.4 + 1) * 0.045 + vf * 0.02;
+    }
     const kw = 1 - Math.exp(-14 * dt);
     this.wallRoll = (this.wallRoll || 0) + (wantRoll + rocketRoll - (this.wallRoll || 0)) * kw; this.wallPitch = (this.wallPitch || 0) + (wantPitch + rocketPitch - (this.wallPitch || 0)) * kw;
     if (Math.abs(this.wallRoll) > 1e-3 || Math.abs(this.wallPitch) > 1e-3) {
       this.root.quaternion.setFromAxisAngle(_up, this.yaw).multiply(_qw.setFromAxisAngle(_zx.set(0, 0, 1), this.wallRoll)).multiply(_qw.setFromAxisAngle(_zx.set(1, 0, 0), this.wallPitch));
     }
-    if (this.hero) { this.root.updateMatrixWorld(true); this.hero.drive(this, dt); this.floorGuard(dt); this.lookAtFoe(dt); if (this.outfit) this.outfit.update(); }
+    if (this.hero) { this.root.updateMatrixWorld(true); this.hero.drive(this, dt); this.floorGuard(dt); this.lookAtFoe(dt); if (this.outfit) this.outfit.update(); this.hitJolt(dt); }
     this.fireJets(dt);
     this.recLimbs();
     const f = this.flash, ch = this.charging ? Math.min(1, this.chargeT / 0.55) * (0.15 + 0.1 * Math.sin(this.time * 30)) : 0;
@@ -911,6 +981,29 @@ export class Fighter {
   // The eyes stay on the rival (18 Nov, after review: in some clips, the boxer's stance and mid-combat turns, the head
   // looked off to the side). After the clip is applied, the neck and head are turned together towards the rival, at
   // most 70 degrees and up / down 25, smoothed; off while down, getting up or knocked out.
+  // (14 Dec) the jolt of a blow, laid over whatever reaction clip is playing: over 0.3 s the chest and neck are driven
+  // back along the blow (a sharp bend in the first 0.06 s, easing out) and twisted so the side that was struck goes
+  // back. On the visible character (outfit) when one is worn, else on the mannequin.
+  hitJolt(dt) {
+    if (!(this.joltT > 0) || this.dead || !this.joltV) return;
+    this.joltT -= dt;
+    const u = 1 - Math.max(0, this.joltT) / 0.3, k = (u < 0.2 ? u / 0.2 : 1 - smooth01((u - 0.2) / 0.8)) * (this.joltA || 1);
+    const O = this.outfit, H = this.hero;
+    const bones = O ? [O.bones.Spine1, O.bones.Spine2, O.bones.Neck] : [H.bones['DEF-spine002'], H.bones['DEF-spine003'], H.bones['DEF-neck']];
+    const d = _v.set(this.joltV.x, 0, this.joltV.z); if (d.lengthSq() < 1e-4) return; d.normalize();
+    const axis = _v2.set(0, 1, 0).cross(d).normalize();   // tilting about up x dir carries the chest along the blow
+    const r = this.joltP ? _vd.set(this.joltP.x - this.pos.x, 0, this.joltP.z - this.pos.z) : _vd.set(0, 0, 0);
+    const tw = Math.sign(-r.z * d.x + r.x * d.z) || 0;   // (up x r) . d: the struck side turns along the blow
+    const share = [0.45, 0.35, 0.2];
+    bones.forEach((b, i) => {
+      if (!b || !b.parent) return;
+      b.parent.updateWorldMatrix(true, false);
+      const pq = b.parent.getWorldQuaternion(_qa), wq = _qb.copy(pq).multiply(b.quaternion);
+      const rot = _qc.setFromAxisAngle(axis, 0.42 * k * share[i]).multiply(_qd.setFromAxisAngle(_up, 0.5 * tw * k * share[i]));
+      b.quaternion.copy(pq.invert()).multiply(rot.multiply(wq));
+    });
+    if (O) O.root.updateMatrixWorld(true); else this.root.updateMatrixWorld(true);
+  }
   lookAtFoe(dt) {
     const h = this.hero, t = this.target, head = h && h.bones['DEF-head'], neck = h && h.bones['DEF-neck'];
     // (1 Dec, after review: "the unnatural head twist during dodging") in Fire's jet dodge the body faces and banks into
@@ -1072,6 +1165,11 @@ export class Fighter {
     this.jumpFx(true);
   }
 
+  spoutEnd() {
+    if (!this.spout) return;
+    this.spout = null; this.spoutCd = 1.5; this.airJumps = 9; this.highJump = true;
+    if (this.world.bending && this.world.bending.water) this.world.bending.water.spoutCollapse(this);
+  }
   endMob() { if (!this.mob) return; if (this.world.bending && this.world.bending.weapons) this.world.bending.weapons.surfEnd(this.mob); this.mob = null; }
   // sets the fighter's velocity while a mobility mode is active; returns false to fall back to normal movement
   mobMove(dt, mx, mz) {
@@ -1356,7 +1454,7 @@ export class Fighter {
     this.flash = 1;
     this.vel.x += dir.x * knock; this.vel.z += dir.z * knock;
     if (level >= 1) this.vel.y = Math.max(this.vel.y, level === 2 ? 4.5 : 2.5);
-    this.hitDir = dir.clone(); this.koDir = dir.clone(); this.hitAlt = !this.hitAlt; if (this.wall) this.wallOff(true);
+    this.hitDir = dir.clone(); this.koDir = dir.clone(); this.hitAlt = !this.hitAlt; this.hitN = (this.hitN || 0) + 1; if (this.wall) this.wallOff(true);
     if (this.hp <= 0) { this.die(dir); return; }
     const wasDodging = this.dodgeT > 0;
     this.endHold(); this.charging = false; this.legHoldT = -1; this.lungeT = 0; this.dodgeT = 0;
@@ -1372,7 +1470,16 @@ export class Fighter {
     // cut or stab of the Fire Daggers doubles the body over the blow (Mixamo Stomach Hit); the Fire Blade's spinning
     // slash drives it back, doubled over (Big Stomach Hit). hero.js plays them, mirrored to the side the blow came from.
     const M = src && src.style && src.style.tech.melee, cut = T && M && (T === M || T.variantOf === M) ? T.clip : null;
-    this.cutClip = cut && level < 2 ? (/blade_spin/.test(cut) ? 'hit_stomach_big' : 'hit_stomach') : null;
+    this.cutClip = cut && level < 2 ? (/blade_spin/.test(cut) ? 'hit_stomach_big' : /dagger_(in|out)/.test(cut) ? 'hit_big' : 'hit_stomach') : null;
+    // (14 Dec brief: Fire Daggers "improve the opponent's reactions so the strikes visibly connect") a slash across the
+    // body (the inward and outward cuts) turns the body away from the side it landed on (Big Side Hit, mirrored to that
+    // side); the stab doubles it over (Stomach Hit); every cut also jolts the chest back from the point of contact
+    // (hitJolt, after the clip pose), so the blade is seen to land
+    if (this.joltAt) {
+      const lat = (this.joltAt.x - this.pos.x) * Math.cos(this.yaw) - (this.joltAt.z - this.pos.z) * Math.sin(this.yaw);
+      this.cutMirror = Math.abs(lat) > 0.05 ? lat < 0 : this.hitAlt;
+      this.joltP = this.joltAt; this.joltV = this.joltDir; this.joltA = this.joltK || 1; this.joltT = 0.3; this.joltAt = null;
+    } else if (level <= 1 && dir.lengthSq() > 0.01) { this.joltP = this.chestPos(new THREE.Vector3()).addScaledVector(dir, -0.3); this.joltV = dir.clone(); this.joltA = level === 1 ? 0.8 : 0.55; this.joltT = 0.3; this.cutMirror = null; }
     if (wasDodging && level >= 0 && this.action !== 'down' && this.action !== 'getup') { level = 2; this.downClip = 'trip'; }
     // (18 Nov, second review: Fall Flat and Hit To Head pitch the body forward, onto the face; struck from the front
     //  that read as a leap into the blow. A blow from the front now knocks the fighter backwards (Knocked Down); Fall
@@ -1392,7 +1499,7 @@ export class Fighter {
     if (this.action === 'down' || this.action === 'getup') {
       this.vel.y = Math.min(this.vel.y, 0); this.startAction('down'); this.floorHit = true; this.actionT = this.A.dur * 0.5; this.invuln = 0.5; return;
     }
-    if (level >= 1) this.endMob();
+    if (level >= 1) { this.endMob(); this.spoutEnd(); }
     if (level === 2) {
       this.startAction('down'); this.stunT = 0; this.invuln = 0.9; this.onGround = false;
       // the longer falls get longer on the floor (time added before the get-up), so they play near their captured pace
