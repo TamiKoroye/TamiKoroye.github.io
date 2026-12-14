@@ -623,7 +623,7 @@ for (const k of ['earth', 'fire', 'water']) { const L = STYLES[k].loco; L.walk *
 // throwing push of both arms that flings them across the arena.
 STYLES.water.tech.bloodGrip = T({ name: 'Blood Grip', clip: 'magic_2h', clipSpeed: 0.9, keepDur: true, dur: 1.9, cost: 40, cancel: 0.97, move: 0, keys: K0, rawTiming: true, events: [[0.01, 'water.bloodGrip']] });
 STYLES.water.tech.bloodHurl = T({ name: 'Blood Hurl', clip: 'air_push', clipSpeed: 0.9, dur: 0.62, cost: 0, cancel: 0.9, move: 0, keys: K0, events: [[0.3, 'water.bloodHurl']] });
-// (14 Dec brief) Lava Rift (Earth, LEG held and let go with the rival beyond 6 m): a heavy stamp that splits the ground
+// (14 Dec brief) Lava Rift (Earth, LEG held and let go with the rival beyond 8 m): a heavy stamp that splits the ground
 // toward the rival and fills the fracture with molten rock (lava.js)
 STYLES.earth.tech.lavaRift = T({ name: 'Lava Rift', clip: 'earth_stomp', dur: 1.0, cost: 28, cancel: 0.85, move: 0, keys: K0, events: [[0.42, 'earth.lavaRift']] });
 // (14 Dec brief, Air from the Flow Elements reference) Crescent Boomerang: LEG tapped with the rival 4.5 to 7 m away,

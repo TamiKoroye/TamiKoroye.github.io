@@ -3,7 +3,7 @@
 // smoke, sparks and persistent molten terrain. Lava must look distinct from fire: thick, heavy, viscous, glowing molten
 // interior, darker cooling surfaces."
 //
-// Earth, LEG held and let go with the rival more than 6 m away (closer, the held LEG is still Earth Sinking). The
+// Earth, LEG held and let go with the rival more than 8 m away (closer, the held LEG is still Earth Sinking). The
 // bender stamps; a fracture runs from in front of him toward the rival at 14 m/s, slightly zigzagging, its edges
 // heaved up as broken slabs. Molten rock wells up along it as a thick, bulging river (lavaMaterial: slow-moving
 // glowing cracks between dark crust plates, hottest down the middle). Every 1.3 m or so it erupts: heavy blobs of lava

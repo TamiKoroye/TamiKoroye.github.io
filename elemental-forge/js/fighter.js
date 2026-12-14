@@ -635,7 +635,7 @@ export class Fighter {
       // LEG held -> gather force, release for the element's charged technique
       if (this.legHoldT >= 0) {
         if (!inp.legHeld) {
-          if (this.charging) { this.charging = false; if (this.chargeT >= 0.3 && this.legHoldT >= 0.85) this.startTech(st.tech.stomp && this.onGround ? (this.el === 'earth' && st.tech.lavaRift && this.airDist() > 6 && this.en >= st.tech.lavaRift.cost ? st.tech.lavaRift : st.tech.stomp) : st.tech.charged, 1); }   // judged on the whole hold, so a kick's hit-stop cannot eat it
+          if (this.charging) { this.charging = false; if (this.chargeT >= 0.3 && this.legHoldT >= 0.85) this.startTech(st.tech.stomp && this.onGround ? (this.el === 'earth' && st.tech.lavaRift && this.airDist() > 8 && this.en >= st.tech.lavaRift.cost ? st.tech.lavaRift : st.tech.stomp) : st.tech.charged, 1); }   // judged on the whole hold, so a kick's hit-stop cannot eat it
           this.legHoldT = -1;
         } else {
           this.legHoldT += dt;
