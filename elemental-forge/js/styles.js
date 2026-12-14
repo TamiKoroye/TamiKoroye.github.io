@@ -498,12 +498,17 @@ STYLES.fire.tech.hand.clip = ['fire_jab', 'fire_punch'];
 STYLES.fire.tech.hand.clipSpeed = 1.75;
 // (15 Dec, after review: "I feel like Fire only has punches in his hands, and that is sad, considering the fire moves
 // we documented") the HAND chain is the four strike shapes agreed on 3 Dec: the jab throws a round fireball, the cross
-// a large one, the third tap is a long-stance palm strike that sends up a tall blade of flame, the fourth a crouched
+// a large one, the third tap is an open-hand cast that sends up a tall blade of flame, the fourth a crouched
 // two-hand push that fires a big blast with a jet from each palm. Taps after a pause of 0.9 s start again at the jab.
 // The jab and cross play their arms over the planted fire stance (stanceLegs, hero.js), so the hips stay in the guard
-STYLES.fire.tech.hand.clip = ['fire_jab', 'fire_punch', 'tc_brush_palm', 'fire_orb'];
-STYLES.fire.tech.hand.clipSpeeds = { fire_jab: 1.75, fire_punch: 1.75, tc_brush_palm: 2.6, fire_orb: 1.5 };
-STYLES.fire.tech.hand.stanceLegs = ['fire_jab', 'fire_punch'];
+// (15 Dec, measured: the fist's forward reach at the impact, from the body's centre, 0.8 m being a full arm) the old
+// cross (fire_punch) ends with the fist at the face, 0.14 m forward, which is why the fists looked stuck by the head
+// and the fireballs left from beside it; the straight right (earth_punch) reaches 0.83 m at shoulder height and is the
+// cross now. The third is an open-hand cast thrown straight out (water_cast, 0.84 m; the long-stance palm reached
+// 0.6 m with the rear arm swinging out behind, the palm push spread both arms wide)
+STYLES.fire.tech.hand.clip = ['fire_jab', 'earth_punch', 'water_cast', 'fire_orb'];
+STYLES.fire.tech.hand.clipSpeeds = { fire_jab: 1.75, earth_punch: 1.75, water_cast: 2.2, fire_orb: 1.5 };
+STYLES.fire.tech.hand.stanceLegs = ['fire_jab', 'earth_punch'];
 // Fire Daggers and Fire Blade (one melee family): HAND at close range (rival within 2.3 m, on the floor). Two quick
 // dagger slashes with short flames on both hands (elbows bent, whip_h / whip_d at speed), then a Fire Blade cut with
 // long flame blades (whip_d_single: the torso turns into a downward diagonal cut). fire.dagger in elements.js.

@@ -350,8 +350,8 @@ export class Bending {
         // the fireball is drawn like the references: a defined, boiling round head (white-yellow core to a red rim) with a
         // tapered tail of flame running back towards the fist; only a small flash at the fist, few loose flames
         const clipN = f.tech && f.tech.clip || '';
-        if (!f.guarding && /tc_brush_palm/.test(clipN)) {
-          // (15 Dec) the palm strike: a tall upright blade of flame, curved forward, sliding along the floor at the rival
+        if (!f.guarding && /water_cast/.test(clipN)) {
+          // (15 Dec) the palm push: a tall upright blade of flame, curved forward, sliding along the floor at the rival
           const o = this.fire('fireArc', f, this.forwardPoint(f, 0.9, 0.95), { scale: 1.35 }); o.dmg = 10; o.level = 1; o.uprightArc = true;
           o.mesh.rotation.order = 'YXZ'; o.mesh.rotation.set(0, Math.atan2(o.vel.x, o.vel.z) - Math.PI / 2, -Math.PI / 2);
           this.flameJet(hand, o.vel.clone().normalize(), 0.7); w.audio.fireWhoosh(1); return;
@@ -363,7 +363,7 @@ export class Bending {
           for (const h of [hl, hr]) this.flameJet(h, o.vel.clone().normalize(), 0.55);
           w.audio.fireWhoosh(1.4); w.shake(0.12, f.pos); return;
         }
-        const cross = /fire_punch/.test(clipN);
+        const cross = /earth_punch/.test(clipN);
         const o = this.fire(f.guarding ? 'fireOrb' : 'fireball', f, hand, { scale: f.guarding ? 1.4 : cross ? 1.9 : 1.5 }); o.dmg = f.guarding ? 11 : cross ? 8 : 7; o.bigBall = true; o.start = hand.clone();
         this.flameJet(hand, o.vel.clone().normalize(), 0.45); w.audio.fireWhoosh(f.guarding ? 1 : cross ? 0.9 : 0.7); return;
       }
@@ -2049,7 +2049,8 @@ export class Bending {
     this.spirals = [];
     this.weapons.clear(); this.specials.clear(); this.earth.clear(); this.air.clear(); this.water.clear(); this.lava.clear(); this.lightning.clear(); this.world.fx.flip.clear();
     // projectiles leave nothing behind: their mesh and, for water, the stream drawn behind them
-    for (const o of this.objs) { this.world.scene.remove(o.mesh); if (o.ftube) { o.ftube.dispose(); o.ftube = null; } if (o.tube) { this.world.scene.remove(o.tube.mesh); o.tube.mesh.geometry.dispose(); o.tube.mesh.material.dispose(); o.tube = null; } }
+    // (15 Dec: a fist fireball's head, o.sun, was left in the scene, hanging in the air after a round reset)
+    for (const o of this.objs) { this.world.scene.remove(o.mesh); if (o.sun) { this.world.scene.remove(o.sun); o.sun.material.dispose(); o.sun = null; } if (o.ftube) { o.ftube.dispose(); o.ftube = null; } if (o.tube) { this.world.scene.remove(o.tube.mesh); o.tube.mesh.geometry.dispose(); o.tube.mesh.material.dispose(); o.tube = null; } }
     for (const d of this.defs) { this.world.scene.remove(d.mesh); if (d.tubes) d.tubes.forEach(t => this.weapons.freeTube(t)); }
     this.world.arena.colliders = this.world.arena.colliders.filter(c => !c.ice);
     for (const r of this.rings) this.world.scene.remove(r.mesh);
