@@ -815,7 +815,7 @@ export class Fighter {
     // (M9: the water wraps round the body as well as under the feet, and lifts the bender higher: up to about 6.5 m;
     //  from up there DODGE slides down on an ice arch and strikes go on over it)
     // (14 Dec brief) the Water Spout: JUMP kept held on the column for 0.55 s turns it into a tall column of water that
-    // keeps circulating under the bender and carries him: he rides about 3.4 m up for up to 6 s, the stick moves the
+    // keeps circulating under the bender and carries him: he rides about 4.6 m up (as high as the column lifted him before) for up to 6 s, the stick moves the
     // spout across the floor, and his upper body is free (HAND, LEG and SPECIAL strike from up there). JUMP tapped again,
     // a heavy blow, the energy running out or the time ending collapses it into splashes and spray and he drops; DODGE
     // slides down off it on the ice arch. Water draws 7 energy a second while it stands. (water2.js spout draws it.)
@@ -829,7 +829,7 @@ export class Fighter {
       const end = S.t > S.life || this.en < 1 || this.dead || restrained || (this.A && this.A.react) || this.dodgeT > 0 || this.el !== 'water' || (this.jumpReleased && this.buf.jump && S.t > 0.4);
       if (end) { if (this.buf.jump) this.buf.jump = 0; this.spoutEnd(); }
       else {
-        const H = 3.4 + Math.sin(S.t * 1.3) * 0.15, rise = Math.min(1, S.t / 0.5);
+        const H = 4.6 + Math.sin(S.t * 1.3) * 0.15, rise = Math.min(1, S.t / 0.5);
         this.vel.y = (H - alt) * 5 * rise + (1 - rise) * this.vel.y + 21 * dt;   // (gravity is applied below as usual)
         const sp = 5.5, k = 1 - Math.exp(-3 * dt); this.vel.x += (mx * sp - this.vel.x) * k; this.vel.z += (mz * sp - this.vel.z) * k;
         this.highJump = true; this.airJumps = 9; this.jetFuel = 0; this.buf.jump = 0;
