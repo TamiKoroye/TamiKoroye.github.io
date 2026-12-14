@@ -431,16 +431,17 @@ STYLES.water.tech.whipSlam = T({ name: 'Whip Slam', clip: 'water_grabslam', clip
   const K = (o) => T({ cost: 9, cancel: 0.7, move: 0.8, lunge: 5, keys: K0, ...o });
   F.leg = [
     flame,
+    K({ name: 'High Front Kick', clip: 'fire_front', dur: 0.5, active: { from: 0.4, to: 0.58, dmg: 8, range: 2.2, arc: 0.3, knock: 6, level: 1 }, events: [[0.45, 'fire.leg']] }),
+    spin,
     // (14 Dec brief, video 010159 at 48-49 s) the aerial spinning kick: a push off the floor, the body turned almost
     // horizontal with one leg extended and the arms out for balance, the rotation completed and a landing in a low
     // stance (Butterfly Twirl). The extended foot throws a curved arc of fire that follows the turn of the body: two arcs
     // laid along the foot's own path (fire.aerialArc, the second covering the whole turn), and flame from the foot
-    // through the rotation (fire.aerialTrail)
+    // through the rotation (fire.aerialTrail). Fourth in the chain, after the Spinning Flame Kick, so the
+    // chain builds from the grounded kicks into the airborne one
     K({ name: 'Aerial Spin Kick', clip: 'water_twirl', dur: 0.95, cost: 12, cancel: 0.82, move: 2.2, lunge: 4, jumpAt: [0.16, 5.2],
       active: { from: 0.42, to: 0.7, dmg: 10, range: 2.4, arc: -1.3, knock: 7, level: 1 },
       events: [[0.3, 'fire.aerialTrail'], [0.4, 'fire.aerialTrail'], [0.5, 'fire.aerialArc'], [0.56, 'fire.aerialTrail'], [0.68, 'fire.aerialArc2']] }),
-    K({ name: 'High Front Kick', clip: 'fire_front', dur: 0.5, active: { from: 0.4, to: 0.58, dmg: 8, range: 2.2, arc: 0.3, knock: 6, level: 1 }, events: [[0.45, 'fire.leg']] }),
-    spin,
     K({ name: 'Body Kick', clip: 'fire_body', dur: 0.55, active: { from: 0.42, to: 0.6, dmg: 9, range: 2.2, arc: 0.4, knock: 6, level: 1 }, events: [[0.48, 'fire.leg']] }),
     K({ name: 'Flaming Sweep', clip: 'sweep_spin', dur: 0.62, cost: 11, active: { from: 0.45, to: 0.7, dmg: 9, range: 2.4, arc: -1.4, knock: 4, level: 2 }, events: [[0.5, 'fire.sweep']] }),
     K({ name: 'Hurricane Kick', clip: 'hurricane', clipSpeed: 1.6, dur: 1.0, cost: 14, cancel: 0.8, move: 1.5, jumpAt: [0.05, 6.5],

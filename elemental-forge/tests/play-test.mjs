@@ -201,7 +201,11 @@ for (const el of els) {
   check(`${el}: HAND ${wantWhip ? 'lashes a ' + el + ' whip (stepping in) that hits at 6 m' : 'sends an element projectile that hits at 8 m'}`, R.hand < 100 && (wantWhip ? kinds.has(el + ' whip') : kinds.size > 0), `${[...kinds].join(',')}; rival hp ${R.hand}`);
   await shot(`10-${el}-hand`);
   // LEG tap at range
-  await setup({ el, p: [0, 0, -12], o: [0, 0, -5.5] });
+  // (14 Dec, with the brief's Crescent Boomerang: for Air, a LEG tap with the rival 4.5 to 7 m away now throws the
+  //  boomerang, so at the 6.5 m used here Air would no longer kick. The kick chain this check measures still runs with
+  //  the rival inside 4.5 m, so Air's rival stands 4 m away; the other elements are unchanged at 6.5 m. The boomerang
+  //  is not what this check is about and is not counted by it.)
+  await setup({ el, p: [0, 0, -12], o: [0, 0, el === 'air' ? -8 : -5.5] });
   await press('btn-leg', 2);
   let legReact = new Set(), kick = null;
   for (let i = 0; i < 30; i++) {
