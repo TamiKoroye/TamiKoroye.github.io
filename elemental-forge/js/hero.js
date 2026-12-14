@@ -440,6 +440,11 @@ export class Hero {
         // a strike on the ground is the whole authored clip, feet planted; only on the ice, the rock slab or in flight
         // do the arms strike over the riding pose
         if (lowOv) layered = true;
+        // (15 Dec, after the user's r61 recording: "check ani for fire, and fix those weird movements") the boxing jab
+        // and cross swung the hips 40 degrees out to the side while the shoulders turned 100 degrees, so the body bent
+        // into an S. Their upper body now plays over the element's planted stance: the legs and hips stay in the guard,
+        // the chest turns into the punch
+        else if (f.onGround && f.tech.stanceLegs && f.tech.stanceLegs.includes(n.replace(/_M$/, '')) && has(L.idle)) { layered = true; glideLegs = [L.idle, LOOP_SPEED[L.idle] || 1]; }
       }
     }
     if (clip === 'Idle_Loop' && f.action === 'counter') {

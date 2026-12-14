@@ -496,6 +496,14 @@ STYLES.fire.tech.hand.clip = ['fire_jab', 'fire_punch'];
 // naturally"): the jab and cross are back. At 2.7x their captured speed (3.1x with the 1.15 speed-up) they snapped out
 // and back; now 1.75x, about 2x with the speed-up (jab 0.45 s, cross 0.4 s), so the arm extends and returns visibly
 STYLES.fire.tech.hand.clipSpeed = 1.75;
+// (15 Dec, after review: "I feel like Fire only has punches in his hands, and that is sad, considering the fire moves
+// we documented") the HAND chain is the four strike shapes agreed on 3 Dec: the jab throws a round fireball, the cross
+// a large one, the third tap is a long-stance palm strike that sends up a tall blade of flame, the fourth a crouched
+// two-hand push that fires a big blast with a jet from each palm. Taps after a pause of 0.9 s start again at the jab.
+// The jab and cross play their arms over the planted fire stance (stanceLegs, hero.js), so the hips stay in the guard
+STYLES.fire.tech.hand.clip = ['fire_jab', 'fire_punch', 'tc_brush_palm', 'fire_orb'];
+STYLES.fire.tech.hand.clipSpeeds = { fire_jab: 1.75, fire_punch: 1.75, tc_brush_palm: 2.6, fire_orb: 1.5 };
+STYLES.fire.tech.hand.stanceLegs = ['fire_jab', 'fire_punch'];
 // Fire Daggers and Fire Blade (one melee family): HAND at close range (rival within 2.3 m, on the floor). Two quick
 // dagger slashes with short flames on both hands (elbows bent, whip_h / whip_d at speed), then a Fire Blade cut with
 // long flame blades (whip_d_single: the torso turns into a downward diagonal cut). fire.dagger in elements.js.
@@ -508,7 +516,9 @@ STYLES.fire.tech.melee = T({ name: 'Fire Daggers', clip: ['dagger_in', 'dagger_o
 // (13 Dec, after the user's r57 recording: "the fire whip, too quick that i barely notice it is a whip and what it
 // does") the arm played at 2.6x its recording and the rope was out for about 0.3 s. The arm now plays at close to its
 // captured speed (the full draw back and lash), the rope pays out visibly and stays out for the follow-through.
-STYLES.fire.tech.whip = T({ name: 'Fire Whip', clip: ['whip_v', 'whip_h'], clipSpeed: 1.3, dur: 0.9, cost: 7, cancel: 0.7, move: 0.5, keys: K0,
+// (15 Dec) as the counter to a far dodge it is thrown sooner: the arm at 1.6x (1.3x before), the rope out about 0.45 s
+// after the press
+STYLES.fire.tech.whip = T({ name: 'Fire Whip', clip: ['whip_v', 'whip_h'], clipSpeed: 1.6, dur: 0.9, cost: 7, cancel: 0.7, move: 0.5, keys: K0,
   events: [[0.42, 'fire.whip']] });
 // Fire Bomb: in the air, LEG held: the fighter drives down feet first and explodes on landing (from the reference: a
 // leap that comes down in a dome of fire). The dive is in fighter.js, the blast is fire.bomb in elements.js.
@@ -521,6 +531,11 @@ STYLES.fire.tech.bomb = T({ name: 'Fire Bomb', clip: 'fire_fly', clipSpeed: 2.0,
 // drive forwards and downwards, and the Comet leaves on that drive. Events as fractions of the 1.4 s clip.
 STYLES.fire.tech.comet = T({ name: 'Fire Comet', clip: 'whip_v', clipSpeed: 1, dur: 1.4, cost: 40, cancel: 0.85, move: 0, keys: K0, rawTiming: true,
   events: [[0.17, 'fire.cometCharge'], [0.63, 'fire.cometLaunch']] });
+// (15 Dec, after review: "Where is lightning?") Lightning: SPECIAL held 1.2 s (lightning.js). Both hands rise with
+// sparks between the fingers, then drive forward and the bolt strikes. Events as fractions of the clip (magic_2h:
+// hands up to 0.45, the thrust lands at 0.56)
+STYLES.fire.tech.lightning = T({ name: 'Lightning', clip: 'magic_2h', clipSpeed: 1.5, dur: 1.2, cost: 35, cancel: 0.8, move: 0, keys: K0, rawTiming: true,
+  events: [[0.12, 'fire.lightningCharge'], [0.56, 'fire.lightning']] });
 // (20 Nov, after review) LEG held (the charged stamp) is Earth Sinking for Earth: the rock trap under the rival
 STYLES.earth.tech.stomp = STYLES.earth.tech.sink;
 // (20 Nov, Earth brief) Earth Compression's release: a palm thrust (Air Palm's capture) drives the compressed stone out

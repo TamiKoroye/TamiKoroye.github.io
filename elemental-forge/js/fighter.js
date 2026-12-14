@@ -217,6 +217,20 @@ export class Fighter {
     k.getWorldPosition(_heelT); return out.lerp(_heelT, 0.85);
   }
 
+  // (15 Dec, after review: the suffocation bubble "should ALWAYS be around the head of the victim", also on the floor)
+  // the middle of the visible head, from the skeleton (the outfit's Head and HeadTop_End, or the mannequin's head bone)
+  headPos(out = new THREE.Vector3()) {
+    const O = this.outfit && this.outfit.root.visible ? this.outfit : null;
+    if (O && O.bones.Head) {
+      O.bones.Head.getWorldPosition(out); const top = O.bones.HeadTop_End;
+      if (top) { top.getWorldPosition(_heelT); return out.lerp(_heelT, 0.45); }
+      return out;
+    }
+    const b = this.hero && this.hero.limb('DEF-head');
+    if (b) { b.getWorldPosition(out); b.getWorldQuaternion(_headQ); return out.add(_heelT.set(0, 0.1, 0).applyQuaternion(_headQ)); }
+    return out.set(this.pos.x, this.pos.y + 1.62, this.pos.z);
+  }
+
   get A() { return this.action === 'tech' ? this.tech : (this.action ? ACTIONS[this.action] : null); }
   get actionU() { const A = this.A; return A ? this.actionT / A.dur : 1; }
   reacting() { const A = this.A; return !!(A && A.react); }
@@ -537,8 +551,12 @@ export class Fighter {
       if (this.el === 'fire' && st.tech.breath) {
         if (this.buf.special && !this.charging && canStrike && this.onGround && this.speedNorm < 0.45 && (this.spT ?? -1) < 0) { this.buf.special = 0; this.spT = 0; }
         if ((this.spT ?? -1) >= 0) {
-          if (inp.specialHeld && this.spT < 0.3) { this.spT += dt; if (this.spT >= 0.3) w.popup(this, 'FIRE COMET', false); }
+          // (15 Dec) held on to 1.2 s: Lightning (35 energy, 10 s cooldown), struck as soon as the 1.2 s is reached
+          const bolt = st.tech.lightning && this.en >= st.tech.lightning.cost && (this.boltCd || 0) <= this.time;
+          if ((inp.specialHeld || (bolt && this.aiFirePick === 'lightning')) && this.spT < (bolt ? 1.2 : 0.3)) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, 'FIRE COMET', false); if (bolt && was < 1.2 && this.spT >= 1.2) w.popup(this, 'LIGHTNING', false); }
+          else if (bolt && this.spT >= 1.2) { this.spT = -1; this.aiFirePick = undefined; this.boltCd = this.time + 10; this.startTech(st.tech.lightning, 1); }
           else {
+            this.aiFirePick = undefined;
             const comet = this.spT >= 0.3 && st.tech.comet && this.en >= st.tech.comet.cost && (this.cometCd || 0) <= this.time;
             this.spT = -1;
             if (comet) { this.cometCd = this.time + 8; this.startTech(st.tech.comet, 1); }
@@ -635,7 +653,9 @@ export class Fighter {
       // LEG held -> gather force, release for the element's charged technique
       if (this.legHoldT >= 0) {
         if (!inp.legHeld) {
-          if (this.charging) { this.charging = false; if (this.chargeT >= 0.3 && this.legHoldT >= 0.85) this.startTech(st.tech.stomp && this.onGround ? (this.el === 'earth' && st.tech.lavaRift && Math.min(this.airDist(), this.legD0 ?? 99) > 8 && this.en >= st.tech.lavaRift.cost ? st.tech.lavaRift : st.tech.stomp) : st.tech.charged, 1); }   // judged on the whole hold, so a kick's hit-stop cannot eat it
+          // (15 Dec, after review: "Shouldn't Earth do lava?") the Lava Rift reaches from 7.5 m (8 before); the LEG button
+          // now reads LAVA RIFT · HOLD whenever the rival is that far (main.js), as the move was not being found
+          if (this.charging) { this.charging = false; if (this.chargeT >= 0.3 && this.legHoldT >= 0.85) this.startTech(st.tech.stomp && this.onGround ? (this.el === 'earth' && st.tech.lavaRift && Math.min(this.airDist(), this.legD0 ?? 99) > 7.5 && this.en >= st.tech.lavaRift.cost ? st.tech.lavaRift : st.tech.stomp) : st.tech.charged, 1); }   // judged on the whole hold, so a kick's hit-stop cannot eat it
           this.legHoldT = -1;
         } else {
           // the range when LEG went down: Lava Rift needs the rival far away both then and at release, so a tap kick
@@ -1331,6 +1351,10 @@ export class Fighter {
     if (!t || t.dead) return null;
     const dx = t.pos.x - this.pos.x, dz = t.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1, sl = Math.hypot(inp.mx, inp.mz);
     if (st.tech.whip && sl > 0.5 && (inp.mx * dx + inp.mz * dz) / (sl * d) < -0.5) return st.tech.whip;
+    // (15 Dec, after review: the whip "is meant to be a counter for people dodging far") HAND against a rival 6-16 m
+    // away who is dodging or moving away (faster than 2.5 m/s) throws the long Fire Whip instead of a jab
+    const away = (t.vel.x * dx + t.vel.z * dz) / d;
+    if (st.tech.whip && d > 6 && d < 16 && !t.reacting() && (t.dodgeT > 0 || away > 2.5)) return st.tech.whip;   // (a rival knocked flying is not chased)
     // once the melee chain has started it carries on to its finisher while the rival is within 3.5 m
     const inChain = this.time - (this.lastMeleeT ?? -9) < 0.9;
     // (20 Nov, after review: "standing dagger attacks must never play against grounded opponents") the knives are chosen
@@ -1757,7 +1781,7 @@ const _va = new THREE.Vector3(), _vb = new THREE.Vector3(), _vc = new THREE.Vect
 const ARCH_H = 1.6;   // how high Water's ice arch lifts the bender off the floor (m)
 const _up = new THREE.Vector3(0, 1, 0), _zx = new THREE.Vector3(), _qw = new THREE.Quaternion();
 const _axis = new THREE.Vector3(), _qwv = new THREE.Vector3(), _qi = new THREE.Quaternion(), _fwd = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
-const _heelT = new THREE.Vector3(), _heelD = new THREE.Vector3();
+const _heelT = new THREE.Vector3(), _heelD = new THREE.Vector3(), _headQ = new THREE.Quaternion();
 const _qi2 = new THREE.Vector3(), _qv2 = new THREE.Vector3(), _qv3 = new THREE.Vector3();
 // the heel vertex of a foot on the hero's skinned mesh, in that foot bone's local space (see heelPos)
 function findHeel(hero, side) {

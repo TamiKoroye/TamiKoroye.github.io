@@ -96,7 +96,7 @@ export function adoptTiming(styles) {
     const list = names(T).filter(n => MOCAP[n]); if (!list.length) continue;
     const orig = { dur: T.dur, keepDur: T.keepDur, rawTiming: T.rawTiming, events: T.events, active: T.active, jumpAt: T.jumpAt, cancel: T.cancel, full: T.full };
     // every alternative take gets its own timing, so each plays at its proper speed with its impact on the hit
-    const timings = list.map(n => timing(orig, n, (T.clipSpeed || CLIP_SPEED[n] || SPEED[st.key] || 1.5) * (T.keepDur ? 1 : st.tempo || 1)));   // (st.tempo: Air plays faster)
+    const timings = list.map(n => timing(orig, n, ((T.clipSpeeds && T.clipSpeeds[n]) || T.clipSpeed || CLIP_SPEED[n] || SPEED[st.key] || 1.5) * (T.keepDur ? 1 : st.tempo || 1)));   // (st.tempo: Air plays faster)
     Object.assign(T, timings[0]); T.clip = list[0];
     if (T.spin) delete T.spin;
     if (list.length > 1) T.variants = timings.map(tm => Object.assign(Object.create(T), tm, { variantOf: T }));

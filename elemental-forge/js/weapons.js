@@ -252,10 +252,10 @@ export class Weapons {
     const N = 14, root = this.limbPos(f, limb, ls, new THREE.Vector3());
     const W = {
       f, el, kind, limb, ls, t: 0, tRel: -1, ext: 0, out: true, tech: opts.tech || null, life: opts.life || 1.6,
-      len: opts.len ? Math.min(el === 'fire' ? 6.5 : 4.6, opts.len) : this.whipLen(f, el, kind, t, dist), dmg: opts.dmg ?? 8, knock: opts.knock ?? 7, level: opts.level ?? 1,
+      len: opts.len ? Math.min(opts.maxLen || (el === 'fire' ? 6.5 : 4.6), opts.len) : this.whipLen(f, el, kind, t, dist), dmg: opts.dmg ?? 8, knock: opts.knock ?? 7, level: opts.level ?? 1,
       hitWin: opts.hitWin || 0.3, unroll: opts.unroll || 22, pts: Array.from({ length: N }, () => root.clone()), old: Array.from({ length: N }, () => root.clone()),
       prev: Array.from({ length: N }, () => root.clone()), rootPrev: root.clone(), vRoot: new THREE.Vector3(), dir: new THREE.Vector3(),
-      hit: new Set(), frozen: !!opts.frozen, aim: this.B.aimDir(f, root, new THREE.Vector3()), tag: opts.tag || el + 'Whip', spin: kind === 'circle',
+      hit: new Set(), frozen: !!opts.frozen, aim: this.B.aimDir(f, root, new THREE.Vector3()), tag: opts.tag || el + 'Whip', spin: kind === 'circle', aimAt: opts.aimAt || null, yank: !!opts.yank,
     };
     this.limbDir(f, limb, ls, W.dir);
     if (el === 'water') { W.tube = this.tube(); if (W.frozen) W.tube.mesh.material = iceMat; }
@@ -311,6 +311,8 @@ export class Weapons {
     const f = W.f; W.tRel = W.t;
     if (this.tryWhipGrab(W)) return;
     this.B.aimDir(f, this.limbPos(f, W.limb, W.ls, _a), W.aim);
+    // (15 Dec) the long Fire Whip is thrown at where a dodging rival will be, not where they were
+    if (W.aimAt) W.aim.subVectors(W.aimAt, _a).normalize();
     // the lash: the outer half of the rope is thrown along the aim and the hand's own motion
     const v = _b.copy(W.aim).multiplyScalar(W.spin ? 6 : 15).addScaledVector(W.vRoot, 0.4), dt = W.dtLast || 1 / 60;
     W.pts.forEach((p, k) => { const s = k / (W.pts.length - 1); W.old[k].addScaledVector(v, -s * s * dt); });
@@ -423,6 +425,13 @@ export class Weapons {
           // twin whips) never grabs.
           if (W.el === 'water' && (airborne || W.kind === 'v') && W.kind !== 'hold' && !(f.input && f.input.handHeld) && !W.frozen && !guarded && f.style.tech.whipSlam && !this.grabs.length && t.hp > 0 && (f.grabCd || 0) <= f.time) { f.grabCd = f.time + 3; W.hit.add(t); this.grabSlam(f, t, W.ls); break; }
           w.combat.damage(t, Math.round((W.frozen ? 1.4 : 1) * (airborne ? 1.5 : 1) * W.dmg), dir.clone(), f, W.tag, p.clone(), W.knock, W.frozen || airborne ? 2 : W.level);
+          // (15 Dec, after review: the Fire Whip "is meant to be a counter for people dodging far") the long lash wraps
+          // the rival and yanks them back toward the bender, off their feet, into the next strike
+          if (W.yank && !t.dead && !guarded) {
+            const back = _d.set(f.pos.x - t.pos.x, 0, f.pos.z - t.pos.z), dd = back.length() || 1;
+            back.divideScalar(dd); t.vel.set(back.x * Math.min(16, 4 + dd * 1.1), 4, back.z * Math.min(16, 4 + dd * 1.1)); t.dodgeT = 0;
+            w.popup(f, 'YANKED', true); w.shake(0.25, p);
+          } else
           if (airborne && !t.dead) { t.vel.y = -18; t.vel.x *= 0.3; t.vel.z *= 0.3; w.shake(0.3, p); w.popup(f, 'SLAM', true); }
           if (W.frozen) { w.fx.debrisBurst(p, 10, 3, 0.07, 0xe0f4ff); }
           else if (W.el === 'water') w.fx.splash(p, 14);

@@ -11,6 +11,7 @@ import { EarthSkills } from './earth.js';
 import { AirSkills, windMaterial } from './air.js';
 import { WaterSkills } from './water2.js';
 import { LavaSkills } from './lava.js';
+import { Lightning } from './lightning.js';
 import { clamp, mulberry32, smooth01, rand } from './util.js';
 import { iceClusterMesh } from './ice.js';
 import { TOON_RAMP } from './hero.js';
@@ -117,6 +118,7 @@ export class Bending {
     this.specials = new Specials(this);
     this.earth = new EarthSkills(this);   // (20 Nov) Dust Cloud, Earth Sinking, Quicksand, Rock Armour
     this.lava = new LavaSkills(this);   // (14 Dec) the Lava Rift
+    this.lightning = new Lightning(this);   // (15 Dec) Fire's lightning
     this.water = new WaterSkills(this);   // (1 Dec) the water cloak, ice spear, ice columns, water vortex, rolling wave
     this.air = new AirSkills(this);   // (20 Nov) the added Air skills: Air Blast, Air Swipe, Air Blades, Air Bomb, Suction
     this.iceSpearGeo = (() => { const g = new THREE.OctahedronGeometry(1, 0); g.scale(0.22, 1.1, 0.22); return g; })();
@@ -325,6 +327,8 @@ export class Bending {
       case 'earth.slamRupture': this.specials.earthRupture(f); return;
       case 'earth.sink': this.earth.sink(f); return;
       case 'earth.lavaRift': this.lava.rift(f); return;
+      case 'fire.lightningCharge': this.lightning.charge(f); return;
+      case 'fire.lightning': this.lightning.strike(f); return;
       case 'earth.quicksand': this.earth.quicksand(f); return;
       case 'earth.armour': this.earth.armour(f); return;
       case 'earth.pillar': {
@@ -345,7 +349,21 @@ export class Bending {
         // (3 Dec, after review: "I can't distinguish between the flames, where it originates from and where it is going")
         // the fireball is drawn like the references: a defined, boiling round head (white-yellow core to a red rim) with a
         // tapered tail of flame running back towards the fist; only a small flash at the fist, few loose flames
-        const cross = /fire_punch/.test(f.tech && f.tech.clip || '');
+        const clipN = f.tech && f.tech.clip || '';
+        if (!f.guarding && /tc_brush_palm/.test(clipN)) {
+          // (15 Dec) the palm strike: a tall upright blade of flame, curved forward, sliding along the floor at the rival
+          const o = this.fire('fireArc', f, this.forwardPoint(f, 0.9, 0.95), { scale: 1.35 }); o.dmg = 10; o.level = 1; o.uprightArc = true;
+          o.mesh.rotation.order = 'YXZ'; o.mesh.rotation.set(0, Math.atan2(o.vel.x, o.vel.z) - Math.PI / 2, -Math.PI / 2);
+          this.flameJet(hand, o.vel.clone().normalize(), 0.7); w.audio.fireWhoosh(1); return;
+        }
+        if (!f.guarding && /fire_orb/.test(clipN)) {
+          // (15 Dec) the two-hand push: a big blast between both palms, a jet of flame from each hand, heavy knockdown
+          const hl = this.handPoint(f, -1, new THREE.Vector3()), hr = this.handPoint(f, 1, new THREE.Vector3()), mid = hl.clone().add(hr).multiplyScalar(0.5);
+          const o = this.fire('fireball', f, mid, { scale: 2.1, speedMul: 0.85 }); o.dmg = 14; o.level = 2; o.knock = 9; o.bigBall = true; o.start = mid.clone();
+          for (const h of [hl, hr]) this.flameJet(h, o.vel.clone().normalize(), 0.55);
+          w.audio.fireWhoosh(1.4); w.shake(0.12, f.pos); return;
+        }
+        const cross = /fire_punch/.test(clipN);
         const o = this.fire(f.guarding ? 'fireOrb' : 'fireball', f, hand, { scale: f.guarding ? 1.4 : cross ? 1.9 : 1.5 }); o.dmg = f.guarding ? 11 : cross ? 8 : 7; o.bigBall = true; o.start = hand.clone();
         this.flameJet(hand, o.vel.clone().normalize(), 0.45); w.audio.fireWhoosh(f.guarding ? 1 : cross ? 0.9 : 0.7); return;
       }
@@ -368,8 +386,15 @@ export class Bending {
       case 'fire.whip': {
         // Fire Whip: thrown on the swing of the arm and laid along the hand's path (weapons.whipStrike), long enough
         // to reach the rival up to 6.5 m away
-        const t = f.target && !f.target.dead ? f.target : null, d = t ? Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z) : 5;
-        this.weapons.whipStrike(f, 'fire', this.whipKind(f), { released: true, len: clamp(d + 0.6, 3, 6.5), dmg: 13, knock: 11, level: 1, tech: f.tech, life: 1.3, hitWin: 0.4, tag: 'fireWhip', unroll: 7 }); return;   // (2 Dec: 10 / 9 before)
+        // (15 Dec, after review: "Fire whip is still pathetic and serves no purpose. It is meant to be a counter for
+        // people dodging far, not a close combat weapon") the whip reaches 16 m. It is thrown at where the rival will
+        // be 0.25 s on (so a dodge or a retreat runs into it), pays out fast, stays live for 0.6 s (past the end of a
+        // dodge's protection) and on a hit yanks the rival back toward the bender (weapons.whipHits, yank)
+        const t = f.target && !f.target.dead ? f.target : null;
+        const at = t ? t.chestPos(new THREE.Vector3()).addScaledVector(_v.set(t.vel.x, 0, t.vel.z), 0.25) : null;
+        const d = at ? Math.hypot(at.x - f.pos.x, at.z - f.pos.z) : 5;
+        this.weapons.whipStrike(f, 'fire', this.whipKind(f), { released: true, len: clamp(d + 1.0, 4, 16), maxLen: 16, aimAt: at, yank: d > 4.5, dmg: 12, knock: 0, level: 1, tech: f.tech, life: 1.3, hitWin: 0.6, tag: 'fireWhip', unroll: d > 6 ? 16 : 10 });
+        w.audio.fireWhoosh(1.1); return;
       }
       case 'fire.cometCharge': {
         // the hands draw a ball of fire in front of the chest; it grows until the launch (updateComets)
@@ -1324,7 +1349,7 @@ export class Bending {
     this.earth.update(dt);
     this.air.update(dt);
     this.water.update(dt);
-    this.lava.update(dt);
+    this.lava.update(dt); this.lightning.update(dt);
     this.weapons.update(dt);
     this.updateEnvironment(dt);
     // one shared flickering light makes fire read as a light source without per-flame lights
@@ -2022,7 +2047,7 @@ export class Bending {
   clear() {
     for (const sp of this.spirals) for (const tb of sp.streams) this.world.scene.remove(tb.mesh);
     this.spirals = [];
-    this.weapons.clear(); this.specials.clear(); this.earth.clear(); this.air.clear(); this.water.clear(); this.lava.clear(); this.world.fx.flip.clear();
+    this.weapons.clear(); this.specials.clear(); this.earth.clear(); this.air.clear(); this.water.clear(); this.lava.clear(); this.lightning.clear(); this.world.fx.flip.clear();
     // projectiles leave nothing behind: their mesh and, for water, the stream drawn behind them
     for (const o of this.objs) { this.world.scene.remove(o.mesh); if (o.ftube) { o.ftube.dispose(); o.ftube = null; } if (o.tube) { this.world.scene.remove(o.tube.mesh); o.tube.mesh.geometry.dispose(); o.tube.mesh.material.dispose(); o.tube = null; } }
     for (const d of this.defs) { this.world.scene.remove(d.mesh); if (d.tubes) d.tubes.forEach(t => this.weapons.freeTube(t)); }

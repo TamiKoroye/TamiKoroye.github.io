@@ -418,6 +418,18 @@ function step(dt) {
       'btn-leg': P.spout ? 'SPOUT KICK' : !P.onGround && !P.mob && P.pos.y - P.groundY > 0.5 ? 'HOLD: ICE METEOR' : ground && d > 8 ? 'WATER DISC' : L.leg,
       'btn-special': sp >= 2 && d > 0 && d < 10 ? 'BLOOD GRIP' : sp >= 1 ? (d > 0 && d < 4 && (P.prisonCd || 0) <= P.time ? 'ICE PRISON' : 'ICE COLUMNS') : sp >= 0.3 ? 'TENTACLES' : L.special };
     for (const id in want) { const b = $(id); if (b && b._airLab !== want[id]) { b._airLab = want[id]; const sm = b.querySelector('small'); if (sm) sm.textContent = want[id]; b.classList.toggle('airalt', want[id] !== L[id.slice(4)]); } }
+  } else if (player.el === 'fire' || player.el === 'earth') {
+    // (15 Dec, after review: "Where is lightning? Shouldn't Earth do lava?") Fire's SPECIAL reads FIRE COMET, then
+    // LIGHTNING as it is held; HAND reads FIRE WHIP while a far rival dodges or backs off. Earth's LEG reads LAVA RIFT
+    // when the rival is beyond the rift's 7.5 m
+    const P = player, L = P.style.labels, d = P.airDist ? P.airDist() : 0, sp = P.spT ?? -1, T = P.target;
+    let whip = false;
+    if (P.el === 'fire' && T && !T.dead && !T.reacting() && d > 6 && d < 16) { const dx = T.pos.x - P.pos.x, dz = T.pos.z - P.pos.z; whip = T.dodgeT > 0 || (T.vel.x * dx + T.vel.z * dz) / (Math.hypot(dx, dz) || 1) > 2.5; }
+    const want = P.el === 'fire'
+      ? { 'btn-hand': whip ? 'FIRE WHIP' : L.hand, 'btn-leg': L.leg, 'btn-special': sp >= 1.2 ? 'LIGHTNING' : sp >= 0.3 ? 'FIRE COMET · HOLD' : L.special }
+      : { 'btn-hand': L.hand, 'btn-leg': P.onGround && d > 7.5 ? 'LAVA RIFT · HOLD' : L.leg, 'btn-special': L.special };
+    if (P.el === 'fire' && P.guarding) delete want['btn-special'];
+    for (const id in want) { const b = $(id); if (b && b._airLab !== want[id]) { b._airLab = want[id]; const sm = b.querySelector('small'); if (sm) sm.textContent = want[id]; b.classList.toggle('airalt', want[id] !== L[id.slice(4)]); } }
   } else for (const id of ['btn-hand', 'btn-leg', 'btn-special']) { const b = $(id); if (b && b._airLab) { b._airLab = null; b.classList.remove('airalt'); const sm = b.querySelector('small'); if (sm) sm.textContent = player.style.labels[id.slice(4)]; } }
   // Fire holding GUARD: the SPECIAL button reads DRAGON BREATH (GUARD + SPECIAL breathes fire) and glows
   { const br = player.el === 'fire' && player.guarding, b = $('btn-special');

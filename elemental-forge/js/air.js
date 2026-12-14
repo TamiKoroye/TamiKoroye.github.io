@@ -296,9 +296,11 @@ export class AirSkills {
       if (sp > 2) { this.world.fx.wind(t.chestPos(_v).clone(), _v2.set(-t.vel.x * 0.4, 0.3, -t.vel.z * 0.4), 0.6, 0.3); if (t.pos.y - t.groundY < 0.6 && Math.random() < 0.5) this.world.fx.dust(_v.set(t.pos.x, t.groundY, t.pos.z), 2, 1.5); }
     }
     this.trails = this.trails.filter(T => T.life > 0);
+    // (15 Dec, after review: "the bubble should not hang in the air when the character is on the floor") the bubble
+    // is centred on the victim's head bone every frame (Fighter.headPos), so it goes down with them
     for (const S of this.smothers) {
       const t = S.t; S.t0 += dt;
-      const head = t.chestPos(_v).setY(t.pos.y + 1.62), grow = Math.min(1, S.t0 / 0.25);
+      const head = t.headPos(_v), grow = Math.min(1, S.t0 / 0.25);
       S.m.position.copy(head); S.m.scale.setScalar(0.54 * grow * (1 + 0.05 * Math.sin(S.t0 * 9))); S.m.material.uniforms.uTime.value = S.t0;
       S.m2.position.copy(head); S.m2.scale.setScalar(0.47 * grow * (1 + 0.05 * Math.sin(S.t0 * 7 + 1))); S.m2.material.uniforms.uTime.value = S.t0; S.m2.rotation.y = -S.t0 * 4;
       S.core.position.copy(head); S.core.scale.setScalar(0.44 * grow);
