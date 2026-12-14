@@ -509,6 +509,8 @@ STYLES.fire.tech.hand.clipSpeed = 1.75;
 STYLES.fire.tech.hand.clip = ['fire_jab', 'earth_punch', 'water_cast', 'fire_orb'];
 STYLES.fire.tech.hand.clipSpeeds = { fire_jab: 1.75, earth_punch: 1.75, water_cast: 2.2, fire_orb: 1.5 };
 STYLES.fire.tech.hand.stanceLegs = ['fire_jab', 'earth_punch'];
+// (the cast's recovery is a slow 0.95 s of clip: it is cut to 0.45 s after the blow, so the strike lasts about 0.75 s)
+STYLES.fire.tech.hand.clipTails = { water_cast: 0.45 };
 // Fire Daggers and Fire Blade (one melee family): HAND at close range (rival within 2.3 m, on the floor). Two quick
 // dagger slashes with short flames on both hands (elbows bent, whip_h / whip_d at speed), then a Fire Blade cut with
 // long flame blades (whip_d_single: the torso turns into a downward diagonal cut). fire.dagger in elements.js.
