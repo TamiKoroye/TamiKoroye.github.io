@@ -10,6 +10,7 @@ import { jaggedRockGeometry, HALF } from './arena.js';
 import { EarthSkills } from './earth.js';
 import { AirSkills, windMaterial } from './air.js';
 import { WaterSkills } from './water2.js';
+import { LavaSkills } from './lava.js';
 import { clamp, mulberry32, smooth01, rand } from './util.js';
 import { iceClusterMesh } from './ice.js';
 import { TOON_RAMP } from './hero.js';
@@ -115,6 +116,7 @@ export class Bending {
     this.weapons = new Weapons(this);
     this.specials = new Specials(this);
     this.earth = new EarthSkills(this);   // (20 Nov) Dust Cloud, Earth Sinking, Quicksand, Rock Armour
+    this.lava = new LavaSkills(this);   // (14 Dec) the Lava Rift
     this.water = new WaterSkills(this);   // (1 Dec) the water cloak, ice spear, ice columns, water vortex, rolling wave
     this.air = new AirSkills(this);   // (20 Nov) the added Air skills: Air Blast, Air Swipe, Air Blades, Air Bomb, Suction
     this.iceSpearGeo = (() => { const g = new THREE.OctahedronGeometry(1, 0); g.scale(0.22, 1.1, 0.22); return g; })();
@@ -309,6 +311,7 @@ export class Bending {
       case 'air.blade1': this.air.blades(f, f.techSide); return;
       case 'air.blade2': this.air.blades(f, -f.techSide); return;
       case 'air.bomb': this.air.bomb(f); return;
+      case 'air.boomerang': this.air.boomerang(f, f.techSide); return;
       case 'air.suction': this.air.suction(f); return;
       case 'air.suffocate': this.air.suffocate(f); return;   // (21 Nov) the suffocation bubble
       case 'earth.dust': this.earth.dust(f, !!f.input.handHeld); return;
@@ -321,6 +324,7 @@ export class Bending {
       case 'earth.breakerLaunch': this.earth.breakerLaunch(f); return;
       case 'earth.slamRupture': this.specials.earthRupture(f); return;
       case 'earth.sink': this.earth.sink(f); return;
+      case 'earth.lavaRift': this.lava.rift(f); return;
       case 'earth.quicksand': this.earth.quicksand(f); return;
       case 'earth.armour': this.earth.armour(f); return;
       case 'earth.pillar': {
@@ -444,6 +448,19 @@ export class Bending {
       case 'earth.stompMark': { this.weapons.eruptionMark(f); return; }
       case 'earth.stomp': { this.weapons.eruptionFire(f); w.fx.dust(f.pos, 8, 2); w.fx.crater(f.pos, 1.2); return; }
       // kicks throw fire along the path the foot travelled: the roundhouse a rising flame arc, the spinning kick a wide flat one
+      case 'fire.aerialTrail': {
+        // flame streaming off the extended (outermost) foot through the turn
+        const sd = this.kickFoot(f), fp = f.footPos(sd, new THREE.Vector3());
+        for (let i = 0; i < 9; i++) w.fx.fire(fp, _v.set(rand(-1.2, 1.2), rand(-0.3, 1.2), rand(-1.2, 1.2)), 0.32, 0.26);
+        w.audio.fireWhoosh(0.5); return;
+      }
+      case 'fire.aerialArc': case 'fire.aerialArc2': {
+        // the crescent of fire, laid along the path the extended foot has just swept (limbPath): the first covers the
+        // rising half of the turn, the second the whole turn, so the arc reads as one curve following the body round
+        const sd = this.kickFoot(f), full = name === 'fire.aerialArc2';
+        this.weapons.limbArc(f, 'fire', 'foot', sd, { span: full ? 0.42 : 0.26, speed: full ? 12 : 9, grow: full ? 1.9 : 1.3, life: full ? 0.75 : 0.5, dmg: full ? 9 : 6, knock: 7, level: 1 });
+        w.shake(full ? 0.12 : 0.06, f.pos); return;
+      }
       case 'fire.leg': { this.weapons.limbArc(f, 'fire', 'foot', s > 0 ? 'L' : 'R', { span: 0.24, speed: 16, grow: 1.7, dmg: 8, knock: 6, level: 1 }); return; }   // (3 Dec: grow 1.7, a bigger flame off the kick)
       case 'fire.sweep': {
         // the sweeping leg drags a wave of fire low along the ground round the bender, following the foot's path
@@ -568,6 +585,8 @@ export class Bending {
       case 'water.iceDrop': this.water.iceDrop(f); return;
       case 'water.prison': this.water.prison(f); return;
       case 'water.octopus': this.water.octopus(f); return;
+      case 'water.bloodGrip': this.water.bloodGrip(f); return;
+      case 'water.bloodHurl': this.water.bloodHurl(f); return;
       case 'water.specialStart': this.specials.waterStart(f); return;
       case 'water.special': this.specials.waterEstablish(f); return;
       case 'water.specialRelease': this.specials.waterRelease(f); return;
@@ -1305,6 +1324,7 @@ export class Bending {
     this.earth.update(dt);
     this.air.update(dt);
     this.water.update(dt);
+    this.lava.update(dt);
     this.weapons.update(dt);
     this.updateEnvironment(dt);
     // one shared flickering light makes fire read as a light source without per-flame lights
@@ -1462,9 +1482,17 @@ export class Bending {
       if (t.invuln > 0) return;
       const p = b.clone().lerp(a, 0.25), dir = new THREE.Vector3(t.pos.x - f.pos.x, 0, t.pos.z - f.pos.z).normalize();
       const ground = f.tech === f.style.tech.groundStab;
+      // (14 Dec brief: "improve the opponent's reactions so the strikes visibly connect") the body jolts away from the
+      // point of contact (fighter.hitJolt): the chest is driven back along the cut and twisted away from the side it
+      // landed on; the cut holds the frame a little longer (hit-stop) and the rival is pushed half a step back
+      t.joltAt = p.clone(); t.joltDir = dir.clone(); t.joltK = blade ? 1.3 : 1;
       w.combat.damage(t, blade ? 13 : ground ? 9 : 5, dir, f, blade ? 'fireBlade' : 'fireDagger', p.clone(), blade ? 7 : ground ? 0 : 1.2, blade ? 1 : 0);
       for (let i = 0; i < (blade ? 9 : 5); i++) w.fx.fire(p, _v.copy(dir).multiplyScalar(rand(1.5, 4)).add(_v2.set(rand(-1, 1), rand(0, 1.6), rand(-1, 1))), blade ? 0.3 : 0.2, 0.16);
       w.fx.ember(p, 0xffd27a); w.audio.fireHit(blade ? 1 : 0.7, p);
+      // the contact: a white-hot flash at the point and a short streak of sparks thrown along the cut
+      w.fx.spark(p, 0xfff0c0, blade ? 14 : 9); if (w.fx.flash) w.fx.flash(p, 0xffc070, blade ? 1.4 : 0.9);
+      if (w.hitStop) w.hitStop(blade ? 0.1 : 0.075);
+      if (!ground) { t.vel.x += dir.x * 1.6; t.vel.z += dir.z * 1.6; }
       if (blade && Math.random() < 0.6) this.burn(t.pos.x, t.pos.z, t.groundY, f);
       return;
     }
@@ -1882,6 +1910,9 @@ export class Bending {
         if (s.ice) { s.mesh.rotation.set(rand(-0.35, 0.35), rand(0, 6.28), rand(-0.35, 0.35)); s.iceCluster = true; this.world.audio.ice('form', 0.7, s.pos); } else s.mesh.scale.set(0.35, 0.9, 0.35);
         s.mesh.castShadow = true;
         s.mesh.position.copy(s.pos).setY(s.pos.y - 1); w.scene.add(s.mesh);
+        // (14 Dec brief: "ice formations occupy physical space") a standing ice cluster is solid: fighters are pushed out of
+        // it and cannot walk through it, and it blocks the view line like a pillar, for as long as it stands
+        if (s.ice && (s.size || 1) >= 0.7) { s.col = { kind: 'c', x: s.pos.x, z: s.pos.z, r: 0.38 * (s.size || 1), top: s.pos.y + 1.2 * (s.size || 1), walk: false, ice: true, spike: true }; w.arena.colliders.push(s.col); }
         if (s.ice) { w.fx.splash(s.pos.clone().setY(s.pos.y + 0.2), 6); w.audio.splash(0.4); } else { w.fx.debrisBurst(s.pos.clone().setY(s.pos.y + 0.1), 8, 3, 0.1, 0x7a6a58); w.audio.rumble(0.4); }
         for (const t of w.fighters) if (t !== s.owner && !t.dead && !s.hit.has(t) && Math.hypot(t.pos.x - s.pos.x, t.pos.z - s.pos.z) < 1.0 && t.pos.y - t.groundY < 0.6 && t.invuln <= 0) {
           s.hit.add(t); w.combat.damage(t, s.dmg || 9, new THREE.Vector3(t.pos.x - s.owner.pos.x, 0, t.pos.z - s.owner.pos.z).normalize(), s.owner, 'spike', t.chestPos(new THREE.Vector3()), 3, 2); t.vel.y = 7;
@@ -1894,6 +1925,7 @@ export class Bending {
         s.t = 1.3; if (o.el === 'fire') { w.fx.steam(s.pos.clone().setY(s.pos.y + 0.6), 10); this.kill(o, 'steam'); } else { w.fx.debrisBurst(s.pos.clone().setY(s.pos.y + 0.6), 12, 3, 0.08, 0xe0f4ff); this.kill(o); }
         break;
       }
+      if (s.col && s.t > 1.3 && !s.col.dead) { s.col.dead = true; w.arena.colliders = w.arena.colliders.filter(c => c !== s.col); }
       if (s.t > 1.6) { if (s.mesh) w.scene.remove(s.mesh); s.dead = true; }
     }
     this.spikes = this.spikes.filter(s => !s.dead);
@@ -1983,7 +2015,7 @@ export class Bending {
   clear() {
     for (const sp of this.spirals) for (const tb of sp.streams) this.world.scene.remove(tb.mesh);
     this.spirals = [];
-    this.weapons.clear(); this.specials.clear(); this.earth.clear(); this.air.clear(); this.water.clear(); this.world.fx.flip.clear();
+    this.weapons.clear(); this.specials.clear(); this.earth.clear(); this.air.clear(); this.water.clear(); this.lava.clear(); this.world.fx.flip.clear();
     // projectiles leave nothing behind: their mesh and, for water, the stream drawn behind them
     for (const o of this.objs) { this.world.scene.remove(o.mesh); if (o.ftube) { o.ftube.dispose(); o.ftube = null; } if (o.tube) { this.world.scene.remove(o.tube.mesh); o.tube.mesh.geometry.dispose(); o.tube.mesh.material.dispose(); o.tube = null; } }
     for (const d of this.defs) { this.world.scene.remove(d.mesh); if (d.tubes) d.tubes.forEach(t => this.weapons.freeTube(t)); }

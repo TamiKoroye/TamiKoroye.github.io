@@ -431,6 +431,14 @@ STYLES.water.tech.whipSlam = T({ name: 'Whip Slam', clip: 'water_grabslam', clip
   const K = (o) => T({ cost: 9, cancel: 0.7, move: 0.8, lunge: 5, keys: K0, ...o });
   F.leg = [
     flame,
+    // (14 Dec brief, video 010159 at 48-49 s) the aerial spinning kick: a push off the floor, the body turned almost
+    // horizontal with one leg extended and the arms out for balance, the rotation completed and a landing in a low
+    // stance (Butterfly Twirl). The extended foot throws a curved arc of fire that follows the turn of the body: two arcs
+    // laid along the foot's own path (fire.aerialArc, the second covering the whole turn), and flame from the foot
+    // through the rotation (fire.aerialTrail)
+    K({ name: 'Aerial Spin Kick', clip: 'water_twirl', dur: 0.95, cost: 12, cancel: 0.82, move: 2.2, lunge: 4, jumpAt: [0.16, 5.2],
+      active: { from: 0.42, to: 0.7, dmg: 10, range: 2.4, arc: -1.3, knock: 7, level: 1 },
+      events: [[0.3, 'fire.aerialTrail'], [0.4, 'fire.aerialTrail'], [0.5, 'fire.aerialArc'], [0.56, 'fire.aerialTrail'], [0.68, 'fire.aerialArc2']] }),
     K({ name: 'High Front Kick', clip: 'fire_front', dur: 0.5, active: { from: 0.4, to: 0.58, dmg: 8, range: 2.2, arc: 0.3, knock: 6, level: 1 }, events: [[0.45, 'fire.leg']] }),
     spin,
     K({ name: 'Body Kick', clip: 'fire_body', dur: 0.55, active: { from: 0.42, to: 0.6, dmg: 9, range: 2.2, arc: 0.4, knock: 6, level: 1 }, events: [[0.48, 'fire.leg']] }),
@@ -597,7 +605,7 @@ STYLES.water.labels.special = 'DROWN · HOLD';
 STYLES.water.tech.waterDisc = T({ name: 'Water Disc', clip: 'round_kick2', clipSpeed: 1.6, dur: 0.55, cost: 9, cancel: 0.65, move: 0.8, keys: K0, events: [[0.45, 'water.disc']] });
 STYLES.water.tech.iceDrop = T({ name: 'Ice Meteor', clip: 'stand_jump', clipSpeed: 1.5, dur: 0.95, cost: 16, cancel: 0.75, move: 0, keys: K0, rawTiming: true, events: [[0.32, 'water.iceDrop']] });
 // (7 Dec) the Octopus Slam (water2.js octopus): the bender stands in the flowing posture while the arms work
-STYLES.water.tech.octopus = T({ name: 'Octopus Slam', clip: 'water_flow', keepDur: true, dur: 2.3, cost: 35, cancel: 0.97, move: 0, keys: K0, rawTiming: true, events: [[0.01, 'water.octopus']] });
+STYLES.water.tech.octopus = T({ name: 'Water Tentacles', clip: 'water_flow', keepDur: true, dur: 3.1, cost: 35, cancel: 0.97, move: 0, keys: K0, rawTiming: true, events: [[0.01, 'water.octopus']] });
 STYLES.water.tech.icePrison = T({ name: 'Ice Prison', clip: 'magic_2h', clipSpeed: 1.6, dur: 0.9, cost: 28, cancel: 0.8, move: 0, keys: K0, rawTiming: true, events: [[0.5, 'water.prison']] });
 
 // (3 Dec, owner: "the characters have to be faster") every bender moves and strikes faster; Air stays the fastest.
@@ -609,3 +617,14 @@ for (const k of ['earth', 'fire', 'water']) { const L = STYLES[k].loco; L.walk *
 // (7 Dec, owner: "water isn't as fast") Water moves as fast as Fire (walk / run / sprint and acceleration), and its
 // techniques play 1.3x (was 1.15x)
 { const W = STYLES.water.loco, F = STYLES.fire.loco; W.walk = F.walk; W.run = F.run; W.sprint = F.sprint; W.accel = F.accel; STYLES.water.tempo = 1.3; }
+// (14 Dec brief) Blood Grip (SPECIAL held 2 s, Water): a firm two-handed stance, arms raised toward the rival, held
+// while the grip lifts, suspends and slams them (water2.js bloodGrip). HAND while they hang: Blood Hurl, a forceful
+// throwing push of both arms that flings them across the arena.
+STYLES.water.tech.bloodGrip = T({ name: 'Blood Grip', clip: 'magic_2h', clipSpeed: 0.9, keepDur: true, dur: 1.9, cost: 40, cancel: 0.97, move: 0, keys: K0, rawTiming: true, events: [[0.01, 'water.bloodGrip']] });
+STYLES.water.tech.bloodHurl = T({ name: 'Blood Hurl', clip: 'air_push', clipSpeed: 0.9, dur: 0.62, cost: 0, cancel: 0.9, move: 0, keys: K0, events: [[0.3, 'water.bloodHurl']] });
+// (14 Dec brief) Lava Rift (Earth, LEG held and let go with the rival beyond 6 m): a heavy stamp that splits the ground
+// toward the rival and fills the fracture with molten rock (lava.js)
+STYLES.earth.tech.lavaRift = T({ name: 'Lava Rift', clip: 'earth_stomp', dur: 1.0, cost: 28, cancel: 0.85, move: 0, keys: K0, events: [[0.42, 'earth.lavaRift']] });
+// (14 Dec brief, Air from the Flow Elements reference) Crescent Boomerang: LEG tapped with the rival 4.5 to 7 m away,
+// a crescent kick that throws a curving blade of wind out and back (air.js boomerang)
+STYLES.air.tech.boomerang = T({ name: 'Crescent Boomerang', clip: 'air_crescent', dur: 0.55, cost: 12, cancel: 0.75, move: 0.5, keys: K0, events: [[0.45, 'air.boomerang']] });
