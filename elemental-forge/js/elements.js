@@ -1707,7 +1707,14 @@ export class Bending {
         }
         if (done) break;
         // geometry
-        const c = w.arena.solidAt(o.pos, S.wide ? 0.2 : o.r * 0.6);   // sweeping arcs ride over low steps, walls still stop them
+        let c = w.arena.solidAt(o.pos, S.wide ? 0.2 : o.r * 0.6);   // sweeping arcs ride over low steps, walls still stop them
+        // (14 Dec) a standing ice spike is solid, but fire melts it and rock shatters it: the projectile is spent and the
+        // spike goes (the spike update below plays the steam or the shards)
+        if (c && c.spike && (o.el === 'fire' || o.el === 'earth')) {
+          const sp = this.spikes.find(x => x.col === c);
+          if (sp) { sp.t = Math.max(sp.t, 1.3); const at = sp.pos.clone().setY(sp.pos.y + 0.6); if (o.el === 'fire') { w.fx.steam(at, 10); this.kill(o, 'steam'); } else { w.fx.debrisBurst(at, 12, 3, 0.08, 0xe0f4ff); this.kill(o); } done = true; break; }
+        }
+        if (c && c.spike && o.el === 'water') c = null;   // water passes round ice of its own kind
         const gy = w.arena.groundAt(o.pos.x, o.pos.z, o.pos.y + 1);
         const low = o.pos.y < gy + o.r * 0.6;
         if (S.wide && low) o.pos.y = gy + o.r * 0.6;  // arcs skim the floor
