@@ -96,13 +96,13 @@ export function adoptTiming(styles) {
     const list = names(T).filter(n => MOCAP[n]); if (!list.length) continue;
     const orig = { dur: T.dur, keepDur: T.keepDur, rawTiming: T.rawTiming, events: T.events, active: T.active, jumpAt: T.jumpAt, cancel: T.cancel, full: T.full };
     // every alternative take gets its own timing, so each plays at its proper speed with its impact on the hit
-    const timings = list.map(n => timing(orig, n, (T.clipSpeed || CLIP_SPEED[n] || SPEED[st.key] || 1.5) * (T.keepDur ? 1 : st.tempo || 1)));   // (st.tempo: Air plays faster)
+    const timings = list.map(n => timing(orig, n, ((T.clipSpeeds && T.clipSpeeds[n]) || T.clipSpeed || CLIP_SPEED[n] || SPEED[st.key] || 1.5) * (T.keepDur ? 1 : st.tempo || 1), T.clipTails && T.clipTails[n]));   // (st.tempo: Air plays faster)
     Object.assign(T, timings[0]); T.clip = list[0];
     if (T.spin) delete T.spin;
     if (list.length > 1) T.variants = timings.map(tm => Object.assign(Object.create(T), tm, { variantOf: T }));
   }
 }
-function timing(orig, name, sp) {
+function timing(orig, name, sp, tail) {
   const m = MOCAP[name];
   // (keepDur: a technique built on part of a long loop keeps its own length and plays only that much of the clip)
   // (12 Dec, stage 2 of the animation plan: "smooth kicks ... ours glitch and bend awkwardly") limbs move at close to
@@ -111,7 +111,9 @@ function timing(orig, name, sp) {
   // plays out in full unless the next move cancels it (from 0.22 s after the impact, as before)
   const cap = CLIP_SPEED[name] ? NATURAL_SLOW : NATURAL;
   const skip = !orig.keepDur && !orig.rawTiming && m.impact !== undefined && sp > cap ? m.impact * (1 - cap / sp) : 0;
-  const D = m.clip.duration - skip, spd = skip ? cap : sp;
+  // (15 Dec) tail: a strike whose recovery is long ends this many seconds of clip after its impact (the next pose
+  // crossfades over the rest), so a heavy blow in a chain does not hold up the next press
+  const D = (tail !== undefined && m.impact !== undefined ? Math.min(m.clip.duration, m.impact + tail) : m.clip.duration) - skip, spd = skip ? cap : sp;
   const dur = orig.keepDur ? orig.dur : D / spd;
   const u0 = orig.events && orig.events.length ? orig.events[0][0] : (orig.active ? orig.active.from : 0.4);
   const evU = ((m.impact ?? m.clip.duration * 0.5) - skip) / D;   // evasions without a strike: timed from the middle
