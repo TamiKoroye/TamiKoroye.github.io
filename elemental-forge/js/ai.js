@@ -123,8 +123,9 @@ export class AI {
       // an expanding fire ring closing in: jump it
       for (const R of Wp.fireRings) {
         if (R.f !== foe || R.hit.has(f)) continue;
-        const gap = Math.hypot(f.pos.x - R.x, f.pos.z - R.z) - R.r;
-        if (gap > 0.3 && gap < 1.9 && f.onGround && !this.seen.has(R)) { this.seen.add(R); if (Math.random() < P.react) inp.jump = true; }
+        // the jump leaves the ground about 0.23 s after the press, so press while the ring is about 0.3 s away
+        const gap = Math.hypot(f.pos.x - R.x, f.pos.z - R.z) - R.r, rv = R.speed * (1 - 0.45 * R.r / R.maxR);
+        if (gap > 0.3 && gap < Math.max(1.9, rv * 0.32 + 0.5) && f.onGround && !this.seen.has(R)) { this.seen.add(R); if (Math.random() < P.react) inp.jump = true; }
       }
       // Fire's stomp wave rolling out toward us: jump it as the front arrives
       for (const R of w.bending.rings) {

@@ -635,9 +635,12 @@ export class Fighter {
       // LEG held -> gather force, release for the element's charged technique
       if (this.legHoldT >= 0) {
         if (!inp.legHeld) {
-          if (this.charging) { this.charging = false; if (this.chargeT >= 0.3 && this.legHoldT >= 0.85) this.startTech(st.tech.stomp && this.onGround ? (this.el === 'earth' && st.tech.lavaRift && this.airDist() > 8 && this.en >= st.tech.lavaRift.cost ? st.tech.lavaRift : st.tech.stomp) : st.tech.charged, 1); }   // judged on the whole hold, so a kick's hit-stop cannot eat it
+          if (this.charging) { this.charging = false; if (this.chargeT >= 0.3 && this.legHoldT >= 0.85) this.startTech(st.tech.stomp && this.onGround ? (this.el === 'earth' && st.tech.lavaRift && Math.min(this.airDist(), this.legD0 ?? 99) > 8 && this.en >= st.tech.lavaRift.cost ? st.tech.lavaRift : st.tech.stomp) : st.tech.charged, 1); }   // judged on the whole hold, so a kick's hit-stop cannot eat it
           this.legHoldT = -1;
         } else {
+          // the range when LEG went down: Lava Rift needs the rival far away both then and at release, so a tap kick
+          // that knocks a mid-range rival back during the charge still gives Earth Sinking
+          if (this.legHoldT === 0) this.legD0 = this.airDist();
           this.legHoldT += dt;
           // a held LEG starts gathering force straight away: a kick that has not landed yet is abandoned
           const K = this.tech, kev = K && K.events && K.events.length ? K.events[0][0] : 0.3;
