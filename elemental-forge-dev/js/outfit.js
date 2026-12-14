@@ -195,7 +195,11 @@ export class Outfit {
   natClip(name) {
     if (name in this.natClips) return this.natClips[name];
     const bar = name.indexOf('|'), N = NATIVE && NATIVE[bar < 0 ? name : name.slice(0, bar)], sub = bar < 0 ? '' : name.slice(bar + 1);
-    if (!N) return (this.natClips[name] = null);
+    // (15 Dec, after review: "look at the hips of fire when he punches, water too when she kicks") the baked mirrored
+    // clips (name_M) turn this character's hips about 56 degrees off the mannequin's (the mirrored cross: pelvis +16
+    // against -40 relative to facing), so the waist twists and the legs bend. The mannequin's own mirrors are right, and
+    // the source files to re-bake these are not in the repository: a mirrored clip copies the mannequin's pose instead
+    if (!N || /_M$/.test(bar < 0 ? name : name.slice(0, bar))) return (this.natClips[name] = null);
     const tracks = [], D = new THREE.Quaternion(), q = new THREE.Quaternion(), k = this.hipsRestL.y / REF.hips.y;
     for (const t of N.tracks) {
       const b = this.bones[t.bone]; if (!b || !REF.q[t.bone]) continue;
@@ -217,7 +221,7 @@ export class Outfit {
     if (!NATIVE || (typeof window !== 'undefined' && window.__noNative)) return false;   // (__noNative: comparison captures)
     for (const b of this.order) b.quaternion.copy(this.restL.get(b));   // what the mixer blends toward where weights sum below 1
     this.bones.Hips.position.copy(this.hipsRestL);
-    let any = false;
+    let any = false, missing = false;
     for (const a of this.hero.mixer._actions) {
       const w = a.enabled && a.isScheduled() ? a.getEffectiveWeight() : 0;
       let n = this.nat.get(a);
@@ -228,10 +232,14 @@ export class Outfit {
         if (n) { n.setLoop(THREE.LoopOnce, 1); n.clampWhenFinished = true; }
         this.nat.set(a, n);
       }
-      if (!n) continue;
+      if (!n) { if (w > 0.01) missing = true; continue; }
       if (w > 0) { if (!n.isScheduled()) n.play(); n.enabled = true; n.paused = false; n.setEffectiveWeight(w); n.time = Math.min(a.time, n.getClip().duration); any = true; }
       else if (n.isScheduled()) n.stop();
     }
+    // a playing clip with no native version (a mirror, or a clip the bake lacks): the native weights would sum below 1
+    // and the mixer would blend the rest of the way toward the rest pose, bending the body mid-crossfade; copy the
+    // mannequin's whole pose instead
+    if (missing) { for (const n of this.nat.values()) if (n && n.isScheduled()) n.stop(); return false; }
     if (any) {
       // three's PropertyMixer.apply only writes a bone when the mixed value differs from last frame's; the bones were
       // just reset to rest above, so clear both cached accumulators to force every bound bone to be written again
