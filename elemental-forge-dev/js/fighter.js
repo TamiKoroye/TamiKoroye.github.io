@@ -572,8 +572,14 @@ export class Fighter {
         if ((this.spT ?? -1) >= 0) {
           const aiHold = this.aiEarthPick === 'quicksand';
           const aiUlt = this.aiEarthPick === 'breaker';
-          const lim = aiUlt ? 1.0 : aiHold ? 0.3 : 1.0;
-          if ((inp.specialHeld || aiHold || aiUlt) && this.spT < lim) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, 'QUICKSAND', false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, 'EARTHBREAKER', false); }
+          // (15 Dec, after review: "Why isn't lava part of the special moves?") held on to 2 s: the Lava Rift (28 energy,
+          // 12 s cooldown), cast as soon as the 2 s is reached, at any range. Without the energy or on cooldown the hold
+          // stops at the Earthbreaker as before
+          const aiLava = this.aiEarthPick === 'lava';
+          const lava = st.tech.lavaRift && this.en >= st.tech.lavaRift.cost && (this.lavaCd || 0) <= this.time;
+          const lim = aiLava && lava ? 2.0 : aiUlt ? 1.0 : aiHold ? 0.3 : lava ? 2.0 : 1.0;
+          if ((inp.specialHeld || aiHold || aiUlt || aiLava) && this.spT < lim) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, 'QUICKSAND', false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, 'EARTHBREAKER', false); if (lava && was < 2.0 && this.spT >= 2.0) w.popup(this, 'LAVA RIFT', false); }
+          else if (lava && this.spT >= 2.0) { this.spT = -1; this.aiEarthPick = undefined; this.lavaCd = this.time + 12; this.startTech(st.tech.lavaRift, 1); }
           else {
             // (20 Nov) held 1 s: the Earthbreaker (50 energy, 16 s cooldown); 0.3 to 1 s: Quicksand; tapped: the Dust Storm
             const tier = this.spT >= 1.0 && (this.breakerCd || 0) <= this.time && this.en >= st.tech.breaker.cost ? 2 : this.spT >= 0.3 ? 1 : 0;
@@ -653,14 +659,10 @@ export class Fighter {
       // LEG held -> gather force, release for the element's charged technique
       if (this.legHoldT >= 0) {
         if (!inp.legHeld) {
-          // (15 Dec, after review: "Shouldn't Earth do lava?") the Lava Rift reaches from 7.5 m (8 before); the LEG button
-          // now reads LAVA RIFT · HOLD whenever the rival is that far (main.js), as the move was not being found
-          if (this.charging) { this.charging = false; if (this.chargeT >= 0.3 && this.legHoldT >= 0.85) this.startTech(st.tech.stomp && this.onGround ? (this.el === 'earth' && st.tech.lavaRift && Math.min(this.airDist(), this.legD0 ?? 99) > 7.5 && this.en >= st.tech.lavaRift.cost ? st.tech.lavaRift : st.tech.stomp) : st.tech.charged, 1); }   // judged on the whole hold, so a kick's hit-stop cannot eat it
+          // (15 Dec) the Lava Rift moved to SPECIAL held 2 s; LEG held is Earth Sinking again at every range
+          if (this.charging) { this.charging = false; if (this.chargeT >= 0.3 && this.legHoldT >= 0.85) this.startTech(st.tech.stomp && this.onGround ? st.tech.stomp : st.tech.charged, 1); }   // judged on the whole hold, so a kick's hit-stop cannot eat it
           this.legHoldT = -1;
         } else {
-          // the range when LEG went down: Lava Rift needs the rival far away both then and at release, so a tap kick
-          // that knocks a mid-range rival back during the charge still gives Earth Sinking
-          if (this.legHoldT === 0) this.legD0 = this.airDist();
           this.legHoldT += dt;
           // a held LEG starts gathering force straight away: a kick that has not landed yet is abandoned
           const K = this.tech, kev = K && K.events && K.events.length ? K.events[0][0] : 0.3;

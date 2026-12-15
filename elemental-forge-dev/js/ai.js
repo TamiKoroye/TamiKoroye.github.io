@@ -236,7 +236,7 @@ export class AI {
     } else if (this.specialT <= 0 && dist < 16 && f.en > 30) {
       inp.special = true; this.specialT = this.d === 'master' ? rand(3, 5) : rand(6, 10);
       if (f.el === 'fire') f.aiFirePick = dist > 4 && f.en > 45 && Math.random() < 0.3 ? 'lightning' : undefined;   // (15 Dec) Fire's SPECIAL held 1.2 s: Lightning
-      if (f.el === 'earth') { const r = Math.random(); f.aiEarthPick = r < 0.3 ? 'quicksand' : r < 0.45 && f.en > 55 ? 'breaker' : null; }   // (20 Nov) Earth's SPECIAL: tap the Dust Storm, hold for Quicksand
+      if (f.el === 'earth') { const r = Math.random(); f.aiEarthPick = r < 0.3 ? 'quicksand' : r < 0.45 && f.en > 55 ? 'breaker' : r < 0.6 && dist > 5 ? 'lava' : null; }   // (15 Dec) and Lava Rift, held 2 s   // (20 Nov) Earth's SPECIAL: tap the Dust Storm, hold for Quicksand
     } else if (this.d === 'master' && dist < 4 && Math.random() < dt * 0.6 && f.en > 30) {
       inp.leg = true; this.holdKind = 'leg'; this.holdT = 0.9;               // charged technique
     }

@@ -86,6 +86,10 @@ const PARENT_PAIR = {};   // bones without a measured child borrow their parent'
 for (const [d] of PAIRS) if (!CHILD[d]) PARENT_PAIR[d] = true;
 
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _hq = new THREE.Quaternion(), _pr = new THREE.Quaternion(), _qI = new THREE.Quaternion();
+const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pc = new THREE.Vector3(), _pd = new THREE.Vector3(), _yUp = new THREE.Vector3(0, 1, 0);
+// the stances straightened by Outfit.posture (Earth's and Fire's Bouncing Fight Idle)
+const POSTURE_STANCES = new Set(['earth_fight', 'fire_idle']);
 function rigQ(o, stop, out) { out.identity(); for (let x = o; x && x !== stop; x = x.parent) out.premultiply(x.quaternion); return out; }
 function rigP(o, stop, out) { o.updateWorldMatrix(true, false); out.setFromMatrixPosition(o.matrixWorld); if (stop) { stop.updateWorldMatrix(true, false); out.applyMatrix4(_m.copy(stop.matrixWorld).invert()); } return out; }
 
@@ -250,6 +254,45 @@ export class Outfit {
   }
   // the final pose: the native clip pose, with the mannequin's (copied) pose where the game poses the body itself
   update() {
+    this.updatePose();
+    this.posture();
+  }
+  // (15 Dec, after review of the Earth recording: "the legs are askew. Same thing for fire bending. There is an S on the
+  // spine and it makes it look weird") Earth and Fire stand in the same capture (Bouncing Fight Idle). Measured on the
+  // body: the lower back tilts 10 degrees back, the chest 18 forward, the neck 16 more forward and the head 9 back,
+  // which reads as an S; on Earth's body the feet also point 36-43 degrees away from their knees. While that stance
+  // plays (alone, or under the jab and cross, whose legs are the stance), the spine is straightened along the line from
+  // the lower back to the neck (the overall lean and the turn of the chest are kept), the neck half-way, the head keeps
+  // exactly the direction it was facing, and each foot is turned about the ankle to within 15 degrees of its knee
+  posture() {
+    const H = this.hero, B = this.bones;
+    if (!B.Spine || !B.Spine1 || !B.Spine2 || !B.Neck || !B.Head) return;
+    const on = POSTURE_STANCES.has(H.curName) || POSTURE_STANCES.has(String(H.lowName || '').replace(/\|L$/, ''));
+    this.postW = (this.postW || 0) + ((on ? 1 : 0) - (this.postW || 0)) * 0.2;
+    const k = this.postW; if (k < 0.02) return;
+    const wp = (b, out) => b.getWorldPosition(out);
+    const turn = (b, R) => {   // pre-multiply b's world rotation by R, keeping its parent
+      b.getWorldQuaternion(_pq); _pq.premultiply(R);
+      b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_pq)); b.updateWorldMatrix(false, true);
+    };
+    B.Head.getWorldQuaternion(_hq);
+    const D = wp(B.Neck, _pa).sub(wp(B.Spine, _pb)).normalize().clone();
+    for (const [b, c, wt] of [[B.Spine, B.Spine1, 0.85], [B.Spine1, B.Spine2, 0.85], [B.Spine2, B.Neck, 0.85], [B.Neck, B.Head, 0.5]]) {
+      const cur = wp(c, _pa).sub(wp(b, _pb)).normalize();
+      _pr.setFromUnitVectors(cur, D); _pr.slerp(_qI, 1 - k * wt); turn(b, _pr);
+    }
+    B.Head.parent.getWorldQuaternion(_pq2); B.Head.quaternion.copy(_pq2.invert().multiply(_hq)); B.Head.updateWorldMatrix(false, true);
+    // the feet: within 15 degrees of the knee's direction
+    for (const s of ['Left', 'Right']) {
+      const up = B[s + 'UpLeg'], kn = B[s + 'Leg'], ft = B[s + 'Foot'], toe = B[s + 'ToeBase']; if (!up || !kn || !ft || !toe) continue;
+      const h = wp(up, _pa), kp = wp(kn, _pb), a = wp(ft, _pc), t = wp(toe, _pd);
+      const m = h.lerp(a, 0.5), ky = Math.atan2(kp.x - m.x, kp.z - m.z), fy = Math.atan2(t.x - a.x, t.z - a.z);
+      const d = Math.atan2(Math.sin(fy - ky), Math.cos(fy - ky));
+      const ex = Math.abs(d) - 15 * Math.PI / 180; if (ex <= 0) continue;
+      _pr.setFromAxisAngle(_yUp, -Math.sign(d) * ex * k); turn(ft, _pr);
+    }
+  }
+  updatePose() {
     const native = this.syncNative();
     if (!native) return this.copyPose(null);
     const H = this.hero, nq = this.nq; nq.clear();
