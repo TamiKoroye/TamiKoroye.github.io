@@ -572,21 +572,25 @@ export class Fighter {
         if ((this.spT ?? -1) >= 0) {
           const aiHold = this.aiEarthPick === 'quicksand';
           const aiUlt = this.aiEarthPick === 'breaker';
-          // (15 Dec, after review: "Why isn't lava part of the special moves?") held on to 2 s: the Lava Rift (28 energy,
-          // 12 s cooldown), cast as soon as the 2 s is reached, at any range. Without the energy or on cooldown the hold
-          // stops at the Earthbreaker as before
+          // (15 Dec, after review: "Why isn't lava part of the special moves?") the Lava Rift is on SPECIAL. (15 Dec, after
+          // review of r63: "Where is the lava???") held 2 s was too long to find. Now, like the other steps, it is chosen
+          // by how long SPECIAL is held when it is let go: 0.3 s Quicksand, 1 s the Lava Rift (28 energy, 12 s cooldown,
+          // any range), 1.8 s the Earthbreaker. Without the Lava Rift (cooldown, energy) the Earthbreaker is at 1 s as before
           const aiLava = this.aiEarthPick === 'lava';
-          const lava = st.tech.lavaRift && this.en >= st.tech.lavaRift.cost && (this.lavaCd || 0) <= this.time;
-          const lim = aiLava && lava ? 2.0 : aiUlt ? 1.0 : aiHold ? 0.3 : lava ? 2.0 : 1.0;
-          if ((inp.specialHeld || aiHold || aiUlt || aiLava) && this.spT < lim) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, 'QUICKSAND', false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, 'EARTHBREAKER', false); if (lava && was < 2.0 && this.spT >= 2.0) w.popup(this, 'LAVA RIFT', false); }
-          else if (lava && this.spT >= 2.0) { this.spT = -1; this.aiEarthPick = undefined; this.lavaCd = this.time + 12; this.startTech(st.tech.lavaRift, 1); }
+          const lava = !!st.tech.lavaRift && this.en >= st.tech.lavaRift.cost && (this.lavaCd || 0) <= this.time;
+          const bk = lava ? 1.8 : 1.0, lim = aiLava && lava ? 1.0 : aiUlt ? bk : aiHold ? 0.3 : bk;
+          if ((inp.specialHeld || aiHold || aiUlt || aiLava) && this.spT < lim) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, 'QUICKSAND', false); if (lava && was < 1.0 && this.spT >= 1.0) w.popup(this, 'LAVA RIFT', false); if (was < bk && this.spT >= bk) w.popup(this, 'EARTHBREAKER', false); }
           else {
-            // (20 Nov) held 1 s: the Earthbreaker (50 energy, 16 s cooldown); 0.3 to 1 s: Quicksand; tapped: the Dust Storm
-            const tier = this.spT >= 1.0 && (this.breakerCd || 0) <= this.time && this.en >= st.tech.breaker.cost ? 2 : this.spT >= 0.3 ? 1 : 0;
+            // (20 Nov) the Earthbreaker (50 energy, 16 s cooldown); Quicksand; tapped: the Dust Storm
+            const brk = this.spT >= bk && (this.breakerCd || 0) <= this.time && this.en >= st.tech.breaker.cost;
+            if (!brk && lava && this.spT >= 1.0) { this.spT = -1; this.aiEarthPick = undefined; this.lavaCd = this.time + 12; this.startTech(st.tech.lavaRift, 1); }
+            else {
+            const tier = brk ? 2 : this.spT >= 0.3 ? 1 : 0;
             this.spT = -1; this.aiEarthPick = undefined;
             const T = [st.tech.storm, st.tech.quicksand, st.tech.breaker][tier], cdKey = ['stormCd', 'sandCd', 'breakerCd'][tier];
             if ((this[cdKey] || 0) <= this.time && this.en >= T.cost) { this[cdKey] = this.time + [12, 7, 16][tier]; this.startTech(T, 1); }
             else if (this.en >= st.tech.special.cost) this.startTech(st.tech.special, this.handSide);
+            }
           }
         }
       }
@@ -992,7 +996,7 @@ export class Fighter {
     if (Math.abs(this.wallRoll) > 1e-3 || Math.abs(this.wallPitch) > 1e-3) {
       this.root.quaternion.setFromAxisAngle(_up, this.yaw).multiply(_qw.setFromAxisAngle(_zx.set(0, 0, 1), this.wallRoll)).multiply(_qw.setFromAxisAngle(_zx.set(1, 0, 0), this.wallPitch));
     }
-    if (this.hero) { this.root.updateMatrixWorld(true); this.hero.drive(this, dt); this.floorGuard(dt); this.lookAtFoe(dt); if (this.outfit) this.outfit.update(); this.hitJolt(dt); }
+    if (this.hero) { this.root.updateMatrixWorld(true); this.hero.drive(this, dt); this.floorGuard(dt); this.lookAtFoe(dt); if (this.outfit) this.outfit.update(this); this.hitJolt(dt); }
     this.fireJets(dt);
     this.recLimbs();
     const f = this.flash, ch = this.charging ? Math.min(1, this.chargeT / 0.55) * (0.15 + 0.1 * Math.sin(this.time * 30)) : 0;

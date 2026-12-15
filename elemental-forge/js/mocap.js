@@ -76,7 +76,12 @@ export const LOOPS = {
 };
 
 // highest playback speed for a strike (x its recording); slow-performed takes (CLIP_SPEED, Tai Chi) may go faster
-export const NATURAL = 1.35, NATURAL_SLOW = 2.0;
+// (15 Dec, after review of r63: "all the moves are so slow, compared to other games") PACE speeds every authored
+// technique up: the press-to-impact time is the clip's impact over its speed, so 1.35x lands every blow in 74% of the
+// time it took (Fire's jab 0.19 s to 0.14 s, the cross 0.37 s to 0.27 s, the kicks 0.25-0.5 s to 0.19-0.37 s); the
+// ceilings on limb speed rise with it, so the recoveries shorten by the same amount
+export const PACE = 1.35;
+export const NATURAL = 1.35 * PACE, NATURAL_SLOW = 2.0 * PACE;
 // playback speed relative to the capture, per style (earth heavy, fire and air quick, water measured);
 // individual clips can override it (the tai chi take is performed very slowly)
 const SPEED = { earth: 1.45, fire: 1.75, water: 1.45, air: 1.65 };
@@ -96,7 +101,7 @@ export function adoptTiming(styles) {
     const list = names(T).filter(n => MOCAP[n]); if (!list.length) continue;
     const orig = { dur: T.dur, keepDur: T.keepDur, rawTiming: T.rawTiming, events: T.events, active: T.active, jumpAt: T.jumpAt, cancel: T.cancel, full: T.full };
     // every alternative take gets its own timing, so each plays at its proper speed with its impact on the hit
-    const timings = list.map(n => timing(orig, n, ((T.clipSpeeds && T.clipSpeeds[n]) || T.clipSpeed || CLIP_SPEED[n] || SPEED[st.key] || 1.5) * (T.keepDur ? 1 : st.tempo || 1), T.clipTails && T.clipTails[n]));   // (st.tempo: Air plays faster)
+    const timings = list.map(n => timing(orig, n, ((T.clipSpeeds && T.clipSpeeds[n]) || T.clipSpeed || CLIP_SPEED[n] || SPEED[st.key] || 1.5) * (T.keepDur ? 1 : st.tempo || 1) * PACE, T.clipTails && T.clipTails[n]));   // (st.tempo: Air plays faster)
     Object.assign(T, timings[0]); T.clip = list[0];
     if (T.spin) delete T.spin;
     if (list.length > 1) T.variants = timings.map(tm => Object.assign(Object.create(T), tm, { variantOf: T }));
@@ -126,7 +131,8 @@ function timing(orig, name, sp, tail) {
   if (orig.jumpAt) out.jumpAt = [map(orig.jumpAt[0]), orig.jumpAt[1]];
   // the next technique can start 0.22 s after the impact: the strike's follow-through shows, the next one
   // crossfades over the rest of the recovery
-  if (orig.cancel !== undefined) out.cancel = THREE.MathUtils.clamp(Math.min(map(orig.cancel), evU + 0.22 / dur), evU + 0.05, 0.95);
+  // (15 Dec: 0.22 s / PACE, about 0.16 s, so chains follow on as much quicker as the blows)
+  if (orig.cancel !== undefined) out.cancel = THREE.MathUtils.clamp(Math.min(map(orig.cancel), evU + 0.22 / PACE / dur), evU + 0.05, 0.95);
   // a move that ends far from standing (the Flair ends on the hands, legs up) plays to its end before the next one
   if (orig.full) out.cancel = 0.97;
   return out;

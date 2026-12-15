@@ -88,6 +88,7 @@ for (const [d] of PAIRS) if (!CHILD[d]) PARENT_PAIR[d] = true;
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 const _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _hq = new THREE.Quaternion(), _pr = new THREE.Quaternion(), _qI = new THREE.Quaternion();
 const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pc = new THREE.Vector3(), _pd = new THREE.Vector3(), _yUp = new THREE.Vector3(0, 1, 0);
+const _pe = new THREE.Vector3(), _pf = new THREE.Vector3(), _pg = new THREE.Vector3(), _ph = new THREE.Vector3(), _fq = new THREE.Quaternion();
 // the stances straightened by Outfit.posture (Earth's and Fire's Bouncing Fight Idle)
 const POSTURE_STANCES = new Set(['earth_fight', 'fire_idle']);
 function rigQ(o, stop, out) { out.identity(); for (let x = o; x && x !== stop; x = x.parent) out.premultiply(x.quaternion); return out; }
@@ -253,43 +254,76 @@ export class Outfit {
     return any;
   }
   // the final pose: the native clip pose, with the mannequin's (copied) pose where the game poses the body itself
-  update() {
+  update(f) {
     this.updatePose();
-    this.posture();
+    this.posture(f);
   }
   // (15 Dec, after review of the Earth recording: "the legs are askew. Same thing for fire bending. There is an S on the
   // spine and it makes it look weird") Earth and Fire stand in the same capture (Bouncing Fight Idle). Measured on the
   // body: the lower back tilts 10 degrees back, the chest 18 forward, the neck 16 more forward and the head 9 back,
   // which reads as an S; on Earth's body the feet also point 36-43 degrees away from their knees. While that stance
   // plays (alone, or under the jab and cross, whose legs are the stance), the spine is straightened along the line from
-  // the lower back to the neck (the overall lean and the turn of the chest are kept), the neck half-way, the head keeps
-  // exactly the direction it was facing, and each foot is turned about the ankle to within 15 degrees of its knee
-  posture() {
+  // the lower back to the neck (the overall lean and the turn of the chest are kept), the neck half-way, and the head
+  // keeps exactly the direction it was facing.
+  // (15 Dec, after review of r63: "You haven't fixed anything! The legs!") the feet were corrected in the stance only, a
+  // small part of a fight. Now every foot planted on the floor (within 0.2 m of it), in every move, stance and step of
+  // every element, is turned about the ankle to within 15 degrees of its knee; a foot in the air (a kick) keeps its shape
+  posture(f) {
     const H = this.hero, B = this.bones;
     if (!B.Spine || !B.Spine1 || !B.Spine2 || !B.Neck || !B.Head) return;
     const on = POSTURE_STANCES.has(H.curName) || POSTURE_STANCES.has(String(H.lowName || '').replace(/\|L$/, ''));
     this.postW = (this.postW || 0) + ((on ? 1 : 0) - (this.postW || 0)) * 0.2;
-    const k = this.postW; if (k < 0.02) return;
+    const k = this.postW;
     const wp = (b, out) => b.getWorldPosition(out);
     const turn = (b, R) => {   // pre-multiply b's world rotation by R, keeping its parent
       b.getWorldQuaternion(_pq); _pq.premultiply(R);
       b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_pq)); b.updateWorldMatrix(false, true);
     };
-    B.Head.getWorldQuaternion(_hq);
-    const D = wp(B.Neck, _pa).sub(wp(B.Spine, _pb)).normalize().clone();
-    for (const [b, c, wt] of [[B.Spine, B.Spine1, 0.85], [B.Spine1, B.Spine2, 0.85], [B.Spine2, B.Neck, 0.85], [B.Neck, B.Head, 0.5]]) {
-      const cur = wp(c, _pa).sub(wp(b, _pb)).normalize();
-      _pr.setFromUnitVectors(cur, D); _pr.slerp(_qI, 1 - k * wt); turn(b, _pr);
+    if (k >= 0.02) {
+      B.Head.getWorldQuaternion(_hq);
+      const D = wp(B.Neck, _pa).sub(wp(B.Spine, _pb)).normalize().clone();
+      for (const [b, c, wt] of [[B.Spine, B.Spine1, 0.85], [B.Spine1, B.Spine2, 0.85], [B.Spine2, B.Neck, 0.85], [B.Neck, B.Head, 0.5]]) {
+        const cur = wp(c, _pa).sub(wp(b, _pb)).normalize();
+        _pr.setFromUnitVectors(cur, D); _pr.slerp(_qI, 1 - k * wt); turn(b, _pr);
+      }
+      B.Head.parent.getWorldQuaternion(_pq2); B.Head.quaternion.copy(_pq2.invert().multiply(_hq)); B.Head.updateWorldMatrix(false, true);
     }
-    B.Head.parent.getWorldQuaternion(_pq2); B.Head.quaternion.copy(_pq2.invert().multiply(_hq)); B.Head.updateWorldMatrix(false, true);
-    // the feet: within 15 degrees of the knee's direction
+    // (15 Dec, after review: "Don't forget the leg positions of earth bending!!") on Earth's body the knees cave in
+    // toward each other while the feet stay apart (an X). A planted leg (foot within 0.2 m of the fighter's footing),
+    // with its knee bent, is swivelled about the line from the hip to the ankle until the knee points over its toes
+    // (at most 60 degrees); the ankle is on that line so the foot stays where it is, and keeps its own rotation. Any
+    // turn of the foot left over is then corrected to within 15 degrees of the knee. Not while lying, tumbling or thrown
+    if (!f || f.dead || f.action === 'down' || f.action === 'getup' || f.wall) return;
+    const gy = f.pos.y;
     for (const s of ['Left', 'Right']) {
       const up = B[s + 'UpLeg'], kn = B[s + 'Leg'], ft = B[s + 'Foot'], toe = B[s + 'ToeBase']; if (!up || !kn || !ft || !toe) continue;
-      const h = wp(up, _pa), kp = wp(kn, _pb), a = wp(ft, _pc), t = wp(toe, _pd);
-      const m = h.lerp(a, 0.5), ky = Math.atan2(kp.x - m.x, kp.z - m.z), fy = Math.atan2(t.x - a.x, t.z - a.z);
+      let a = wp(ft, _pc), t = wp(toe, _pd);
+      if (a.y - gy > 0.22 || t.y - gy > 0.16) { this['footW' + s] = 0; continue; }
+      // eased in over a few frames as the foot lands, so it does not snap
+      const w = this['footW' + s] = Math.min(1, (this['footW' + s] || 0) + 0.25);
+      // the knee over the toes
+      const h = wp(up, _pa), kp = wp(kn, _pb);
+      const ax = _pe.subVectors(a, h).normalize();
+      const kv = _pf.subVectors(kp, h); kv.addScaledVector(ax, -kv.dot(ax));
+      const fv = _pg.subVectors(t, a); fv.addScaledVector(ax, -fv.dot(ax));
+      if (kv.length() > 0.04 && fv.length() > 0.03) {
+        kv.normalize(); fv.normalize();
+        const ang = Math.atan2(_ph.crossVectors(kv, fv).dot(ax), kv.dot(fv));
+        const sw = Math.max(-1.05, Math.min(1.05, ang)) * w;
+        if (Math.abs(sw) > 0.01) {
+          ft.getWorldQuaternion(_fq);
+          _pr.setFromAxisAngle(ax, sw); turn(up, _pr);
+          ft.parent.getWorldQuaternion(_pq2); ft.quaternion.copy(_pq2.invert().multiply(_fq)); ft.updateWorldMatrix(false, true);
+        }
+      }
+      // the foot within 15 degrees of the knee's direction (seen from above)
+      const h2 = wp(up, _pa), k2 = wp(kn, _pb); a = wp(ft, _pc); t = wp(toe, _pd);
+      const m = h2.lerp(a, 0.5), kx = k2.x - m.x, kz = k2.z - m.z;
+      if (Math.hypot(kx, kz) < 0.04) continue;   // a straight leg: the knee gives no direction
+      const ky = Math.atan2(kx, kz), fy = Math.atan2(t.x - a.x, t.z - a.z);
       const d = Math.atan2(Math.sin(fy - ky), Math.cos(fy - ky));
       const ex = Math.abs(d) - 15 * Math.PI / 180; if (ex <= 0) continue;
-      _pr.setFromAxisAngle(_yUp, -Math.sign(d) * ex * k); turn(ft, _pr);
+      _pr.setFromAxisAngle(_yUp, -Math.sign(d) * ex * w); turn(ft, _pr);
     }
   }
   updatePose() {
