@@ -93,10 +93,10 @@ function rigPos(o, stop, out) { o.updateWorldMatrix(true, false); stop.updateWor
 
 // the frame of Running Arc held as Fire's glide stance (seconds into the baked clip)
 const GLIDE_POSE_T = 0.2;
-// (20 Nov, after review: "when sliding on rock the arms flail like a confused person") Earth's rock-surf stance is one
-// held frame of the surf stance (feet staggered, knees bent, the lead arm forward, the other near the chest); the clip
-// looped its arms round every four seconds. The body's lean and the knees' give come from the slab's motion (fighter.js)
-const EARTH_SURF_T = 2.3;
+// (16 Dec, after review: "Earth's leg bends weird when dodging") seen from behind, the held surf frame crossed the
+// rear foot under the body with that knee turned in. Earth now rides the slab in its own wide fight stance (feet
+// apart, knees over the toes after the posture pass in outfit.js), the bounce slowed to a gentle sway
+const EARTH_SURF_BOUNCE = 0.35;
 export class Hero {
   // parent: the group that also holds the driver's hips (the fighter's "offs" group); driverJ: driver bones
   constructor(parent, driverJ, colors) {
@@ -309,7 +309,7 @@ export class Hero {
       return [side > 0 ? 'strafe' : 'strafe_M', C(sp / 2.5, 0.7, 1.9)];
     };
     // elemental mobility: the legs hold the surfing stance / the flying pose, techniques play over them
-    const mk = f.mob && f.mob.kind, lowOv = mk === 'surf' && f.onGround && has('surf_stance') ? (f.el === 'earth' ? ['surf_stance', 0, EARTH_SURF_T] : ['surf_stance', LOOP_SPEED.surf_stance]) : mk === 'fly' && has('air_loop') ? ['air_loop', 1] : null;   // (the reclined Mixamo Flying pose, air_fly, is kept in the pack for a later unlock: lying level it does not face the rival)
+    const mk = f.mob && f.mob.kind, lowOv = mk === 'surf' && f.onGround && has('surf_stance') ? (f.el === 'earth' && has('earth_fight') ? ['earth_fight', EARTH_SURF_BOUNCE] : ['surf_stance', LOOP_SPEED.surf_stance]) : mk === 'fly' && has('air_loop') ? ['air_loop', 1] : null;   // (the reclined Mixamo Flying pose, air_fly, is kept in the pack for a later unlock: lying level it does not face the rival)
     // the blow's direction relative to the body (lz < 0: driven backwards, |lx| large: from the side)
     const hd = f.hitDir || f.koDir, hc = Math.cos(f.yaw), hs = Math.sin(f.yaw);
     const hlx = hd ? hd.x * hc - hd.z * hs : 0, hlz = hd ? hd.x * hs + hd.z * hc : -1;

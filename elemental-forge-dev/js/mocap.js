@@ -82,6 +82,9 @@ export const LOOPS = {
 // ceilings on limb speed rise with it, so the recoveries shorten by the same amount. The whip throws (whip_*) keep
 // their speed: their draw-back has to show (13 Dec: "the fire whip, too quick that I barely notice it is a whip")
 export const PACE = 1.35;
+// kept at their own speed: the whips (the rope follows the hand, m3 'rope moves with hand') and Water's grab and slam
+// (16 Dec: at 1.35x the rival, carried on a smoothed path, topped out at 2.3 m instead of rising over the bender's head)
+const PACE_EXEMPT = /^whip_|^water_grabslam$/;
 export const NATURAL = 1.35 * PACE, NATURAL_SLOW = 2.0 * PACE;
 // playback speed relative to the capture, per style (earth heavy, fire and air quick, water measured);
 // individual clips can override it (the tai chi take is performed very slowly)
@@ -102,7 +105,7 @@ export function adoptTiming(styles) {
     const list = names(T).filter(n => MOCAP[n]); if (!list.length) continue;
     const orig = { dur: T.dur, keepDur: T.keepDur, rawTiming: T.rawTiming, events: T.events, active: T.active, jumpAt: T.jumpAt, cancel: T.cancel, full: T.full };
     // every alternative take gets its own timing, so each plays at its proper speed with its impact on the hit
-    const timings = list.map(n => timing(orig, n, ((T.clipSpeeds && T.clipSpeeds[n]) || T.clipSpeed || CLIP_SPEED[n] || SPEED[st.key] || 1.5) * (T.keepDur ? 1 : st.tempo || 1) * (/^whip_/.test(n) ? 1 : PACE), T.clipTails && T.clipTails[n]));   // (st.tempo: Air plays faster)
+    const timings = list.map(n => timing(orig, n, ((T.clipSpeeds && T.clipSpeeds[n]) || T.clipSpeed || CLIP_SPEED[n] || SPEED[st.key] || 1.5) * (T.keepDur ? 1 : st.tempo || 1) * (PACE_EXEMPT.test(n) ? 1 : PACE), T.clipTails && T.clipTails[n]));   // (st.tempo: Air plays faster)
     Object.assign(T, timings[0]); T.clip = list[0];
     if (T.spin) delete T.spin;
     if (list.length > 1) T.variants = timings.map(tm => Object.assign(Object.create(T), tm, { variantOf: T }));
