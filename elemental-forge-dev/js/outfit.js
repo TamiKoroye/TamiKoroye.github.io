@@ -87,8 +87,8 @@ for (const [d] of PAIRS) if (!CHILD[d]) PARENT_PAIR[d] = true;
 
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 const _e = new THREE.Euler(), _kq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
-// (16 Dec: compared from the side at 0, 0.3 and 0.5 rad; the seat stops jutting out from about 0.45, about 26 degrees)
-const PELVIS_TUCK = 0.45;
+// the trunk's forward lean in the stance, in radians (3 to 12 degrees)
+const TRUNK_LEAN = [0.05, 0.21];
 const _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _hq = new THREE.Quaternion(), _pr = new THREE.Quaternion(), _qI = new THREE.Quaternion();
 const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pc = new THREE.Vector3(), _pd = new THREE.Vector3(), _yUp = new THREE.Vector3(0, 1, 0);
 const _pe = new THREE.Vector3(), _pf = new THREE.Vector3(), _pg = new THREE.Vector3(), _ph = new THREE.Vector3(), _fq = new THREE.Quaternion();
@@ -294,23 +294,28 @@ export class Outfit {
       b.getWorldQuaternion(_pq); _pq.premultiply(R);
       b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_pq)); b.updateWorldMatrix(false, true);
     };
-    if (k >= 0.02 && f && B.Hips && B.LeftUpLeg && B.RightUpLeg) {
-      // (16 Dec, after review: "the stance of fire is still bent! There is like a sharp edge in his bum, from the
-      // back") seen from the side, the captured stance tips the pelvis forward, so the seat juts out behind in a hard
-      // angle under the straightened back. The pelvis is tucked under (turned about the body's side-to-side axis) by
-      // PELVIS_TUCK; the spine and both thighs keep the directions they had, so only the pelvis changes
-      const kids = [B.Spine, B.LeftUpLeg, B.RightUpLeg];
-      kids.forEach((b, i) => b.getWorldQuaternion(_kq[i]));
-      _pa.set(Math.cos(f.yaw), 0, -Math.sin(f.yaw));
-      _pr.setFromAxisAngle(_pa, PELVIS_TUCK * k); turn(B.Hips, _pr);
-      kids.forEach((b, i) => { b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_kq[i])); b.updateWorldMatrix(false, true); });
-    }
     if (k >= 0.02) {
+      // (16 Dec, after review of the r66 recording: "you have not fixed the back of Fire!") measured in the jab and the
+      // cross, the pelvis pointed 20 degrees forward while the spine above it leaned 7 to 14 degrees back: the back
+      // folded about 34 degrees at the waist, the hard edge above the seat. The trunk is now one line: its direction
+      // (lower back to neck) keeps its sideways tilt and turn, its forward lean is held between 3 and 12 degrees (a
+      // fighter's guard, never leaning back), and the pelvis and each spine joint are turned onto that line. The
+      // thighs keep their directions (the legs do not move) and the head keeps the direction it was facing
       B.Head.getWorldQuaternion(_hq);
-      const D = wp(B.Neck, _pa).sub(wp(B.Spine, _pb)).normalize().clone();
-      for (const [b, c, wt] of [[B.Spine, B.Spine1, 0.85], [B.Spine1, B.Spine2, 0.85], [B.Spine2, B.Neck, 0.85], [B.Neck, B.Head, 0.5]]) {
+      const yaw = f ? f.yaw : 0, fw = _pf.set(Math.sin(yaw), 0, Math.cos(yaw)), rt = _pg.set(Math.cos(yaw), 0, -Math.sin(yaw));
+      const D = wp(B.Neck, _pa).sub(wp(B.Spine, _pb)).normalize();
+      const dr = D.dot(rt), sag = Math.hypot(D.dot(fw), D.y), lean = Math.max(TRUNK_LEAN[0], Math.min(TRUNK_LEAN[1], Math.atan2(D.dot(fw), D.y)));
+      const T = _ph.copy(rt).multiplyScalar(dr).addScaledVector(fw, Math.sin(lean) * sag).addScaledVector(_yUp, Math.cos(lean) * sag).normalize().clone();
+      if (B.Hips && B.LeftUpLeg && B.RightUpLeg) {
+        const kids = [B.Spine, B.LeftUpLeg, B.RightUpLeg];
+        kids.forEach((b, i) => b.getWorldQuaternion(_kq[i]));
+        const A = wp(B.Spine, _pa).sub(wp(B.Hips, _pb)).normalize();
+        _pr.setFromUnitVectors(A, T); _pr.slerp(_qI, 1 - k); turn(B.Hips, _pr);
+        kids.forEach((b, i) => { b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_kq[i])); b.updateWorldMatrix(false, true); });
+      }
+      for (const [b, c, wt] of [[B.Spine, B.Spine1, 1], [B.Spine1, B.Spine2, 1], [B.Spine2, B.Neck, 1], [B.Neck, B.Head, 0.5]]) {
         const cur = wp(c, _pa).sub(wp(b, _pb)).normalize();
-        _pr.setFromUnitVectors(cur, D); _pr.slerp(_qI, 1 - k * wt); turn(b, _pr);
+        _pr.setFromUnitVectors(cur, T); _pr.slerp(_qI, 1 - k * wt); turn(b, _pr);
       }
       B.Head.parent.getWorldQuaternion(_pq2); B.Head.quaternion.copy(_pq2.invert().multiply(_hq)); B.Head.updateWorldMatrix(false, true);
     }
