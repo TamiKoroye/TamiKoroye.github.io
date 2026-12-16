@@ -221,3 +221,18 @@ hit_uppercut (each with a mirrored copy). Running Forward Flip and Getting Up (2
 - The knives follow the rival's state: standing, staggering or kneeling, the standing stabs; on the floor, the grounded
   stab (Hard Landing's drop into a deep crouch, the blade driven down into them; once per stab, 9 damage); in the air or
   falling, no knife work. A knocked-down rival lying on the floor can be struck by the grounded stab (only by it).
+
+## Control map (16 Dec), after review: "the new moves you've added to flames, confusing. Didn't we list out the fire moves?"
+| Input | Technique |
+|---|---|
+| HAND tap | Fire Jabs: jab and cross, a fireball from the punching fist (the palm blade and two-hand blast added on 15 Dec are removed) |
+| HAND tap, rival within 2.3 m | Fire Daggers, then the Fire Blade |
+| HAND, rival 6-16 m away dodging or backing off (or the stick pulled away) | Fire Whip |
+| HAND held | Fire Stream |
+| LEG taps / held on the floor / held in the air | kicks / Fire Stomp / Fire Bomb |
+| GUARD | Fire Shield |
+| DODGE (+ stick), JUMP | jet propulsion from the heels |
+| SPECIAL tap | Lightning: blue bolts from both hands, reaches the rival anywhere, through walls, guards and armour; the rival is electrocuted, then knocked down (30 energy, 7 s; while it cools down a tap breathes fire) |
+| SPECIAL held 0.3 s, let go | Dragon's Breath (the flame now leaves the mouth 0.5 s after the release, was 1.23 s) |
+| SPECIAL held 1 s, let go | Fire Comet |
+| SPECIAL at a run or in the air | Dragon Descent |
