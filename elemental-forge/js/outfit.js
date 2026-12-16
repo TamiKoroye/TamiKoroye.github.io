@@ -86,6 +86,9 @@ const PARENT_PAIR = {};   // bones without a measured child borrow their parent'
 for (const [d] of PAIRS) if (!CHILD[d]) PARENT_PAIR[d] = true;
 
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _e = new THREE.Euler(), _kq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
+// (16 Dec: compared from the side at 0, 0.3 and 0.5 rad; the seat stops jutting out from about 0.45, about 26 degrees)
+const PELVIS_TUCK = 0.45;
 const _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _hq = new THREE.Quaternion(), _pr = new THREE.Quaternion(), _qI = new THREE.Quaternion();
 const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pc = new THREE.Vector3(), _pd = new THREE.Vector3(), _yUp = new THREE.Vector3(0, 1, 0);
 const _pe = new THREE.Vector3(), _pf = new THREE.Vector3(), _pg = new THREE.Vector3(), _ph = new THREE.Vector3(), _fq = new THREE.Quaternion();
@@ -257,6 +260,18 @@ export class Outfit {
   update(f) {
     this.updatePose();
     this.posture(f);
+    if (f.shockT > 0) this.shock(f);
+  }
+  // (16 Dec, after review: Lightning "should look like they are electrocuted") while the current runs through them the
+  // body convulses: every frame the spine, neck, head and limbs are jerked by a fresh random twist (up to about 14
+  // degrees on the trunk, 30 on the arms), the arms thrown out from the body and the head snapped back
+  shock(f) {
+    const B = this.bones, k = Math.min(1, f.shockT / 0.15);
+    const jerk = (n, a, base) => { const b = B[n]; if (!b) return; _q.setFromEuler(_e.set((base ? base[0] : 0) + (Math.random() - 0.5) * a, (Math.random() - 0.5) * a, (base ? base[2] : 0) + (Math.random() - 0.5) * a)); _q2.identity().slerp(_q, k); b.quaternion.multiply(_q2); };
+    jerk('Spine', 0.25); jerk('Spine1', 0.2); jerk('Spine2', 0.2); jerk('Neck', 0.35, [-0.25, 0, 0]); jerk('Head', 0.4, [-0.3, 0, 0]);
+    jerk('LeftArm', 0.5, [0, 0, -0.5]); jerk('RightArm', 0.5, [0, 0, 0.5]); jerk('LeftForeArm', 0.6); jerk('RightForeArm', 0.6);
+    jerk('LeftHand', 0.7); jerk('RightHand', 0.7); jerk('LeftUpLeg', 0.15); jerk('RightUpLeg', 0.15); jerk('LeftLeg', 0.2); jerk('RightLeg', 0.2);
+    this.root && this.root.updateMatrixWorld(true);
   }
   // (15 Dec, after review of the Earth recording: "the legs are askew. Same thing for fire bending. There is an S on the
   // spine and it makes it look weird") Earth and Fire stand in the same capture (Bouncing Fight Idle). Measured on the
@@ -279,6 +294,17 @@ export class Outfit {
       b.getWorldQuaternion(_pq); _pq.premultiply(R);
       b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_pq)); b.updateWorldMatrix(false, true);
     };
+    if (k >= 0.02 && f && B.Hips && B.LeftUpLeg && B.RightUpLeg) {
+      // (16 Dec, after review: "the stance of fire is still bent! There is like a sharp edge in his bum, from the
+      // back") seen from the side, the captured stance tips the pelvis forward, so the seat juts out behind in a hard
+      // angle under the straightened back. The pelvis is tucked under (turned about the body's side-to-side axis) by
+      // PELVIS_TUCK; the spine and both thighs keep the directions they had, so only the pelvis changes
+      const kids = [B.Spine, B.LeftUpLeg, B.RightUpLeg];
+      kids.forEach((b, i) => b.getWorldQuaternion(_kq[i]));
+      _pa.set(Math.cos(f.yaw), 0, -Math.sin(f.yaw));
+      _pr.setFromAxisAngle(_pa, PELVIS_TUCK * k); turn(B.Hips, _pr);
+      kids.forEach((b, i) => { b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_kq[i])); b.updateWorldMatrix(false, true); });
+    }
     if (k >= 0.02) {
       B.Head.getWorldQuaternion(_hq);
       const D = wp(B.Neck, _pa).sub(wp(B.Spine, _pb)).normalize().clone();

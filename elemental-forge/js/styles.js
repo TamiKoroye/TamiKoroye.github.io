@@ -542,8 +542,10 @@ STYLES.fire.tech.comet = T({ name: 'Fire Comet', clip: 'whip_v', clipSpeed: 1, d
 // (15 Dec, after review: "Where is lightning?") Lightning: SPECIAL held 1.2 s (lightning.js). Both hands rise with
 // sparks between the fingers, then drive forward and the bolt strikes. Events as fractions of the clip (magic_2h:
 // hands up to 0.45, the thrust lands at 0.56)
-STYLES.fire.tech.lightning = T({ name: 'Lightning', clip: 'magic_2h', clipSpeed: 1.5, dur: 1.2, cost: 35, cancel: 0.8, move: 0, keys: K0, rawTiming: true,
-  events: [[0.12, 'fire.lightningCharge'], [0.56, 'fire.lightning']] });
+// (16 Dec) SPECIAL tapped: the charge runs down the arms at once, the bolts leave the hands at 0.45 s and pour into the
+// rival for 0.85 s (lightning.js); the technique lasts until the stream ends
+STYLES.fire.tech.lightning = T({ name: 'Lightning', clip: 'magic_2h', clipSpeed: 1.5, dur: 1.5, cost: 30, cancel: 0.9, move: 0, keys: K0, rawTiming: true,
+  events: [[0.02, 'fire.lightningCharge'], [0.3, 'fire.lightning']] });
 // (20 Nov, after review) LEG held (the charged stamp) is Earth Sinking for Earth: the rock trap under the rival
 STYLES.earth.tech.stomp = STYLES.earth.tech.sink;
 // (20 Nov, Earth brief) Earth Compression's release: a palm thrust (Air Palm's capture) drives the compressed stone out
