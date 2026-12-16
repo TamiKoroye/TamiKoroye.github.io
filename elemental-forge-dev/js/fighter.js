@@ -234,6 +234,15 @@ export class Fighter {
   get A() { return this.action === 'tech' ? this.tech : (this.action ? ACTIONS[this.action] : null); }
   get actionU() { const A = this.A; return A ? this.actionT / A.dur : 1; }
   reacting() { const A = this.A; return !!(A && A.react); }
+  // (16 Dec) struck by Lightning: held where they stand for d seconds, whatever they were doing stops (the body
+  // convulses: outfit.js shock jitter; the bolts and the arcs over the body: lightning.js)
+  electrocute(d) {
+    this.shockT = d; this.restrainT = Math.max(this.restrainT, d);
+    if (this.action === 'down' || this.action === 'getup' || this.dead) return;
+    if (this.action === 'tech') { this.action = null; this.tech = null; }
+    this.dodgeT = 0; this.vel.x = this.vel.z = 0; this.holding = false; this.charging = false; this.handHoldT = this.legHoldT = -1;
+    this.endMob();
+  }
   free(kind) {
     if (this.dead || this.stunT > 0 || this.restrainT > 0 || this.reacting()) return false;
     // Air's glide can be broken off into a strike once it has carried the bender clear (0.3 s)
@@ -284,6 +293,7 @@ export class Fighter {
   // ------------------------------------------------------------ simulation
   update(dt) {
     if (!(dt > 0)) return;
+    if (this.shockT > 0) { this.shockT -= dt; this.vel.x *= 0.5; this.vel.z *= 0.5; }
     if (this.allEl) this.unboundPick(this.input, dt);   // (before the style is read below)
     const w = this.world, inp = this.input, st = this.style, B = w.bending;
     this.time += dt;
@@ -551,15 +561,17 @@ export class Fighter {
       if (this.el === 'fire' && st.tech.breath) {
         if (this.buf.special && !this.charging && canStrike && this.onGround && this.speedNorm < 0.45 && (this.spT ?? -1) < 0) { this.buf.special = 0; this.spT = 0; }
         if ((this.spT ?? -1) >= 0) {
-          // (15 Dec) held on to 1.2 s: Lightning (35 energy, 10 s cooldown), struck as soon as the 1.2 s is reached
+          // (16 Dec, after review: "I can't find lightning ... Lightning should be either special move or arms") SPECIAL
+          // tapped is Lightning (30 energy, 7 s cooldown); held 0.3 s and let go, Dragon's Breath; held 1 s, the Fire
+          // Comet. While Lightning is cooling down (or short of energy) a tap breathes fire; the button names the move
           const bolt = st.tech.lightning && this.en >= st.tech.lightning.cost && (this.boltCd || 0) <= this.time;
-          if ((inp.specialHeld || (bolt && this.aiFirePick === 'lightning')) && this.spT < (bolt ? 1.2 : 0.3)) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, 'FIRE COMET', false); if (bolt && was < 1.2 && this.spT >= 1.2) w.popup(this, 'LIGHTNING', false); }
-          else if (bolt && this.spT >= 1.2) { this.spT = -1; this.aiFirePick = undefined; this.boltCd = this.time + 10; this.startTech(st.tech.lightning, 1); }
+          const aiHold = this.aiFirePick === 'breath' ? 0.3 : this.aiFirePick === 'comet' ? 1.0 : 0;
+          if ((inp.specialHeld || this.spT < aiHold) && this.spT < 1.0) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, "DRAGON'S BREATH", false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, 'FIRE COMET', false); }
           else {
-            this.aiFirePick = undefined;
-            const comet = this.spT >= 0.3 && st.tech.comet && this.en >= st.tech.comet.cost && (this.cometCd || 0) <= this.time;
-            this.spT = -1;
+            const held = this.spT; this.spT = -1; this.aiFirePick = undefined;
+            const comet = held >= 1.0 && st.tech.comet && this.en >= st.tech.comet.cost && (this.cometCd || 0) <= this.time;
             if (comet) { this.cometCd = this.time + 8; this.startTech(st.tech.comet, 1); }
+            else if (held < 0.3 && bolt) { this.boltCd = this.time + 7; this.startTech(st.tech.lightning, 1); }
             else if (this.en >= st.tech.breath.cost) this.startTech(st.tech.breath, 1);
           }
         }
@@ -1272,8 +1284,14 @@ export class Fighter {
       // (13 Dec, after the user's r57 recording: "flames are meant to be coming from fists too") the flame was spawned
       // at the wrist, small and short-lived, and on the worn characters it was barely seen. It now wraps the fist
       // itself (knuckles), bigger and lasting longer, with a trail behind the punch
-      const h = this.fistPos(sd, _v2);
-      for (let k = 0; k < 2; k++) F.spawn('fire_flames', { pos: _zx.copy(h).add(_qwv.set(rand(-0.05, 0.05), rand(-0.03, 0.05), rand(-0.05, 0.05))), vel: _v.set(rand(-0.4, 0.4), rand(0.9, 1.8), rand(-0.4, 0.4)), size: [0.26, 0.36], grow: 1.5, life: 0.28, f0: 8, f1: 30, fadeIn: 0.02, rot: rand(-0.4, 0.4) });
+      // (16 Dec, after review: "the flames cover and are not clear about where it starts") two large sprites a frame
+      // for the whole punch, rising, piled up into a clump over the fist and forearm for half a second. The fist now
+      // flares only around the impact (from 0.07 s before to 0.06 s after), one small flame a frame pushed out along
+      // the punch, so the fist stays visible and the fire reads as leaving it
+      const it = this.tech.impactT ?? 0.15;
+      if (this.actionT < it - 0.07 || this.actionT > it + 0.06) continue;
+      const h = this.fistPos(sd, _v2), fw = this.forward(_axis);
+      F.spawn('fire_flames', { pos: _zx.copy(h).add(_qwv.set(rand(-0.03, 0.03), rand(-0.02, 0.03), rand(-0.03, 0.03))), vel: _v.copy(fw).multiplyScalar(rand(2.5, 4)).add(_qwv.set(rand(-0.3, 0.3), rand(0.2, 0.6), rand(-0.3, 0.3))), size: [0.13, 0.19], grow: 1.4, life: 0.15, f0: 8, f1: 30, fadeIn: 0.01, rot: rand(-0.4, 0.4) });
     }
   }
   // Fire's rocket jets (firefx JetSet): on the jump's blast-off and while JUMP holds the jets, straight down out of both

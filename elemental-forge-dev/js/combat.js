@@ -77,7 +77,7 @@ export class Combat {
       if (ice) { w.fx.steam(p, 10); w.audio.ice('break', 0.9, p); }
       else { w.fx.debrisBurst(p, 10, 4, 0.08, 0x6a6670); w.fx.spark(p, 0xffc060, 12); w.audio.impact(0.9, p); }
     }
-    if (t.guarding && t.defense && from && from !== t && kind !== 'proj' && !sliced && !fireCut) {
+    if (t.guarding && t.defense && from && from !== t && kind !== 'proj' && kind !== 'lightning' && !sliced && !fireCut) {   // (16 Dec: Lightning goes through every defence)
       // perfectly timed guard against a blow: the attacker is thrown off balance and a counter opens
       if (level >= 0 && t.guardT < 0.25 && !from.dead && w.bending.covers(t.defense, dir) && !['burn', 'spike', 'slam', 'pillar'].includes(kind)) {
         from.takeHit(0, _v.copy(dir).negate(), 4, 1);

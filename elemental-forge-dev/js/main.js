@@ -419,14 +419,14 @@ function step(dt) {
       'btn-special': sp >= 2 && d > 0 && d < 10 ? 'BLOOD GRIP' : sp >= 1 ? (d > 0 && d < 4 && (P.prisonCd || 0) <= P.time ? 'ICE PRISON' : 'ICE COLUMNS') : sp >= 0.3 ? 'TENTACLES' : L.special };
     for (const id in want) { const b = $(id); if (b && b._airLab !== want[id]) { b._airLab = want[id]; const sm = b.querySelector('small'); if (sm) sm.textContent = want[id]; b.classList.toggle('airalt', want[id] !== L[id.slice(4)]); } }
   } else if (player.el === 'fire' || player.el === 'earth') {
-    // (15 Dec, after review: "Where is lightning? Shouldn't Earth do lava?") Fire's SPECIAL reads FIRE COMET, then
-    // LIGHTNING as it is held; HAND reads FIRE WHIP while a far rival dodges or backs off. Earth's SPECIAL reads
+    // (16 Dec) Fire's SPECIAL reads LIGHTNING · HOLD while a tap throws Lightning (DRAGON'S BREATH while it cools down),
+    // then DRAGON'S BREATH · HOLD and FIRE COMET as it is held; HAND reads FIRE WHIP while a far rival dodges or backs off. Earth's SPECIAL reads
     // QUICKSAND, LAVA RIFT, then EARTHBREAKER as it is held
     const P = player, L = P.style.labels, d = P.airDist ? P.airDist() : 0, sp = P.spT ?? -1, T = P.target;
     let whip = false;
     if (P.el === 'fire' && T && !T.dead && !T.reacting() && d > 6 && d < 16) { const dx = T.pos.x - P.pos.x, dz = T.pos.z - P.pos.z; whip = T.dodgeT > 0 || (T.vel.x * dx + T.vel.z * dz) / (Math.hypot(dx, dz) || 1) > 2.5; }
     const want = P.el === 'fire'
-      ? { 'btn-hand': whip ? 'FIRE WHIP' : L.hand, 'btn-leg': L.leg, 'btn-special': sp >= 1.2 ? 'LIGHTNING' : sp >= 0.3 ? 'FIRE COMET · HOLD' : L.special }
+      ? { 'btn-hand': whip ? 'FIRE WHIP' : L.hand, 'btn-leg': L.leg, 'btn-special': sp >= 1.0 ? 'FIRE COMET' : sp >= 0.3 ? "DRAGON'S BREATH · HOLD" : P.style.tech.lightning && P.en >= P.style.tech.lightning.cost && (P.boltCd || 0) <= P.time ? 'LIGHTNING · HOLD' : L.special }
       : { 'btn-hand': L.hand, 'btn-leg': L.leg, 'btn-special': (() => { const lv = P.style.tech.lavaRift && P.en >= P.style.tech.lavaRift.cost && (P.lavaCd || 0) <= P.time; return sp >= (lv ? 1.8 : 1.0) ? 'EARTHBREAKER' : lv && sp >= 1.0 ? 'LAVA RIFT · HOLD' : sp >= 0.3 ? 'QUICKSAND · HOLD' : L.special; })() };
     if (P.el === 'fire' && P.guarding) delete want['btn-special'];
     for (const id in want) { const b = $(id); if (b && b._airLab !== want[id]) { b._airLab = want[id]; const sm = b.querySelector('small'); if (sm) sm.textContent = want[id]; b.classList.toggle('airalt', want[id] !== L[id.slice(4)]); } }

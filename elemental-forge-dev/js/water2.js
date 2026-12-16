@@ -114,8 +114,9 @@ export class WaterSkills {
   spearThrow(f) {
     const S = this.spears.get(f); if (!S) return;
     if (S.phase !== 'frozen') this.spearFreeze(f);
-    if (S.ice) S.m = S.ice;   // (thrown from where the ice is)
-    const t = this.rival(f), from = S.m.position.clone();
+    // (16 Dec, after review: "water droplets do not vanish from the screen") this used to set S.m = S.ice, so
+    // spearDrop removed the ice twice and the water body between the palms stayed in the scene, hanging in the air
+    const t = this.rival(f), from = (S.ice || S.m).position.clone();
     const to = t ? t.chestPos(new THREE.Vector3()) : from.clone().add(f.forward(new THREE.Vector3()).multiplyScalar(12));
     const o = this.B.fire('iceSpear', f, from, { dir: to.sub(from).normalize(), speedMul: 0.9 });
     o.dmg = 16; o.knock = 16; o.level = 2; o.mesh.scale.multiplyScalar(0.8); o.big = true;   // (2 Dec: 1.9 made a 4 m sheet in flight; 0.8 is the 1.6 m spear he formed)

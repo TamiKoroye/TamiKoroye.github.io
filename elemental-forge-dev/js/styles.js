@@ -415,7 +415,11 @@ STYLES.fire.tech.glideBlast = T({ name: 'Jet Blast', clip: 'water_palm', dur: 0.
 STYLES.water.tech.glideBlast = T({ name: 'Ice Volley', clip: 'water_palm', dur: 0.42, cost: 6, cancel: 0.6, move: 0, upper: true, keys: K0, events: [[0.5, 'water.archShot']] });
 // Fire, GUARD + SPECIAL: Dragon's Breath (Mixamo Zombie Scream: draws in, leans forward and roars): a ball of fire
 // breathed out of the mouth that engulfs whoever it hits, burning them for a few seconds (fire.breath, elements.js)
-STYLES.fire.tech.breath = T({ name: "Dragon's Breath", clip: 'fire_breath', clipSpeed: 0.9, dur: 1.4, cost: 30, cancel: 0.95, move: 0, keys: K0, events: [[0.2, 'fire.breathInhale'], [0.5, 'fire.breath']] });   // (19 Nov: slower, so the roar is held; inhale, then ignite)
+// (16 Dec, after review: "the Dragon's Breath takes too too too long to formulate") measured, the flame came out 1.23 s
+// after the button was let go (the inhale at 0.75 s, the ignite at 1.17 s). At 2.4x the clip starts part-way into its
+// wind-up (mocap.js timing: the limbs keep their natural speed) and the ignite follows the inhale closely: the flame is
+// out about 0.5 s after the release. The roar itself is held as long as before (updateBreaths pins the pose)
+STYLES.fire.tech.breath = T({ name: "Dragon's Breath", clip: 'fire_breath', clipSpeed: 2.4, dur: 1.4, cost: 30, cancel: 0.95, move: 0, keys: K0, events: [[0.2, 'fire.breathInhale'], [0.32, 'fire.breath']] });
 // HAND while riding the ice (the arch dodge or the ice surf): punches only, each throwing a ball of water or ice
 // (18 Nov, after review: no whips while riding)
 STYLES.water.tech.surfPunch = T({ name: 'Water Punch', clip: ['fire_jab', 'fire_punch'], dur: 0.3, cost: 4, cancel: 0.55, move: 1, upper: true, keys: K0, events: [[0.52, 'water.hand']] });
@@ -506,11 +510,12 @@ STYLES.fire.tech.hand.clipSpeed = 1.75;
 // and the fireballs left from beside it; the straight right (earth_punch) reaches 0.83 m at shoulder height and is the
 // cross now. The third is an open-hand cast thrown straight out (water_cast, 0.84 m; the long-stance palm reached
 // 0.6 m with the rear arm swinging out behind, the palm push spread both arms wide)
-STYLES.fire.tech.hand.clip = ['fire_jab', 'earth_punch', 'water_cast', 'fire_orb'];
-STYLES.fire.tech.hand.clipSpeeds = { fire_jab: 1.75, earth_punch: 1.75, water_cast: 2.2, fire_orb: 1.5 };
+// (16 Dec, after review: "the new moves you've added to flames, confusing. Didn't we list out the fire moves?") the
+// palm blade and the two-hand blast added on 15 Dec are out: HAND is the documented Fire Jabs, jab and cross, each
+// throwing a fireball from the punching fist (docs/FIRE-PHASE-ONE.md)
+STYLES.fire.tech.hand.clip = ['fire_jab', 'earth_punch'];
+STYLES.fire.tech.hand.clipSpeeds = { fire_jab: 1.75, earth_punch: 1.75 };
 STYLES.fire.tech.hand.stanceLegs = ['fire_jab', 'earth_punch'];
-// (the cast's recovery is a slow 0.95 s of clip: it is cut to 0.45 s after the blow, so the strike lasts about 0.75 s)
-STYLES.fire.tech.hand.clipTails = { water_cast: 0.45 };
 // Fire Daggers and Fire Blade (one melee family): HAND at close range (rival within 2.3 m, on the floor). Two quick
 // dagger slashes with short flames on both hands (elbows bent, whip_h / whip_d at speed), then a Fire Blade cut with
 // long flame blades (whip_d_single: the torso turns into a downward diagonal cut). fire.dagger in elements.js.
@@ -541,8 +546,10 @@ STYLES.fire.tech.comet = T({ name: 'Fire Comet', clip: 'whip_v', clipSpeed: 1, d
 // (15 Dec, after review: "Where is lightning?") Lightning: SPECIAL held 1.2 s (lightning.js). Both hands rise with
 // sparks between the fingers, then drive forward and the bolt strikes. Events as fractions of the clip (magic_2h:
 // hands up to 0.45, the thrust lands at 0.56)
-STYLES.fire.tech.lightning = T({ name: 'Lightning', clip: 'magic_2h', clipSpeed: 1.5, dur: 1.2, cost: 35, cancel: 0.8, move: 0, keys: K0, rawTiming: true,
-  events: [[0.12, 'fire.lightningCharge'], [0.56, 'fire.lightning']] });
+// (16 Dec) SPECIAL tapped: the charge runs down the arms at once, the bolts leave the hands at 0.45 s and pour into the
+// rival for 0.85 s (lightning.js); the technique lasts until the stream ends
+STYLES.fire.tech.lightning = T({ name: 'Lightning', clip: 'magic_2h', clipSpeed: 1.5, dur: 1.5, cost: 30, cancel: 0.9, move: 0, keys: K0, rawTiming: true,
+  events: [[0.02, 'fire.lightningCharge'], [0.3, 'fire.lightning']] });
 // (20 Nov, after review) LEG held (the charged stamp) is Earth Sinking for Earth: the rock trap under the rival
 STYLES.earth.tech.stomp = STYLES.earth.tech.sink;
 // (20 Nov, Earth brief) Earth Compression's release: a palm thrust (Air Palm's capture) drives the compressed stone out
