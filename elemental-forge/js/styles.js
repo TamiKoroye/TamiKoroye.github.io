@@ -506,11 +506,12 @@ STYLES.fire.tech.hand.clipSpeed = 1.75;
 // and the fireballs left from beside it; the straight right (earth_punch) reaches 0.83 m at shoulder height and is the
 // cross now. The third is an open-hand cast thrown straight out (water_cast, 0.84 m; the long-stance palm reached
 // 0.6 m with the rear arm swinging out behind, the palm push spread both arms wide)
-STYLES.fire.tech.hand.clip = ['fire_jab', 'earth_punch', 'water_cast', 'fire_orb'];
-STYLES.fire.tech.hand.clipSpeeds = { fire_jab: 1.75, earth_punch: 1.75, water_cast: 2.2, fire_orb: 1.5 };
+// (16 Dec, after review: "the new moves you've added to flames, confusing. Didn't we list out the fire moves?") the
+// palm blade and the two-hand blast added on 15 Dec are out: HAND is the documented Fire Jabs, jab and cross, each
+// throwing a fireball from the punching fist (docs/FIRE-PHASE-ONE.md)
+STYLES.fire.tech.hand.clip = ['fire_jab', 'earth_punch'];
+STYLES.fire.tech.hand.clipSpeeds = { fire_jab: 1.75, earth_punch: 1.75 };
 STYLES.fire.tech.hand.stanceLegs = ['fire_jab', 'earth_punch'];
-// (the cast's recovery is a slow 0.95 s of clip: it is cut to 0.45 s after the blow, so the strike lasts about 0.75 s)
-STYLES.fire.tech.hand.clipTails = { water_cast: 0.45 };
 // Fire Daggers and Fire Blade (one melee family): HAND at close range (rival within 2.3 m, on the floor). Two quick
 // dagger slashes with short flames on both hands (elbows bent, whip_h / whip_d at speed), then a Fire Blade cut with
 // long flame blades (whip_d_single: the torso turns into a downward diagonal cut). fire.dagger in elements.js.

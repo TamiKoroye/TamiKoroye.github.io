@@ -1272,8 +1272,14 @@ export class Fighter {
       // (13 Dec, after the user's r57 recording: "flames are meant to be coming from fists too") the flame was spawned
       // at the wrist, small and short-lived, and on the worn characters it was barely seen. It now wraps the fist
       // itself (knuckles), bigger and lasting longer, with a trail behind the punch
-      const h = this.fistPos(sd, _v2);
-      for (let k = 0; k < 2; k++) F.spawn('fire_flames', { pos: _zx.copy(h).add(_qwv.set(rand(-0.05, 0.05), rand(-0.03, 0.05), rand(-0.05, 0.05))), vel: _v.set(rand(-0.4, 0.4), rand(0.9, 1.8), rand(-0.4, 0.4)), size: [0.26, 0.36], grow: 1.5, life: 0.28, f0: 8, f1: 30, fadeIn: 0.02, rot: rand(-0.4, 0.4) });
+      // (16 Dec, after review: "the flames cover and are not clear about where it starts") two large sprites a frame
+      // for the whole punch, rising, piled up into a clump over the fist and forearm for half a second. The fist now
+      // flares only around the impact (from 0.07 s before to 0.06 s after), one small flame a frame pushed out along
+      // the punch, so the fist stays visible and the fire reads as leaving it
+      const it = this.tech.impactT ?? 0.15;
+      if (this.actionT < it - 0.07 || this.actionT > it + 0.06) continue;
+      const h = this.fistPos(sd, _v2), fw = this.forward(_axis);
+      F.spawn('fire_flames', { pos: _zx.copy(h).add(_qwv.set(rand(-0.03, 0.03), rand(-0.02, 0.03), rand(-0.03, 0.03))), vel: _v.copy(fw).multiplyScalar(rand(2.5, 4)).add(_qwv.set(rand(-0.3, 0.3), rand(0.2, 0.6), rand(-0.3, 0.3))), size: [0.13, 0.19], grow: 1.4, life: 0.15, f0: 8, f1: 30, fadeIn: 0.01, rot: rand(-0.4, 0.4) });
     }
   }
   // Fire's rocket jets (firefx JetSet): on the jump's blast-off and while JUMP holds the jets, straight down out of both

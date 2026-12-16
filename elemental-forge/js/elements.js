@@ -350,22 +350,12 @@ export class Bending {
         // the fireball is drawn like the references: a defined, boiling round head (white-yellow core to a red rim) with a
         // tapered tail of flame running back towards the fist; only a small flash at the fist, few loose flames
         const clipN = f.tech && f.tech.clip || '';
-        if (!f.guarding && /water_cast/.test(clipN)) {
-          // (15 Dec) the palm push: a tall upright blade of flame, curved forward, sliding along the floor at the rival
-          const o = this.fire('fireArc', f, this.forwardPoint(f, 0.9, 0.95), { scale: 1.35 }); o.dmg = 10; o.level = 1; o.uprightArc = true;
-          o.mesh.rotation.order = 'YXZ'; o.mesh.rotation.set(0, Math.atan2(o.vel.x, o.vel.z) - Math.PI / 2, -Math.PI / 2);
-          this.flameJet(hand, o.vel.clone().normalize(), 0.7); w.audio.fireWhoosh(1); return;
-        }
-        if (!f.guarding && /fire_orb/.test(clipN)) {
-          // (15 Dec) the two-hand push: a big blast between both palms, a jet of flame from each hand, heavy knockdown
-          const hl = this.handPoint(f, -1, new THREE.Vector3()), hr = this.handPoint(f, 1, new THREE.Vector3()), mid = hl.clone().add(hr).multiplyScalar(0.5);
-          const o = this.fire('fireball', f, mid, { scale: 2.1, speedMul: 0.85 }); o.dmg = 14; o.level = 2; o.knock = 9; o.bigBall = true; o.start = mid.clone();
-          for (const h of [hl, hr]) this.flameJet(h, o.vel.clone().normalize(), 0.55);
-          w.audio.fireWhoosh(1.4); w.shake(0.12, f.pos); return;
-        }
         const cross = /earth_punch/.test(clipN);
-        const o = this.fire(f.guarding ? 'fireOrb' : 'fireball', f, hand, { scale: f.guarding ? 1.4 : cross ? 1.9 : 1.5 }); o.dmg = f.guarding ? 11 : cross ? 8 : 7; o.bigBall = true; o.start = hand.clone();
-        this.flameJet(hand, o.vel.clone().normalize(), 0.45); w.audio.fireWhoosh(f.guarding ? 1 : cross ? 0.9 : 0.7); return;
+        // (16 Dec, after review: "the flames cover and are not clear about where it starts or where it is coming from")
+        // the balls were 1.5 / 1.9 scale with a 0.45 jet of swelling sprites at the fist: together they hid the arm. The
+        // ball is smaller and the jet a short thin one, so the fist, the line of flame and the ball read in that order
+        const o = this.fire(f.guarding ? 'fireOrb' : 'fireball', f, hand, { scale: f.guarding ? 1.4 : cross ? 1.4 : 1.1 }); o.dmg = f.guarding ? 11 : cross ? 8 : 7; o.bigBall = true; o.start = hand.clone();
+        this.flameJet(hand, o.vel.clone().normalize(), 0.25); w.audio.fireWhoosh(f.guarding ? 1 : cross ? 0.9 : 0.7); return;
       }
       case 'fire.glideBlast': {
         // Jet Blast: a big flame orb pushed out from between both palms, with a jet from each hand
