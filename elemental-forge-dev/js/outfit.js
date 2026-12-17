@@ -86,9 +86,12 @@ const PARENT_PAIR = {};   // bones without a measured child borrow their parent'
 for (const [d] of PAIRS) if (!CHILD[d]) PARENT_PAIR[d] = true;
 
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _pi = new THREE.Vector3(), _pj = new THREE.Vector3(), _pk = new THREE.Vector3();
 const _e = new THREE.Euler(), _kq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
-// the trunk's forward lean in the stance, in radians (3 to 12 degrees)
-const TRUNK_LEAN = [0.05, 0.21];
+// the trunk's forward lean in the stance, in radians (0 to 3 degrees: upright)
+const TRUNK_LEAN = [0, 0.05];   // (17 Dec, after review: "Can't he have a straight back?" was 3 to 12 degrees)
+// each planted leg swung out from the hip in the stance (radians, about 8 degrees)
+const STANCE_SPREAD = 0.14;
 const _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _hq = new THREE.Quaternion(), _pr = new THREE.Quaternion(), _qI = new THREE.Quaternion();
 const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pc = new THREE.Vector3(), _pd = new THREE.Vector3(), _yUp = new THREE.Vector3(0, 1, 0);
 const _pe = new THREE.Vector3(), _pf = new THREE.Vector3(), _pg = new THREE.Vector3(), _ph = new THREE.Vector3(), _fq = new THREE.Quaternion();
@@ -313,10 +316,17 @@ export class Outfit {
         _pr.setFromUnitVectors(A, T); _pr.slerp(_qI, 1 - k); turn(B.Hips, _pr);
         kids.forEach((b, i) => { b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_kq[i])); b.updateWorldMatrix(false, true); });
       }
-      for (const [b, c, wt] of [[B.Spine, B.Spine1, 1], [B.Spine1, B.Spine2, 1], [B.Spine2, B.Neck, 1], [B.Neck, B.Head, 0.5]]) {
+      // (17 Dec, after review: "Can't he have a straight back?") the neck now goes fully onto the line too (it was half
+      // way, so the head stayed pushed forward and down), and the head is stood upright on it: its own up direction (to
+      // the top of the head) is turned onto the trunk's line, so it keeps the way it faces (following the rival) but
+      // no longer hangs forward
+      const top = B.HeadTop_End;
+      const hu = top ? wp(top, _pc).sub(wp(B.Head, _pd)).normalize().clone() : null;
+      for (const [b, c, wt] of [[B.Spine, B.Spine1, 1], [B.Spine1, B.Spine2, 1], [B.Spine2, B.Neck, 1], [B.Neck, B.Head, 1]]) {
         const cur = wp(c, _pa).sub(wp(b, _pb)).normalize();
         _pr.setFromUnitVectors(cur, T); _pr.slerp(_qI, 1 - k * wt); turn(b, _pr);
       }
+      if (hu) { _pr.setFromUnitVectors(hu, T); _pr.slerp(_qI, 1 - k); _hq.premultiply(_pr); }
       B.Head.parent.getWorldQuaternion(_pq2); B.Head.quaternion.copy(_pq2.invert().multiply(_hq)); B.Head.updateWorldMatrix(false, true);
     }
     // (15 Dec, after review: "Don't forget the leg positions of earth bending!!") on Earth's body the knees cave in
@@ -332,6 +342,21 @@ export class Outfit {
       if (a.y - gy > 0.22 || t.y - gy > 0.16) { this['footW' + s] = 0; continue; }
       // eased in over a few frames as the foot lands, so it does not snap
       const w = this['footW' + s] = Math.min(1, (this['footW' + s] || 0) + 0.25);
+      // (17 Dec, after the user's r67 screenshot: from behind the legs looked stacked) in the Earth/Fire stance the feet
+      // stood 35 cm apart sideways: from the camera behind they lined up one in front of the other. Each planted leg is
+      // swung out from the hip by STANCE_SPREAD (the foot keeps its own rotation), so they stand about 20 cm wider
+      if (k >= 0.02 && B.Hips) {
+        const hp = wp(up, _pa), an = wp(ft, _pb), mid = wp(B.Hips, _pi);
+        _pj.set(Math.cos(f.yaw), 0, -Math.sin(f.yaw));
+        const out = _pj.multiplyScalar(Math.sign(_pk.subVectors(hp, mid).dot(_pj)) || 1);
+        const axs = _pk.crossVectors(_pe.subVectors(an, hp), out);
+        if (axs.lengthSq() > 1e-6) {
+          ft.getWorldQuaternion(_fq);
+          _pr.setFromAxisAngle(axs.normalize(), STANCE_SPREAD * k * w); turn(up, _pr);
+          ft.parent.getWorldQuaternion(_pq2); ft.quaternion.copy(_pq2.invert().multiply(_fq)); ft.updateWorldMatrix(false, true);
+          a = wp(ft, _pc); t = wp(toe, _pd);
+        }
+      }
       // the knee over the toes
       const h = wp(up, _pa), kp = wp(kn, _pb);
       const ax = _pe.subVectors(a, h).normalize();
@@ -345,6 +370,32 @@ export class Outfit {
           ft.getWorldQuaternion(_fq);
           _pr.setFromAxisAngle(ax, sw); turn(up, _pr);
           ft.parent.getWorldQuaternion(_pq2); ft.quaternion.copy(_pq2.invert().multiply(_fq)); ft.updateWorldMatrix(false, true);
+        }
+      }
+      // (17 Dec, after the user's r67 screenshot: from behind, Fire's legs looked stacked, the front knee caved in to
+      // the middle of the body) the knee followed a foot that itself pointed inward: the front foot stood 13 cm out from
+      // the body's centre line and its knee on the line. A planted knee now never points further in than the fighter's
+      // forward direction turned a little outward (about 20 degrees); if it does it is swivelled out about the line from
+      // the hip to the ankle (the foot stays where it is), and the foot is then turned after it as below
+      if (B.Hips) {
+        const hp = wp(up, _pa), kp2 = wp(kn, _pb), an = wp(ft, _pc), mid = wp(B.Hips, _pi);
+        const ax2 = _pe.subVectors(an, hp).normalize();
+        _pj.set(Math.cos(f.yaw), 0, -Math.sin(f.yaw));
+        const side = Math.sign(_pk.subVectors(hp, mid).dot(_pj)) || 1;
+        const out = _pj.multiplyScalar(side);
+        const tg = _pk.set(Math.sin(f.yaw), 0, Math.cos(f.yaw)).addScaledVector(out, 0.36); tg.addScaledVector(ax2, -tg.dot(ax2));
+        const kv2 = _pf.subVectors(kp2, hp); kv2.addScaledVector(ax2, -kv2.dot(ax2));
+        if (kv2.length() > 0.04 && tg.length() > 0.1) {
+          kv2.normalize(); tg.normalize();
+          if (kv2.dot(out) < tg.dot(out) - 0.02) {
+            const ang = Math.atan2(_ph.crossVectors(kv2, tg).dot(ax2), kv2.dot(tg));
+            const sw = Math.max(-1.0, Math.min(1.0, ang)) * w;
+            if (Math.abs(sw) > 0.01) {
+              ft.getWorldQuaternion(_fq);
+              _pr.setFromAxisAngle(ax2, sw); turn(up, _pr);
+              ft.parent.getWorldQuaternion(_pq2); ft.quaternion.copy(_pq2.invert().multiply(_fq)); ft.updateWorldMatrix(false, true);
+            }
+          }
         }
       }
       // the foot within 15 degrees of the knee's direction (seen from above)
