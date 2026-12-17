@@ -88,8 +88,8 @@ for (const [d] of PAIRS) if (!CHILD[d]) PARENT_PAIR[d] = true;
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 const _pi = new THREE.Vector3(), _pj = new THREE.Vector3(), _pk = new THREE.Vector3();
 const _e = new THREE.Euler(), _kq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
-// the trunk's forward lean in the stance, in radians (3 to 12 degrees)
-const TRUNK_LEAN = [0.05, 0.21];
+// the trunk's forward lean in the stance, in radians (0 to 3 degrees: upright)
+const TRUNK_LEAN = [0, 0.05];   // (17 Dec, after review: "Can't he have a straight back?" was 3 to 12 degrees)
 // each planted leg swung out from the hip in the stance (radians, about 8 degrees)
 const STANCE_SPREAD = 0.14;
 const _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _hq = new THREE.Quaternion(), _pr = new THREE.Quaternion(), _qI = new THREE.Quaternion();
@@ -316,10 +316,17 @@ export class Outfit {
         _pr.setFromUnitVectors(A, T); _pr.slerp(_qI, 1 - k); turn(B.Hips, _pr);
         kids.forEach((b, i) => { b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_kq[i])); b.updateWorldMatrix(false, true); });
       }
-      for (const [b, c, wt] of [[B.Spine, B.Spine1, 1], [B.Spine1, B.Spine2, 1], [B.Spine2, B.Neck, 1], [B.Neck, B.Head, 0.5]]) {
+      // (17 Dec, after review: "Can't he have a straight back?") the neck now goes fully onto the line too (it was half
+      // way, so the head stayed pushed forward and down), and the head is stood upright on it: its own up direction (to
+      // the top of the head) is turned onto the trunk's line, so it keeps the way it faces (following the rival) but
+      // no longer hangs forward
+      const top = B.HeadTop_End;
+      const hu = top ? wp(top, _pc).sub(wp(B.Head, _pd)).normalize().clone() : null;
+      for (const [b, c, wt] of [[B.Spine, B.Spine1, 1], [B.Spine1, B.Spine2, 1], [B.Spine2, B.Neck, 1], [B.Neck, B.Head, 1]]) {
         const cur = wp(c, _pa).sub(wp(b, _pb)).normalize();
         _pr.setFromUnitVectors(cur, T); _pr.slerp(_qI, 1 - k * wt); turn(b, _pr);
       }
+      if (hu) { _pr.setFromUnitVectors(hu, T); _pr.slerp(_qI, 1 - k); _hq.premultiply(_pr); }
       B.Head.parent.getWorldQuaternion(_pq2); B.Head.quaternion.copy(_pq2.invert().multiply(_hq)); B.Head.updateWorldMatrix(false, true);
     }
     // (15 Dec, after review: "Don't forget the leg positions of earth bending!!") on Earth's body the knees cave in
