@@ -92,11 +92,18 @@ const _e = new THREE.Euler(), _kq = [new THREE.Quaternion(), new THREE.Quaternio
 const TRUNK_LEAN = [0, 0.05];   // (17 Dec, after review: "Can't he have a straight back?" was 3 to 12 degrees)
 // each planted leg swung out from the hip in the stance (radians, about 8 degrees)
 const STANCE_SPREAD = 0.14;
+const TRUNK_TILT = 0.05;
 const _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _hq = new THREE.Quaternion(), _pr = new THREE.Quaternion(), _qI = new THREE.Quaternion();
 const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pc = new THREE.Vector3(), _pd = new THREE.Vector3(), _yUp = new THREE.Vector3(0, 1, 0);
 const _pe = new THREE.Vector3(), _pf = new THREE.Vector3(), _pg = new THREE.Vector3(), _ph = new THREE.Vector3(), _fq = new THREE.Quaternion();
 // the stances straightened by Outfit.posture (Earth's and Fire's Bouncing Fight Idle)
 const POSTURE_STANCES = new Set(['earth_fight', 'fire_idle']);
+// (17 Dec, after the user's r68 screenshots: "What changed? Nothing!") the boxing stance crouches: the thighs point
+// forward and the seat sticks out behind, and straightening the spine on its own left that fold where it was. In the
+// Earth/Fire stance the hips are raised by POSTURE.rise metres and each planted leg is re-bent to reach its ankle
+// where it stood (two-bone IK), so the thighs come nearer to upright and the fold at the seat opens out
+export const POSTURE = { rise: 0.07, knee: 0.3 };
+const _la = [new THREE.Vector3(), new THREE.Vector3()], _lq = [new THREE.Quaternion(), new THREE.Quaternion()], _lp = new THREE.Vector3();
 function rigQ(o, stop, out) { out.identity(); for (let x = o; x && x !== stop; x = x.parent) out.premultiply(x.quaternion); return out; }
 function rigP(o, stop, out) { o.updateWorldMatrix(true, false); out.setFromMatrixPosition(o.matrixWorld); if (stop) { stop.updateWorldMatrix(true, false); out.applyMatrix4(_m.copy(stop.matrixWorld).invert()); } return out; }
 
@@ -307,8 +314,18 @@ export class Outfit {
       B.Head.getWorldQuaternion(_hq);
       const yaw = f ? f.yaw : 0, fw = _pf.set(Math.sin(yaw), 0, Math.cos(yaw)), rt = _pg.set(Math.cos(yaw), 0, -Math.sin(yaw));
       const D = wp(B.Neck, _pa).sub(wp(B.Spine, _pb)).normalize();
-      const dr = D.dot(rt), sag = Math.hypot(D.dot(fw), D.y), lean = Math.max(TRUNK_LEAN[0], Math.min(TRUNK_LEAN[1], Math.atan2(D.dot(fw), D.y)));
-      const T = _ph.copy(rt).multiplyScalar(dr).addScaledVector(fw, Math.sin(lean) * sag).addScaledVector(_yUp, Math.cos(lean) * sag).normalize().clone();
+      // (17 Dec, r69) the fighter stands about 55 degrees side-on, so a lean through his own chest is mostly "sideways"
+      // to the facing direction, and r68 let all of that through: from the game camera he still tipped toward the rival
+      // with the seat pushed back. The trunk's tilt is now held within TRUNK_TILT in every direction (forward lean
+      // between TRUNK_LEAN, any other way at most TRUNK_TILT)
+      const hz = _pk.set(D.x, 0, D.z), hl = hz.length(), tilt = Math.atan2(hl, D.y);
+      let T;
+      if (hl < 1e-5) T = _ph.copy(_yUp).clone();
+      else {
+        hz.divideScalar(hl);
+        const fwd = Math.max(TRUNK_LEAN[0], Math.min(TRUNK_LEAN[1], tilt * hz.dot(fw))), sid = Math.max(-TRUNK_TILT, Math.min(TRUNK_TILT, tilt * hz.dot(rt)));
+        T = _ph.copy(_yUp).addScaledVector(fw, Math.tan(fwd)).addScaledVector(rt, Math.tan(sid)).normalize().clone();
+      }
       if (B.Hips && B.LeftUpLeg && B.RightUpLeg) {
         const kids = [B.Spine, B.LeftUpLeg, B.RightUpLeg];
         kids.forEach((b, i) => b.getWorldQuaternion(_kq[i]));
@@ -329,6 +346,7 @@ export class Outfit {
       if (hu) { _pr.setFromUnitVectors(hu, T); _pr.slerp(_qI, 1 - k); _hq.premultiply(_pr); }
       B.Head.parent.getWorldQuaternion(_pq2); B.Head.quaternion.copy(_pq2.invert().multiply(_hq)); B.Head.updateWorldMatrix(false, true);
     }
+    if (k >= 0.02 && POSTURE.rise > 0 && B.Hips && f && !f.dead && f.action !== 'down' && f.action !== 'getup' && !f.wall) this.standTall(f, k);
     // (15 Dec, after review: "Don't forget the leg positions of earth bending!!") on Earth's body the knees cave in
     // toward each other while the feet stay apart (an X). A planted leg (foot within 0.2 m of the fighter's footing),
     // with its knee bent, is swivelled about the line from the hip to the ankle until the knee points over its toes
@@ -406,6 +424,39 @@ export class Outfit {
       const d = Math.atan2(Math.sin(fy - ky), Math.cos(fy - ky));
       const ex = Math.abs(d) - 15 * Math.PI / 180; if (ex <= 0) continue;
       _pr.setFromAxisAngle(_yUp, -Math.sign(d) * ex * w); turn(ft, _pr);
+    }
+  }
+  standTall(f, k) {
+    const B = this.bones, gy = f.pos.y, legs = [];
+    ['Left', 'Right'].forEach((s, i) => {
+      const up = B[s + 'UpLeg'], kn = B[s + 'Leg'], ft = B[s + 'Foot'], toe = B[s + 'ToeBase']; if (!up || !kn || !ft || !toe) return;
+      const a = ft.getWorldPosition(_la[i]); if (a.y - gy > 0.22 || toe.getWorldPosition(_lp).y - gy > 0.16) return;
+      ft.getWorldQuaternion(_lq[i]);
+      const l1 = up.getWorldPosition(_pa).distanceTo(kn.getWorldPosition(_pb)), l2 = _pb.distanceTo(a);
+      legs.push([up, kn, ft, a, _lq[i], l1, l2]);
+    });
+    if (!legs.length) return;
+    // raise the hips (world up) by POSTURE.rise, less where a planted knee would straighten past POSTURE.knee (radians
+    // of bend: the legs stay soft, never locked), then each planted leg is solved back to its ankle
+    let r = POSTURE.rise * k;
+    for (const [up, , , a, , l1, l2] of legs) {
+      const v = up.getWorldPosition(_pd).sub(a), dm = Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(POSTURE.knee));
+      r = Math.min(r, -v.y + Math.sqrt(Math.max(0, v.y * v.y - v.lengthSq() + dm * dm)));
+    }
+    if (r <= 0.002) return;
+    const hips = B.Hips, hp = hips.getWorldPosition(_pc); hp.y += r;
+    hips.position.copy(hips.parent.worldToLocal(hp)); hips.updateWorldMatrix(false, true);
+    const turn = (b, R) => { b.getWorldQuaternion(_pq); _pq.premultiply(R); b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_pq)); b.updateWorldMatrix(false, true); };
+    for (const [up, kn, ft, a, fq, l1, l2] of legs) {
+      const h = up.getWorldPosition(_pa), kp = kn.getWorldPosition(_pb);
+      const ax = _pd.subVectors(a, h); const d = Math.min(ax.length(), (l1 + l2) * 0.999); ax.normalize();
+      const n = _pe.subVectors(kp, h); n.addScaledVector(ax, -n.dot(ax)); if (n.lengthSq() < 1e-8) continue; n.normalize();
+      const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+      const kt = _pf.copy(h).addScaledVector(ax, x).addScaledVector(n, y);
+      _pr.setFromUnitVectors(_pg.subVectors(kp, h).normalize(), _ph.subVectors(kt, h).normalize()); turn(up, _pr);
+      const k2 = kn.getWorldPosition(_pb), a2 = ft.getWorldPosition(_lp);
+      _pr.setFromUnitVectors(_pg.subVectors(a2, k2).normalize(), _ph.subVectors(a, k2).normalize()); turn(kn, _pr);
+      ft.parent.getWorldQuaternion(_pq2); ft.quaternion.copy(_pq2.invert().multiply(fq)); ft.updateWorldMatrix(false, true);
     }
   }
   updatePose() {
