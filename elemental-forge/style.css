@@ -189,6 +189,7 @@ body.story-talk #stick-base, body.story-talk #st-act, body.story-fight #st-journ
 #story-menu .big + .big { background: transparent; border: 1px solid rgba(255,255,255,0.3); color: var(--ink); font-size: 14px; }
 #st-party-btn { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(104px + env(safe-area-inset-right)); }
 body.story-fight #st-party-btn, body.story-talk #st-party-btn, body.story:not(.story-explore) #st-party-btn { display: none !important; }
+body:not(.story-party) #st-party-btn { display: none !important; }
 #st-party { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(15,12,18,0.72); padding: 16px; }
 #st-party .list .big { margin-top: 8px; font-size: 15px; letter-spacing: 1px; background: transparent; border: 1px solid rgba(255,255,255,0.3); color: var(--ink); }
 #st-party .list .big.on { border-color: var(--accent); color: var(--accent); }

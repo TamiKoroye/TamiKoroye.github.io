@@ -208,3 +208,14 @@ Tamin's past as a revolutionary, his relationships with Lev and Stahyin, his mar
 - Do not reduce the campaign to disconnected arena fights separated by text scenes.
 
 Character designs, beast designs, animations and rigged binary FBX assets are developed separately and supplied for integration. The precise route and the assignment of bosses to chapters are not fixed yet.
+
+---
+
+# Part three: five roads (owner's brief, 18 December)
+
+After Roderic gives them their mission, Fidel, Che, Amílcar, Patrice and Samora separate and travel through different regions of the world.
+
+- **The teeth.** Each must find a particular powerful beast or supernatural creature and take one of its teeth, which has enough power to potentially kill Tamin.
+- **Confounding the Sight.** The teeth are part of the wider plan to confound the God-Emperor's Sight. Several people travelling independently, each with an equally potent weapon, create different possible threats to Tamin and make it harder for him to foresee the assassination.
+- **The roads.** Each character's journey has its own environments, adversaries, narrative encounters and major beast encounter. One may go through a jungle, another through mountains, another through riverine lands, and so on.
+- **One character at a time.** The player controls one character at a time. As the story goes on, the perspective shifts between the five revolutionaries and their journeys toward the God-Emperor's desert capital. They do not travel or fight as a five-person party.

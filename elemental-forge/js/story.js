@@ -143,7 +143,7 @@ export class Story {
   exit() {
     if (!this.active) return;
     this.active = false; this.ctx.state.story = false; this.mode = null;
-    document.body.classList.remove('story', 'story-explore', 'story-talk');
+    document.body.classList.remove('story', 'story-explore', 'story-talk', 'story-party');
     $('story-ui').classList.add('hidden'); $('st-dialogue').classList.add('hidden'); $('st-card').classList.add('hidden'); $('st-journal').classList.add('hidden');
     this.clearScene(); this.light('day'); this.ctx.region(null);
     this.ctx.restore();
@@ -185,6 +185,7 @@ export class Story {
     if (E.region) this.ctx.region(E.region); else { this.ctx.region(null); this.ctx.venue(E.venue || 'courtyard'); }
     this.gy = this.ctx.groundY;
     this.party = B.party || [B.as];
+    document.body.classList.toggle('story-party', this.party.length > 1);
     this.light(E.light || 'day');
     this.storm = E.light === 'storm' ? { t: rand(3, 6) } : null;
     for (const p of E.props || []) this.prop(...p);
@@ -456,7 +457,7 @@ export class Story {
       if (s.S.who) this.partner = this.npcs[s.S.who];
       this.talk(first ? s.S.lines : (s.S.again || s.S.lines), () => {
         this.mode = 'explore'; document.body.classList.add('story-explore');
-        if (this.exploreDone(B)) { document.body.classList.remove('story-explore'); this.objective = ''; $('st-objective').textContent = ''; for (const x of this.spots) { x.ring.visible = x.gem.visible = false; } this.next(); }
+        if (this.exploreDone(B)) { document.body.classList.remove('story-explore'); btn.classList.remove('show'); this.objective = ''; $('st-objective').textContent = ''; for (const x of this.spots) { x.ring.visible = x.gem.visible = false; } this.next(); }
       });
     }
     this.wantAct = false;
