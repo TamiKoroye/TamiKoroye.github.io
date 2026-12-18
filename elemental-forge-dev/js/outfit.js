@@ -102,7 +102,7 @@ const POSTURE_STANCES = new Set(['earth_fight', 'fire_idle']);
 // forward and the seat sticks out behind, and straightening the spine on its own left that fold where it was. In the
 // Earth/Fire stance the hips are raised by POSTURE.rise metres and each planted leg is re-bent to reach its ankle
 // where it stood (two-bone IK), so the thighs come nearer to upright and the fold at the seat opens out
-export const POSTURE = { rise: 0.07, knee: 0.3 };
+export const POSTURE = { rise: 0.07, knee: 0.3, rest: true };
 const _la = [new THREE.Vector3(), new THREE.Vector3()], _lq = [new THREE.Quaternion(), new THREE.Quaternion()], _lp = new THREE.Vector3();
 function rigQ(o, stop, out) { out.identity(); for (let x = o; x && x !== stop; x = x.parent) out.premultiply(x.quaternion); return out; }
 function rigP(o, stop, out) { o.updateWorldMatrix(true, false); out.setFromMatrixPosition(o.matrixWorld); if (stop) { stop.updateWorldMatrix(true, false); out.applyMatrix4(_m.copy(stop.matrixWorld).invert()); } return out; }
@@ -304,7 +304,8 @@ export class Outfit {
       b.getWorldQuaternion(_pq); _pq.premultiply(R);
       b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_pq)); b.updateWorldMatrix(false, true);
     };
-    if (k >= 0.02) {
+    if (k >= 0.02 && POSTURE.rest) this.restTrunk(k);
+    else if (k >= 0.02) {
       // (16 Dec, after review of the r66 recording: "you have not fixed the back of Fire!") measured in the jab and the
       // cross, the pelvis pointed 20 degrees forward while the spine above it leaned 7 to 14 degrees back: the back
       // folded about 34 degrees at the waist, the hard edge above the seat. The trunk is now one line: its direction
@@ -425,6 +426,30 @@ export class Outfit {
       const ex = Math.abs(d) - 15 * Math.PI / 180; if (ex <= 0) continue;
       _pr.setFromAxisAngle(_yUp, -Math.sign(d) * ex * w); turn(ft, _pr);
     }
+  }
+  // (18 Dec, after the user's r69 check: "there is a > in the spine to the waist ... Fire never stood like that until
+  // we gave him skin") the straightening above lined up the BONES, but the ninja's mesh is not built along its bone
+  // lines: at rest (the modelled, upright T-pose) his Hips->Spine bone already slants, so bones on a vertical line bend
+  // the skin into a > at the waist. The trunk is now put back to the body's own modelled shape: the pelvis is turned
+  // so its rest-pose up is vertical (keeping the way it faces), and Spine, Spine1, Spine2, Neck and Head take their
+  // rest rotations, keeping only the twist about their own length from the animation (the chest still turns into the
+  // jab and cross, the head still turns to the rival). The thighs keep their directions
+  restTrunk(k) {
+    const B = this.bones, hips = B.Hips;
+    const kids = [B.LeftUpLeg, B.RightUpLeg].filter(Boolean);
+    kids.forEach((b, i) => b.getWorldQuaternion(_kq[i]));
+    hips.parent.getWorldQuaternion(_pq2); const restW = _pq2.multiply(this.restL.get(hips));   // the pelvis upright, as modelled
+    hips.getWorldQuaternion(_pq);
+    const u = _pa.copy(_yUp).applyQuaternion(restW.invert()).applyQuaternion(_pq);   // the pelvis' modelled up, now
+    _pr.setFromUnitVectors(u.normalize(), _yUp); _pr.slerp(_qI, 1 - k); _pq.premultiply(_pr);
+    hips.parent.getWorldQuaternion(_pq2); hips.quaternion.copy(_pq2.invert().multiply(_pq)); hips.updateWorldMatrix(false, true);
+    for (const b of [B.Spine, B.Spine1, B.Spine2, B.Neck, B.Head]) {
+      const r = this.restL.get(b); if (!r) continue;
+      const d = _pq.copy(r).invert().multiply(b.quaternion);   // the animation's turn away from rest
+      const tw = _pq2.set(0, d.y, 0, d.w); if (tw.lengthSq() < 1e-8) tw.identity(); else tw.normalize();   // its twist about the bone's length (+Y)
+      _hq.copy(r).multiply(tw); b.quaternion.slerp(_hq, k); b.updateWorldMatrix(false, true);
+    }
+    kids.forEach((b, i) => { b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_kq[i])); b.updateWorldMatrix(false, true); });
   }
   standTall(f, k) {
     const B = this.bones, gy = f.pos.y, legs = [];
