@@ -598,8 +598,8 @@ export class Fighter {
             else if (comet) { this.cometCd = this.time + 8; this.startTech(st.tech.comet, 1); }
             else if (ground) { this.boltCd = this.time + 7; this.startTech(st.tech.groundBolt, 1); }
             else if (held < 0.3 && bolt) { this.boltCd = this.time + 7; this.startTech(st.tech.lightning, 1); }
-            this.aiDown = false; this.spDown = false;
             else if (this.en >= st.tech.breath.cost) this.startTech(st.tech.breath, 1);
+            this.aiDown = false; this.spDown = false;
           }
         }
       }
