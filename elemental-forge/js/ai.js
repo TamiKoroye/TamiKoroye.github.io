@@ -235,7 +235,7 @@ export class AI {
       else inp.hand = true;
     } else if (this.specialT <= 0 && dist < 16 && f.en > 30) {
       inp.special = true; this.specialT = this.d === 'master' ? rand(3, 5) : rand(6, 10);
-      if (f.el === 'fire') { const r = Math.random(); f.aiFirePick = f.en > 40 && r < 0.35 ? 'lightning' : r < 0.5 && f.en > 45 && dist > 5 ? 'comet' : 'breath'; }   // (16 Dec) Fire's SPECIAL: tap Lightning, hold 0.3 s Dragon's Breath, hold 1 s the Comet
+      if (f.el === 'fire') { const r = Math.random(); f.aiFirePick = f.en > 40 && r < 0.25 ? 'lightning' : f.en > 30 && r < 0.35 && dist < 9 && foe.onGround ? 'ground' : r < 0.45 && f.en > 55 && dist > 4 ? 'twin' : r < 0.6 && f.en > 45 && dist > 5 ? 'comet' : 'breath'; f.aiDown = f.aiFirePick === 'ground'; }   // (18 Dec: also Ground Lightning and the Twin Dragon)   // (16 Dec) Fire's SPECIAL: tap Lightning, hold 0.3 s Dragon's Breath, hold 1 s the Comet
       if (f.el === 'earth') { const r = Math.random(); f.aiEarthPick = r < 0.3 ? 'quicksand' : r < 0.45 && f.en > 55 ? 'breaker' : r < 0.6 && dist > 5 ? 'lava' : null; }   // (15 Dec) and Lava Rift, held 2 s   // (20 Nov) Earth's SPECIAL: tap the Dust Storm, hold for Quicksand
     } else if (this.d === 'master' && dist < 4 && Math.random() < dt * 0.6 && f.en > 30) {
       inp.leg = true; this.holdKind = 'leg'; this.holdT = 0.9;               // charged technique

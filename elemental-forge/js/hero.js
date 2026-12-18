@@ -84,7 +84,11 @@ const HANDS = {
   palm:  { f: [-0.3, -0.22, -0.12], pinky: 0, thumb: [-0.1, -0.05, 0], spread: 0.05 },
   flow:  { f: [-0.12, 0.02, 0.04], pinky: 0.14, thumb: [0, 0, 0], spread: 0.08 },
   relax: { f: [0.45, 0.55, 0.35], pinky: 0.12, thumb: [0.2, 0.25, 0.2], spread: 0.02 },
+  // (18 Dec, Lightning Improvements brief: "thrusts two extended fingers") index and middle straight and together,
+  // ring and little finger folded into the palm (fold), the thumb over them
+  point: { f: [0.02, 0.04, 0.02], pinky: 0, fold: 1.45, thumb: [0.6, 0.55, 0.4], spread: 0 },
 };
+for (const k in HANDS) HANDS[k].fold = HANDS[k].fold || 0;
 const FINGERS = ['index', 'middle', 'ring', 'pinky'];
 const REACT = /^(hit_|Hit_|knockback|getup|block_hit|run_stop|struggle)/;
 
@@ -561,6 +565,7 @@ export class Hero {
     if (T && st) {
       const isHand = T === st.hand || T.variantOf === st.hand;
       if (el === 'fire' && T === st.charged) return ['palm', 'palm'];
+      if (el === 'fire' && (T === st.lightning || T === st.groundBolt)) return ['point', 'point'];   // (18 Dec) two fingers out
       if (el === 'water' && T === st.release) return ['palm', 'palm'];
       if (el === 'earth' && (T === st.special || T === st.stomp)) return ['claw', 'claw'];
       if (el === 'water' && isHand) return /punch|jab/.test(T.clip) ? ['fist', 'fist'] : ['palm', 'palm'];     // whips: open palms; punches: fists
@@ -575,19 +580,19 @@ export class Hero {
     // how strongly the shape replaces the clip's own fingers: captured finger motion is kept (reactions, falls and
     // locomotion entirely, strikes mostly); frozen or missing fingers take the style's shape
     const base = (this.curName || '').split('|')[0], moving = (this.fingerMotion[base] || 0) > 0.25;
-    const want = !moving ? 0.85 : REACT.test(base) || /^(ko|run_|sprint_|walk_back|jog_back|strafe|Walk_|Jog_|Sprint_|fall_|wall_|getup)/.test(base) ? 0 : 0.3;
+    const want = this.handShape[0] === 'point' ? 0.95 : !moving ? 0.85 : REACT.test(base) || /^(ko|run_|sprint_|walk_back|jog_back|strafe|Walk_|Jog_|Sprint_|fall_|wall_|getup)/.test(base) ? 0 : 0.3;
     this.handBlend += (want - this.handBlend) * (1 - Math.exp(-8 * dt));
     if (this.handBlend < 0.01) return;
     const shapes = { L: this.handShape[0], R: this.handShape[1] };
     for (const side of ['L', 'R']) {
       const H = this.handW[side], want = HANDS[shapes[side]] || HANDS.relax, k = 1 - Math.exp(-14 * dt);
       for (let j = 0; j < 3; j++) { H.cur.f[j] += (want.f[j] - H.cur.f[j]) * k; H.cur.thumb[j] += (want.thumb[j] - H.cur.thumb[j]) * k; }
-      H.cur.pinky += (want.pinky - H.cur.pinky) * k; H.cur.spread += (want.spread - H.cur.spread) * k;
+      H.cur.pinky += (want.pinky - H.cur.pinky) * k; H.cur.spread += (want.spread - H.cur.spread) * k; H.cur.fold = (H.cur.fold || 0) + (want.fold - (H.cur.fold || 0)) * k;
       const C = H.cur, sgn = side === 'L' ? 1 : -1;
       for (const F of this.fingers[side]) {
         if (F.fn === 'thumb') { _q.setFromAxisAngle(_X, C.thumb[F.j - 1]); }
         else {
-          const extra = F.fn === 'pinky' ? C.pinky : F.fn === 'ring' ? C.pinky * 0.5 : 0;
+          const extra = (F.fn === 'pinky' ? C.pinky : F.fn === 'ring' ? C.pinky * 0.5 : 0) + (F.fn === 'pinky' || F.fn === 'ring' ? (C.fold || 0) : 0);
           _q.setFromAxisAngle(_X, C.f[F.j - 1] + (F.j === 1 ? extra : extra * 0.6));
           if (F.j === 1) { const sp = { index: -1, middle: -0.2, ring: 0.4, pinky: 1 }[F.fn] * C.spread * sgn; _q.multiply(_q2.setFromAxisAngle(_Z, sp)); }
         }

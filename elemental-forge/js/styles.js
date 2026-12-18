@@ -550,6 +550,22 @@ STYLES.fire.tech.comet = T({ name: 'Fire Comet', clip: 'whip_v', clipSpeed: 1, d
 // rival for 0.85 s (lightning.js); the technique lasts until the stream ends
 STYLES.fire.tech.lightning = T({ name: 'Lightning', clip: 'magic_2h', clipSpeed: 1.5, dur: 1.5, cost: 30, cancel: 0.9, move: 0, keys: K0, rawTiming: true,
   events: [[0.02, 'fire.lightningCharge'], [0.3, 'fire.lightning']] });
+// (18 Dec, Lightning Improvements brief) Ground Lightning: SPECIAL tapped with the stick pulled down. The bender drops
+// into a crouch with a hand driven into the floor (hard_land); the streams run out from the fingers (lightning.js)
+STYLES.fire.tech.groundBolt = T({ name: 'Ground Lightning', clip: 'hard_land', clipSpeed: 1.4, dur: 0.95, cost: 24, cancel: 0.85, move: 0, keys: K0, rawTiming: true,
+  events: [[0.02, 'fire.lightningCharge'], [0.34, 'fire.groundBolt']] });
+// (18 Dec, the user's design doc: Fire's new moves; fire2.js has the inputs and effects)
+for (let i = 0; i < 5; i++) STYLES.fire.tech['meteor' + i] = T({ name: 'Meteor Barrage', clip: i < 4 ? 'fire_jab' : 'fire_punch', clipSpeed: i < 4 ? 2.4 : 1.6, dur: i < 4 ? 0.28 : 0.45, cost: i === 0 ? 6 : 3, cancel: 0.8, upper: true, move: 0, keys: K0,
+  events: [[0.45, i < 4 ? 'fire.meteor' : 'fire.meteorBig']], next: i < 4 ? 'meteor' + (i + 1) : null, nextAt: 0.8, nextIf: 'jet' });
+STYLES.fire.tech.wheel = T({ name: 'Inferno Wheel', clip: 'flip_front', clipSpeed: 1.7, dur: 0.75, cost: 14, cancel: 0.9, full: true, move: 0, keys: K0, events: [[0.04, 'fire.wheel']] });
+STYLES.fire.tech.phoenix = T({ name: 'Phoenix Uppercut', clip: 'fire_jumpfront', clipSpeed: 1.6, dur: 0.7, cost: 14, cancel: 0.85, full: true, move: 0, keys: K0, events: [[0.3, 'fire.phoenix']] });
+for (let i = 0; i < 3; i++) STYLES.fire.tech['bike' + i] = T({ name: 'Bicycle Kick', clip: 'jump_kick', clipSpeed: 3.2, dur: 0.3, cost: i === 0 ? 16 : 0, cancel: 0.8, full: true, move: 0, keys: K0,
+  events: [[0.45, i === 0 ? 'fire.bicycleStart' : 'fire.bicycle']], next: i < 2 ? 'bike' + (i + 1) : 'bikeEnd', nextAt: 0.8 });
+STYLES.fire.tech.bikeEnd = T({ name: 'Bicycle Kick', clip: 'axe_kick', clipSpeed: 2.2, dur: 0.45, cost: 0, cancel: 0.85, full: true, move: 0, keys: K0, events: [[0.5, 'fire.bicycleEnd']] });
+STYLES.fire.tech.grab = T({ name: 'Inferno Grapple', clip: 'knee_strike', clipSpeed: 1.3, dur: 0.7, cost: 16, cancel: 0.9, move: 0, keys: K0, events: [[0.05, 'fire.grab'], [0.5, 'fire.grabKnee']], next: 'grabPalm', nextAt: 0.85 });
+STYLES.fire.tech.grabPalm = T({ name: 'Inferno Grapple', clip: 'tc_brush_palm', clipSpeed: 1.6, dur: 0.5, cost: 0, cancel: 0.85, move: 0, keys: K0, events: [[0.45, 'fire.grabPalm']] });
+STYLES.fire.tech.axe = T({ name: 'Scorching Axe Kick', clip: 'axe_kick', clipSpeed: 1.3, dur: 0.75, cost: 16, cancel: 0.85, move: 0, keys: K0, events: [[0.55, 'fire.axe']] });
+STYLES.fire.tech.twin = T({ name: 'Twin Dragon', clip: 'tc_push', clipSpeed: 1.3, dur: 1.1, cost: 45, cancel: 0.85, move: 0, keys: K0, rawTiming: true, events: [[0.03, 'fire.twinCharge'], [0.5, 'fire.twin']] });
 // (20 Nov, after review) LEG held (the charged stamp) is Earth Sinking for Earth: the rock trap under the rival
 STYLES.earth.tech.stomp = STYLES.earth.tech.sink;
 // (20 Nov, Earth brief) Earth Compression's release: a palm thrust (Air Palm's capture) drives the compressed stone out

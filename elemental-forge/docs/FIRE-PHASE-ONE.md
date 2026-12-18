@@ -244,3 +244,50 @@ and less mid-air control." JUMP kept held past the heel-jet hover (0.55 s in the
 both feet and both palms drive him along his heading up to 19 m/s (Air's flight: 14), climbing to about 7 m. The stick
 turns him slowly (1.5 radians a second; Air's flight follows the stick almost at once). Letting go of JUMP ends it and
 he carries on with his momentum; it lasts at most 4.5 s and costs 11 energy a second. One button, no combination.
+
+## New Fire moves (18 Dec, r73, from the user's design doc: "Do the fire moves next")
+
+Single buttons chosen by the situation, as agreed ("Keep the old rule"); the stick pulled down is the one directional
+variant (the user asked for it for Ground Lightning, and the Axe Kick follows the same rule). Each button's label names
+the move while the situation offers it. Code: js/fire2.js (effects), fighter.js (inputs), styles.js (techniques).
+
+| Input | Move | Effect |
+|---|---|---|
+| HAND in jet flight | Meteor Barrage | five alternating punches, each a fireball thrown down at the rival; the fifth a big one that knocks down |
+| HAND during the rocket dodge | Inferno Wheel | forward somersault with flaming feet; a wheel of fire turns round him as he rolls into the rival (15, knockdown; 3 s cooldown) |
+| HAND in the counter window, or at a rival in the air just above | Phoenix Uppercut | rising uppercut in a spiralling column of flame; both fighters go up (14, knockdown; replaces the plain counter for Fire) |
+| LEG, rival 3.5-7.5 m away, both on the floor | Blazing Bicycle Kick | launches at the rival, three flaming kicks in the air, then the heel driven down into a burst of fire (4 s cooldown) |
+| HAND on a staggered, stunned or shocked rival within 1.9 m | Inferno Grapple | grab, flaming knee (8), point-blank palm explosion (16, knockdown; 6 s cooldown) |
+| LEG with the stick pulled down | Scorching Axe Kick | heel brought down; fire erupts along the floor in a line about 8 m ahead (13, knockdown; grounded rivals only) |
+| SPECIAL held 1.8 s, let go | Twin Dragon | two streams of fire spiral round each other to the rival and meet in an explosion (24, knockdown; 45 energy, 12 s) |
+
+Skipped as repeats of existing moves: Flame Whip (the Fire Whip), Fire Lotus (the low spin kick already throws a ring of
+fire, fire.spin), Thunderclap (Lightning). The ultimates are not built yet.
+
+## Lightning Improvements (18 Dec, r73)
+
+| Input | Move |
+|---|---|
+| SPECIAL tap | Lightning (direct), as before |
+| SPECIAL tap with the stick pulled down | Ground Lightning (24 energy, shares Lightning's 7 s cooldown) |
+
+The SPECIAL label reads GROUND LIGHTNING while the stick is pulled down and the move is ready, LIGHTNING · HOLD
+otherwise.
+
+- Direct: the arms circle up and drive forward (magic_2h, as before); both hands now take a two-finger shape (hero.js
+  'point') and the bolts leave the index fingertips. Arcs and small sparks gather along the arms and forearms during the
+  charge. The bolts are re-drawn every 40 ms with new forks and their glow changes colour on every re-draw between
+  electric blue, pale violet and white round a white core.
+- Flashes: one point light, made once (no shader rebuild), flashes at irregular moments (about four through the
+  discharge) and lights both fighters and the floor for about 0.08 s. The repeated white bursts that sat on the hands
+  during the charge were removed (they washed out the hands).
+- Sound: a sharp crack (several very short bright noise bursts with a buzz) and a short thunder roll on the discharge,
+  and a smaller crack with each flash (audio.js crack, thunder).
+- Ground Lightning: a crouch with a hand driven into the floor (hard_land). Five streams run out along the floor over a
+  forward arc of about 80 degrees, 9 m, at 30 m/s, wandering and forking into smaller branches; they follow the floor's
+  height and flicker between blue, violet and white. A rival standing in the arc is electrocuted (held 0.45 s, 10
+  damage, the guard knocked down) and then staggered (4 more); a rival in the air passes over it. Small sparks stay on
+  the floor for about 0.3 s after the streams go out.
+- Electrocuted rival: the limbs are now held rigid (arms thrown out and locked, head back) and tremble with a fast small
+  shake instead of flailing; arcs run over the body. Direct lightning ends in a knockdown, Ground Lightning in a stagger.
+- The AI also uses Ground Lightning and the Twin Dragon.
