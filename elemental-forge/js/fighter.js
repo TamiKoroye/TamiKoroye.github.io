@@ -538,7 +538,9 @@ export class Fighter {
       if (this.buf.leg && this.el === 'fire' && this.onGround && !this.mob && !this.charging && canStrike && !this.guarding && st.tech.axe) {
         const t = this.target, d = t && !t.dead ? Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) : 0;
         if (this.stickDown() && this.en >= st.tech.axe.cost) { this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.startTech(st.tech.axe, this.handSide = -this.handSide, true); }
-        else if (d > 3.5 && d < 7.5 && !t.reacting() && this.speedNorm <= 0.45 && (this.bikeCd || 0) <= this.time && this.en >= st.tech.bike0.cost) { this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.bikeCd = this.time + 4; this.startTech(st.tech.bike0, 1, true); }
+        // (the kick chain keeps the rival within 7.5 m, as before; a LEG held there is still the Fire Stomp, so the
+        // launch waits for the release of a tap)
+        else if (d > 7.5 && d < 11 && !t.reacting() && this.speedNorm <= 0.45 && (this.bikeCd || 0) <= this.time && this.en >= st.tech.bike0.cost) { this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.bikePend = true; }
       }
       if (this.buf.leg && !struck && !this.charging && canStrike) {
         this.buf.leg = 0; this.lastStrike = 'leg';
@@ -724,6 +726,9 @@ export class Fighter {
         if (!inp.legHeld) {
           // (15 Dec) the Lava Rift moved to SPECIAL held 2 s; LEG held is Earth Sinking again at every range
           if (this.charging) { this.charging = false; if (this.chargeT >= 0.3 && this.legHoldT >= 0.85) this.startTech(st.tech.stomp && this.onGround ? st.tech.stomp : st.tech.charged, 1); }   // judged on the whole hold, so a kick's hit-stop cannot eat it
+          // (18 Dec) a LEG tap at 7.5-11 m: the Blazing Bicycle Kick (4 s cooldown)
+          if (this.bikePend && this.legHoldT < 0.3 && this.onGround && !this.action && !this.charging && this.en >= st.tech.bike0.cost) { this.bikeCd = this.time + 4; this.startTech(st.tech.bike0, 1, true); }
+          this.bikePend = false;
           this.legHoldT = -1;
         } else {
           this.legHoldT += dt;
@@ -752,7 +757,7 @@ export class Fighter {
           }
           // Fire: LEG held is the stomp, straight away (the tap kick is dropped if it has not landed yet)
           if (this.el === 'fire' && st.tech.stomp && this.onGround && !this.mob && this.legHoldT > 0.3 && !this.charging && !this.guarding && !this.reacting() && (!this.action || this.action === 'land' || (this.action === 'tech' && this.tech !== st.tech.stomp && this.actionU < kev))) {
-            this.legHoldT = -1; this.action = null; this.tech = null; this.startTech(st.tech.stomp, 1);
+            this.legHoldT = -1; this.bikePend = false; this.action = null; this.tech = null; this.startTech(st.tech.stomp, 1);
           }
           else if (!this.charging && this.legHoldT > 0.38 && kickDone && !this.guarding && !this.reacting()) { this.charging = true; this.chargeT = 0; this.action = null; this.tech = null; }
         }

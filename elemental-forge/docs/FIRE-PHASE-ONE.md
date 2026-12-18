@@ -256,7 +256,7 @@ the move while the situation offers it. Code: js/fire2.js (effects), fighter.js 
 | HAND in jet flight | Meteor Barrage | five alternating punches, each a fireball thrown down at the rival; the fifth a big one that knocks down |
 | HAND during the rocket dodge | Inferno Wheel | forward somersault with flaming feet; a wheel of fire turns round him as he rolls into the rival (15, knockdown; 3 s cooldown) |
 | HAND in the counter window, or at a rival in the air just above | Phoenix Uppercut | rising uppercut in a spiralling column of flame; both fighters go up (14, knockdown; replaces the plain counter for Fire) |
-| LEG, rival 3.5-7.5 m away, both on the floor | Blazing Bicycle Kick | launches at the rival, three flaming kicks in the air, then the heel driven down into a burst of fire (4 s cooldown) |
+| LEG tapped, rival 7.5-11 m away, both on the floor | Blazing Bicycle Kick | launches at the rival (closer in, the kick chain as before; LEG held is still the Fire Stomp), three flaming kicks in the air, then the heel driven down into a burst of fire (4 s cooldown) |
 | HAND on a staggered, stunned or shocked rival within 1.9 m | Inferno Grapple | grab, flaming knee (8), point-blank palm explosion (16, knockdown; 6 s cooldown) |
 | LEG with the stick pulled down | Scorching Axe Kick | heel brought down; fire erupts along the floor in a line about 8 m ahead (13, knockdown; grounded rivals only) |
 | SPECIAL held 1.8 s, let go | Twin Dragon | two streams of fire spiral round each other to the rival and meet in an explosion (24, knockdown; 45 energy, 12 s) |

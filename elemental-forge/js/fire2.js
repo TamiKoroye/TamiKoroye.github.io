@@ -6,7 +6,7 @@
 //                      the body and rolls into the rival (knockdown)
 //   Phoenix Uppercut   HAND in the counter window, or against a rival in the air just above: a rising uppercut inside a
 //                      spiralling column of flame that throws both fighters into the air
-//   Blazing Bicycle    LEG with the rival 3.5 to 8 m away on the floor: the bender launches at them, three flaming kicks
+//   Blazing Bicycle    LEG tapped with the rival 7.5 to 11 m away on the floor: the bender launches at them, three flaming kicks
 //   Kick               in the air, then a heel driven down that bursts into fire (knockdown)
 //   Inferno Grapple    HAND on a staggered or stunned rival within 1.9 m: a grab, a flaming knee, then a point-blank palm
 //                      explosion (knockdown)
@@ -93,7 +93,8 @@ export class FireMoves {
   // ---------------------------------------------------------------- Blazing Bicycle Kick
   bicycleStart(f) {
     const t = this.rival(f, 12), dir = this.dirTo(f, t);
-    f.dash = { t: 0, dur: 0.45, dir, speed: t ? Math.min(13, Math.max(5, (this.flat(f, t) - 1.2) / 0.45)) : 9 };
+    const dur = t ? Math.min(0.75, Math.max(0.45, (this.flat(f, t) - 1.2) / 13)) : 0.45;
+    f.dash = { t: 0, dur, dir, speed: t ? Math.min(13, Math.max(5, (this.flat(f, t) - 1.2) / dur)) : 9 };
     f.faceYaw = f.yaw = Math.atan2(dir.x, dir.z);
     f.vel.y = 7.5; f.onGround = false; f.highJump = true;
     this.world.audio.fireWhoosh(1.0); this.world.popup(f, 'BICYCLE KICK', true);

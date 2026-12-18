@@ -436,7 +436,7 @@ function step(dt) {
         const grabOk = T && !T.dead && d > 0 && d < 1.9 && T.onGround && (T.action === 'stagger' || T.shockT > 0 || T.stunT > 0) && (P.grabCd || 0) <= P.time;
         const upOk = (P.counterT > 0) || (T && !T.dead && !T.onGround && T.pos.y - T.groundY > 0.7 && d < 2.8 && P.onGround && (P.phoenixCd || 0) <= P.time);
         const hand = jet ? 'METEOR BARRAGE' : rocket ? 'INFERNO WHEEL' : upOk ? 'PHOENIX UPPERCUT' : grabOk ? 'INFERNO GRAPPLE' : whip ? 'FIRE WHIP' : L.hand;
-        const leg = P.onGround && !P.mob && dn ? 'AXE KICK' : P.onGround && !P.mob && d > 3.5 && d < 7.5 && (P.bikeCd || 0) <= P.time ? 'BICYCLE KICK' : L.leg;
+        const leg = P.onGround && !P.mob && dn ? 'AXE KICK' : P.onGround && !P.mob && d > 7.5 && d < 11 && (P.bikeCd || 0) <= P.time ? 'BICYCLE KICK' : L.leg;
         const spec = sp >= 1.8 && twinOk ? 'TWIN DRAGON' : sp >= 1.0 ? (twinOk ? 'FIRE COMET · HOLD' : 'FIRE COMET') : sp >= 0.3 ? "DRAGON'S BREATH · HOLD"
           : dn && S.groundBolt && P.en >= S.groundBolt.cost && boltOk ? 'GROUND LIGHTNING' : S.lightning && P.en >= S.lightning.cost && boltOk ? 'LIGHTNING · HOLD' : L.special;
         return { 'btn-hand': hand, 'btn-leg': leg, 'btn-special': spec };
