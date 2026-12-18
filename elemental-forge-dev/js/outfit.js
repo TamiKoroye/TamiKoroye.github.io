@@ -345,9 +345,13 @@ export class Outfit {
   shock(f) {
     const B = this.bones, k = Math.min(1, f.shockT / 0.15);
     const jerk = (n, a, base) => { const b = B[n]; if (!b) return; _q.setFromEuler(_e.set((base ? base[0] : 0) + (Math.random() - 0.5) * a, (Math.random() - 0.5) * a, (base ? base[2] : 0) + (Math.random() - 0.5) * a)); _q2.identity().slerp(_q, k); b.quaternion.multiply(_q2); };
-    jerk('Spine', 0.25); jerk('Spine1', 0.2); jerk('Spine2', 0.2); jerk('Neck', 0.35, [-0.25, 0, 0]); jerk('Head', 0.4, [-0.3, 0, 0]);
-    jerk('LeftArm', 0.5, [0, 0, -0.5]); jerk('RightArm', 0.5, [0, 0, 0.5]); jerk('LeftForeArm', 0.6); jerk('RightForeArm', 0.6);
-    jerk('LeftHand', 0.7); jerk('RightHand', 0.7); jerk('LeftUpLeg', 0.15); jerk('RightUpLeg', 0.15); jerk('LeftLeg', 0.2); jerk('RightLeg', 0.2);
+    // (18 Dec, Lightning Improvements brief: "muscles visibly contract; arms and legs briefly stiffen and tremble")
+    // the limbs are held rigid (arms thrown out and locked straight, knees locked, head back) and only tremble about
+    // that pose, a fast small shake, instead of flailing
+    const P = this.shockPh = ((this.shockPh || 0) + 1) % 2, tr = (a) => (P ? 1 : -1) * a * (0.6 + 0.4 * Math.random());
+    jerk('Spine', 0.12, [tr(0.04), 0, 0]); jerk('Spine1', 0.1); jerk('Spine2', 0.1, [-0.1, 0, 0]); jerk('Neck', 0.15, [-0.3, 0, 0]); jerk('Head', 0.18, [-0.35, 0, 0]);
+    jerk('LeftArm', 0.18, [0, 0, -0.75 + tr(0.08)]); jerk('RightArm', 0.18, [0, 0, 0.75 - tr(0.08)]); jerk('LeftForeArm', 0.15); jerk('RightForeArm', 0.15);
+    jerk('LeftHand', 0.35, [0.5, 0, 0]); jerk('RightHand', 0.35, [0.5, 0, 0]); jerk('LeftUpLeg', 0.08); jerk('RightUpLeg', 0.08); jerk('LeftLeg', 0.08); jerk('RightLeg', 0.08);
     this.root && this.root.updateMatrixWorld(true);
   }
   // (15 Dec, after review of the Earth recording: "the legs are askew. Same thing for fire bending. There is an S on the

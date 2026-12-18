@@ -12,6 +12,7 @@ import { AirSkills, windMaterial } from './air.js';
 import { WaterSkills } from './water2.js';
 import { LavaSkills } from './lava.js';
 import { Lightning } from './lightning.js';
+import { FireMoves } from './fire2.js';
 import { clamp, mulberry32, smooth01, rand } from './util.js';
 import { iceClusterMesh } from './ice.js';
 import { TOON_RAMP } from './hero.js';
@@ -119,6 +120,7 @@ export class Bending {
     this.earth = new EarthSkills(this);   // (20 Nov) Dust Cloud, Earth Sinking, Quicksand, Rock Armour
     this.lava = new LavaSkills(this);   // (14 Dec) the Lava Rift
     this.lightning = new Lightning(this);   // (15 Dec) Fire's lightning
+    this.fire2 = new FireMoves(this);   // (18 Dec) Fire's second set of moves
     this.water = new WaterSkills(this);   // (1 Dec) the water cloak, ice spear, ice columns, water vortex, rolling wave
     this.air = new AirSkills(this);   // (20 Nov) the added Air skills: Air Blast, Air Swipe, Air Blades, Air Bomb, Suction
     this.iceSpearGeo = (() => { const g = new THREE.OctahedronGeometry(1, 0); g.scale(0.22, 1.1, 0.22); return g; })();
@@ -329,6 +331,20 @@ export class Bending {
       case 'earth.lavaRift': this.lava.rift(f); return;
       case 'fire.lightningCharge': this.lightning.charge(f); return;
       case 'fire.lightning': this.lightning.strike(f); return;
+      case 'fire.groundBolt': this.lightning.groundStrike(f); return;
+      case 'fire.meteor': this.fire2.meteor(f, false); return;
+      case 'fire.meteorBig': this.fire2.meteor(f, true); return;
+      case 'fire.wheel': this.fire2.wheel(f); return;
+      case 'fire.phoenix': this.fire2.phoenix(f); return;
+      case 'fire.bicycleStart': this.fire2.bicycleStart(f); return;
+      case 'fire.bicycle': this.fire2.bicycle(f); return;
+      case 'fire.bicycleEnd': this.fire2.bicycleEnd(f); return;
+      case 'fire.grab': this.fire2.grab(f); return;
+      case 'fire.grabKnee': this.fire2.grabKnee(f); return;
+      case 'fire.grabPalm': this.fire2.grabPalm(f); return;
+      case 'fire.axe': this.fire2.axe(f); return;
+      case 'fire.twinCharge': this.fire2.twinCharge(f); return;
+      case 'fire.twin': this.fire2.twin(f); return;
       case 'earth.quicksand': this.earth.quicksand(f); return;
       case 'earth.armour': this.earth.armour(f); return;
       case 'earth.pillar': {

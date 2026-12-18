@@ -241,6 +241,7 @@ function playerInput(inp) {
   const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -Math.cos(yaw), rz = Math.sin(yaw);
   pi.mx = rx * inp.mx + fx * inp.my;
   pi.mz = rz * inp.mx + fz * inp.my;
+  pi.stickY = inp.my;   // (18 Dec) the raw stick: pulled down = Ground Lightning / Axe Kick
   const b = inp.btn, pr = inp.pressed;
   pi.hand = pr.hand; pi.handHeld = b.hand; pi.leg = pr.leg; pi.legHeld = b.leg; pi.special = pr.special; pi.specialHeld = b.special;
   pi.jump = pr.jump; pi.jumpHeld = b.jump; pi.dodge = pr.dodge; pi.dodgeHeld = b.dodge; pi.guard = b.guard;
@@ -378,7 +379,7 @@ function step(dt) {
 
   const active = state.phase === 'fight' || state.phase === 'intro' || state.phase === 'ko';
   if (state.phase === 'fight') playerInput(inp);
-  else { const pi = player.input; pi.mx = pi.mz = 0; pi.hand = pi.handHeld = pi.leg = pi.legHeld = pi.special = pi.specialHeld = pi.jump = pi.jumpHeld = pi.dodge = pi.dodgeHeld = pi.guard = false; computeAim(); }
+  else { const pi = player.input; pi.mx = pi.mz = 0; pi.stickY = 0; pi.hand = pi.handHeld = pi.leg = pi.legHeld = pi.special = pi.specialHeld = pi.jump = pi.jumpHeld = pi.dodge = pi.dodgeHeld = pi.guard = false; computeAim(); }
   ai.update(dt);
   for (const f of world.fighters) f.update(dt);
   // fighter-fighter separation
@@ -426,7 +427,20 @@ function step(dt) {
     let whip = false;
     if (P.el === 'fire' && T && !T.dead && !T.reacting() && d > 6 && d < 16) { const dx = T.pos.x - P.pos.x, dz = T.pos.z - P.pos.z; whip = T.dodgeT > 0 || (T.vel.x * dx + T.vel.z * dz) / (Math.hypot(dx, dz) || 1) > 2.5; }
     const want = P.el === 'fire'
-      ? { 'btn-hand': whip ? 'FIRE WHIP' : L.hand, 'btn-leg': L.leg, 'btn-special': sp >= 1.0 ? 'FIRE COMET' : sp >= 0.3 ? "DRAGON'S BREATH · HOLD" : P.style.tech.lightning && P.en >= P.style.tech.lightning.cost && (P.boltCd || 0) <= P.time ? 'LIGHTNING · HOLD' : L.special }
+      ? (() => {
+        // (18 Dec) the new Fire moves name themselves on their buttons when the situation offers them (fire2.js), and
+        // SPECIAL reads GROUND LIGHTNING while the stick is pulled down (Lightning Improvements brief)
+        const S = P.style.tech, dn = P.stickDown(), boltOk = (P.boltCd || 0) <= P.time;
+        const twinOk = S.twin && P.en >= S.twin.cost && (P.twinCd || 0) <= P.time;
+        const jet = P.mob && P.mob.kind === 'jet', rocket = P.dodgeKind === 'rocket' && P.dodgeT > 0 && (P.wheelCd || 0) <= P.time;
+        const grabOk = T && !T.dead && d > 0 && d < 1.9 && T.onGround && (T.action === 'stagger' || T.shockT > 0 || T.stunT > 0) && (P.grabCd || 0) <= P.time;
+        const upOk = (P.counterT > 0) || (T && !T.dead && !T.onGround && T.pos.y - T.groundY > 0.7 && d < 2.8 && P.onGround && (P.phoenixCd || 0) <= P.time);
+        const hand = jet ? 'METEOR BARRAGE' : rocket ? 'INFERNO WHEEL' : upOk ? 'PHOENIX UPPERCUT' : grabOk ? 'INFERNO GRAPPLE' : whip ? 'FIRE WHIP' : L.hand;
+        const leg = P.onGround && !P.mob && dn ? 'AXE KICK' : P.onGround && !P.mob && d > 7.5 && d < 11 && (P.bikeCd || 0) <= P.time ? 'BICYCLE KICK' : L.leg;
+        const spec = sp >= 1.8 && twinOk ? 'TWIN DRAGON' : sp >= 1.0 ? (twinOk ? 'FIRE COMET · HOLD' : 'FIRE COMET') : sp >= 0.3 ? "DRAGON'S BREATH · HOLD"
+          : dn && S.groundBolt && P.en >= S.groundBolt.cost && boltOk ? 'GROUND LIGHTNING' : S.lightning && P.en >= S.lightning.cost && boltOk ? 'LIGHTNING · HOLD' : L.special;
+        return { 'btn-hand': hand, 'btn-leg': leg, 'btn-special': spec };
+      })()
       : { 'btn-hand': L.hand, 'btn-leg': L.leg, 'btn-special': (() => { const lv = P.style.tech.lavaRift && P.en >= P.style.tech.lavaRift.cost && (P.lavaCd || 0) <= P.time; return sp >= (lv ? 1.8 : 1.0) ? 'EARTHBREAKER' : lv && sp >= 1.0 ? 'LAVA RIFT · HOLD' : sp >= 0.3 ? 'QUICKSAND · HOLD' : L.special; })() };
     if (P.el === 'fire' && P.guarding) delete want['btn-special'];
     for (const id in want) { const b = $(id); if (b && b._airLab !== want[id]) { b._airLab = want[id]; const sm = b.querySelector('small'); if (sm) sm.textContent = want[id]; b.classList.toggle('airalt', want[id] !== L[id.slice(4)]); } }

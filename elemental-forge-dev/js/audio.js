@@ -285,6 +285,21 @@ export class Audio {
     if (this.recorded) { this.play(k >= 0.75 ? 'rockCrash' : 'rockLift', { vol: 0.8 + 0.6 * k, pos }); if (k >= 0.9) this.play('quake', { vol: 0.8 + 0.3 * k, pos }); return; }
     this.noise(0.5, 'lowpass', 300, 60, 0.6 * k, 0.7); this.tone(0.4, 70, 40, 0.35 * k, 'triangle');
   }
+  // (18 Dec, Lightning Improvements brief: "sharp electrical cracks and a short thunderous sound") a crack: a few very
+  // short bright bursts of high-passed noise a few milliseconds apart, with a buzzing saw under them
+  crack(k = 1) {
+    const c = this.ctx; if (!c || this.muted || !this.noiseBuf) return;
+    if (this.t - (this._lastCrack ?? -9) < 0.05) return; this._lastCrack = this.t;
+    const n = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) setTimeout(() => this.noise(0.04 + Math.random() * 0.05, 'highpass', 5200 + Math.random() * 2500, 2200, 0.55 * k, 0.9), i * (12 + Math.random() * 25));
+    this.tone(0.12, 220 + Math.random() * 80, 90, 0.12 * k, 'sawtooth');
+  }
+  // a short roll of thunder: low noise swelling and fading over about 0.7 s, with a thump at the start
+  thunder(k = 1) {
+    if (!this.ctx || this.muted) return;
+    this.noise(0.75, 'lowpass', 520, 55, 0.5 * k, 0.6); this.tone(0.35, 85, 38, 0.3 * k, 'triangle');
+    setTimeout(() => this.noise(0.5, 'lowpass', 300, 60, 0.3 * k, 0.5), 140);
+  }
   step(k = 0.5, pos) {
     if (!this.ctx) return; const t = this.t; if (t - (this._lastStep ?? -9) < 0.12) return; this._lastStep = t;
     if (this.recorded) return void this.play('step', { vol: 0.35 + 0.6 * k, pos, minGap: 0.1 });

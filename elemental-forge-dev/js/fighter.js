@@ -167,7 +167,7 @@ export class Fighter {
     this.yaw = this.faceYaw = this.prevFace = yaw; this.spinYaw = 0;
     this.hp = this.maxHp; this.en = this.maxEn; this.dead = false;
     this.action = null; this.tech = null; this.guarding = false; this.holding = false; this.charging = false; this.handHoldT = this.legHoldT = -1;
-    this.dodgeT = 0; this.stunT = 0; this.invuln = 0; this.flash = 0; this.counterT = 0; this.lungeT = 0; this.restrainT = 0; this.spout = null; this.joltT = 0; this.airJumps = 0; if (this.wall && this.wall.slab) this.world.scene.remove(this.wall.slab); this.wall = null;
+    this.dash = null; this.grappled = null; this.dodgeT = 0; this.stunT = 0; this.invuln = 0; this.flash = 0; this.counterT = 0; this.lungeT = 0; this.restrainT = 0; this.spout = null; this.joltT = 0; this.airJumps = 0; if (this.wall && this.wall.slab) this.world.scene.remove(this.wall.slab); this.wall = null;
     this.endMob(); this.highJump = false; this.jetFuel = 0; this.dodgeHoldT = -1;
     for (const k in this.buf) this.buf[k] = 0;
     this.tumble.quaternion.identity(); this.tumble.position.y = 0.6;
@@ -239,13 +239,15 @@ export class Fighter {
   get A() { return this.action === 'tech' ? this.tech : (this.action ? ACTIONS[this.action] : null); }
   get actionU() { const A = this.A; return A ? this.actionT / A.dur : 1; }
   reacting() { const A = this.A; return !!(A && A.react); }
+  // (18 Dec) the stick pulled down (towards the player) on the screen: Ground Lightning, the Axe Kick (the AI asks with aiDown)
+  stickDown() { return (this.input.stickY ?? 0) < -0.5 || !!this.aiDown; }
   // (16 Dec) struck by Lightning: held where they stand for d seconds, whatever they were doing stops (the body
   // convulses: outfit.js shock jitter; the bolts and the arcs over the body: lightning.js)
   electrocute(d) {
     this.shockT = d; this.restrainT = Math.max(this.restrainT, d);
     if (this.action === 'down' || this.action === 'getup' || this.dead) return;
     if (this.action === 'tech') { this.action = null; this.tech = null; }
-    this.dodgeT = 0; this.vel.x = this.vel.z = 0; this.holding = false; this.charging = false; this.handHoldT = this.legHoldT = -1;
+    this.dodgeT = 0; this.vel.x = this.vel.z = 0; this.holding = false; this.charging = false; this.handHoldT = this.legHoldT = -1; this.dash = null;
     this.endMob();
   }
   free(kind) {
@@ -499,7 +501,9 @@ export class Fighter {
         // Whips, as before
         if (this.el === 'water' && !this.airPick && !(this.mob && this.mob.kind === 'surf')) { const wt = this.waterHandTech(); if (wt) { this.suctionPend = this.time; this.tapTech = wt; if (wt === st.tech.iceSpear2) this.spearCd = 0; } }
         this.buf.hand = 0; if (this.dodgeKind !== 'rocket' && this.dodgeKind !== 'arch') this.dodgeT = 0;
-        if (this.counterT > 0) { this.counterT = 0; this.startAction('counter'); w.combat.lunge(this, ACTIONS.counter); w.popup(this, 'COUNTER', true); w.audio.whoosh(0.9); }
+        // (18 Dec) Fire's counter is the Phoenix Uppercut (fire2.js)
+        if (this.counterT > 0 && this.el === 'fire' && st.tech.phoenix && this.onGround && this.en >= st.tech.phoenix.cost) { this.counterT = 0; this.phoenixCd = this.time + 3; this.startTech(st.tech.phoenix, 1, true); w.popup(this, 'COUNTER', true); }
+        else if (this.counterT > 0) { this.counterT = 0; this.startAction('counter'); w.combat.lunge(this, ACTIONS.counter); w.popup(this, 'COUNTER', true); w.audio.whoosh(0.9); }
         else if (B.spiralRelease && B.spiralRelease(this)) { w.popup(this, 'RELEASE', true); }
         else if (this.suctionPend === this.time) { /* Suction waits for the release (above); nothing on the press */ }
         else { this.handSide = -this.handSide; const riding = this.el === 'water' && st.tech.surfPunch && ((this.dodgeKind === 'arch' && this.dodgeT > 0) || (this.mob && this.mob.kind === 'surf')); this.startTech(riding ? st.tech.surfPunch : (this.el === 'fire' && this.fireHandTech()) || (this.el === 'earth' && this.earthHandTech()) || this.airPick || st.tech.hand, this.handSide, true); }
@@ -528,6 +532,15 @@ export class Fighter {
         if (this.guarding && inp2.guard && (this.shackleCd || 0) <= this.time && this.en >= st.tech.shackles.cost) { this.buf.leg = 0; this.guarding = false; B.guardEnd(this, true); this.guardCd = 0.4; this.shackleCd = this.time + 8; this.startTech(st.tech.shackles, 1); }
         else if ((away || this.aiShift) && canStrike && (this.shiftCd || 0) <= this.time && this.en >= st.tech.shift.cost) { this.buf.leg = 0; this.shiftCd = this.time + 5; this.startTech(st.tech.shift, this.handSide = -this.handSide, true); }
         this.aiShift = false;
+      }
+      // (18 Dec, the user's design doc; fire2.js) Fire on the floor: LEG with the stick pulled down, the Scorching Axe
+      // Kick; LEG with the rival 3.5 to 7.5 m away, the Blazing Bicycle Kick (4 s cooldown). Otherwise the kicks as before
+      if (this.buf.leg && this.el === 'fire' && this.onGround && !this.mob && !this.charging && canStrike && !this.guarding && st.tech.axe) {
+        const t = this.target, d = t && !t.dead ? Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) : 0;
+        if (this.stickDown() && this.en >= st.tech.axe.cost) { this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.startTech(st.tech.axe, this.handSide = -this.handSide, true); }
+        // (the kick chain keeps the rival within 7.5 m, as before; a LEG held there is still the Fire Stomp, so the
+        // launch waits for the release of a tap)
+        else if (d > 7.5 && d < 11 && !t.reacting() && this.speedNorm <= 0.45 && (this.bikeCd || 0) <= this.time && this.en >= st.tech.bike0.cost) { this.buf.leg = 0; this.lastStrike = 'leg'; this.legHoldT = 0; this.bikePend = true; }
       }
       if (this.buf.leg && !struck && !this.charging && canStrike) {
         this.buf.leg = 0; this.lastStrike = 'leg';
@@ -567,20 +580,28 @@ export class Fighter {
       // (19 Nov, phase one) Fire on the floor: SPECIAL tapped breathes Dragon's Breath; held 0.3 s and let go, the Fire
       // Comet (40 energy, 8 s cooldown; without them it breathes instead). The breath waits for the release (at most 0.3 s).
       if (this.el === 'fire' && st.tech.breath) {
-        if (this.buf.special && !this.charging && canStrike && this.onGround && this.speedNorm < 0.45 && (this.spT ?? -1) < 0) { this.buf.special = 0; this.spT = 0; }
+        const dn = this.stickDown();
+        if (this.buf.special && !this.charging && canStrike && this.onGround && (this.speedNorm < 0.45 || dn) && (this.spT ?? -1) < 0) { this.buf.special = 0; this.spT = 0; this.spDown = dn; }
         if ((this.spT ?? -1) >= 0) {
           // (16 Dec, after review: "I can't find lightning ... Lightning should be either special move or arms") SPECIAL
           // tapped is Lightning (30 energy, 7 s cooldown); held 0.3 s and let go, Dragon's Breath; held 1 s, the Fire
           // Comet. While Lightning is cooling down (or short of energy) a tap breathes fire; the button names the move
           const bolt = st.tech.lightning && this.en >= st.tech.lightning.cost && (this.boltCd || 0) <= this.time;
-          const aiHold = this.aiFirePick === 'breath' ? 0.3 : this.aiFirePick === 'comet' ? 1.0 : 0;
-          if ((inp.specialHeld || this.spT < aiHold) && this.spT < 1.0) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, "DRAGON'S BREATH", false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, 'FIRE COMET', false); }
+          // (18 Dec) held 1.8 s and let go: the Twin Dragon (45 energy, 12 s cooldown). Tapped with the stick pulled
+          // down: Ground Lightning (24 energy; shares Lightning's 7 s cooldown)
+          const twinOk = st.tech.twin && this.en >= st.tech.twin.cost && (this.twinCd || 0) <= this.time, cap = twinOk ? 1.8 : 1.0;
+          const aiHold = this.aiFirePick === 'breath' ? 0.3 : this.aiFirePick === 'comet' ? 1.0 : this.aiFirePick === 'twin' ? 1.8 : 0;
+          if ((inp.specialHeld || this.spT < aiHold) && this.spT < cap) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, "DRAGON'S BREATH", false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, 'FIRE COMET', false); if (was < 1.8 && this.spT >= 1.8) w.popup(this, 'TWIN DRAGON', false); }
           else {
             const held = this.spT; this.spT = -1; this.aiFirePick = undefined;
             const comet = held >= 1.0 && st.tech.comet && this.en >= st.tech.comet.cost && (this.cometCd || 0) <= this.time;
-            if (comet) { this.cometCd = this.time + 8; this.startTech(st.tech.comet, 1); }
+            const ground = held < 0.3 && (this.spDown || this.stickDown()) && st.tech.groundBolt && this.en >= st.tech.groundBolt.cost && (this.boltCd || 0) <= this.time;
+            if (held >= 1.8 && twinOk) { this.twinCd = this.time + 12; this.startTech(st.tech.twin, 1); }
+            else if (comet) { this.cometCd = this.time + 8; this.startTech(st.tech.comet, 1); }
+            else if (ground) { this.boltCd = this.time + 7; this.startTech(st.tech.groundBolt, 1); }
             else if (held < 0.3 && bolt) { this.boltCd = this.time + 7; this.startTech(st.tech.lightning, 1); }
             else if (this.en >= st.tech.breath.cost) this.startTech(st.tech.breath, 1);
+            this.aiDown = false; this.spDown = false;
           }
         }
       }
@@ -670,6 +691,12 @@ export class Fighter {
           this.startTech(this.barrageN > 0 ? st.tech.barrage : st.tech.barrageEnd, this.handSide, true);
         }
       }
+      // (18 Dec) chained techniques (fire2.js: the Meteor Barrage's punches, the Bicycle Kick's kicks, the Inferno
+      // Grapple's palm): each part runs into the next once it is 80-85 % through; a hit or a fall ends the chain
+      if (this.action === 'tech' && this.tech && this.tech.next && this.actionU >= (this.tech.nextAt || 0.85) && !this.dead) {
+        const N = st.tech[this.tech.next];
+        if (N && !(this.tech.nextIf === 'jet' && !(this.mob && this.mob.kind === 'jet'))) this.startTech(N, -this.techSide, true);
+      }
       // HAND held -> sustained technique (stream / lift / draw / push)
       if (this.handHoldT >= 0) {
         if (!inp.handHeld) { const airBlast = this.holding && this.el === 'air' && this.handHoldT >= 0.4 && st.tech.airBlast && this.en >= st.tech.airBlast.cost; this.handHoldT = -1; if (this.holding && this.el === 'earth') this.compRelease = true; this.endHold(); if (airBlast) this.startTech(st.tech.airBlast, this.handSide = -this.handSide, true); }   /* (21 Nov) Air: letting go of the held streams fires the Air Blast */
@@ -699,6 +726,9 @@ export class Fighter {
         if (!inp.legHeld) {
           // (15 Dec) the Lava Rift moved to SPECIAL held 2 s; LEG held is Earth Sinking again at every range
           if (this.charging) { this.charging = false; if (this.chargeT >= 0.3 && this.legHoldT >= 0.85) this.startTech(st.tech.stomp && this.onGround ? st.tech.stomp : st.tech.charged, 1); }   // judged on the whole hold, so a kick's hit-stop cannot eat it
+          // (18 Dec) a LEG tap at 7.5-11 m: the Blazing Bicycle Kick (4 s cooldown)
+          if (this.bikePend && this.legHoldT < 0.3 && this.onGround && !this.action && !this.charging && this.en >= st.tech.bike0.cost) { this.bikeCd = this.time + 4; this.startTech(st.tech.bike0, 1, true); }
+          this.bikePend = false;
           this.legHoldT = -1;
         } else {
           this.legHoldT += dt;
@@ -727,7 +757,7 @@ export class Fighter {
           }
           // Fire: LEG held is the stomp, straight away (the tap kick is dropped if it has not landed yet)
           if (this.el === 'fire' && st.tech.stomp && this.onGround && !this.mob && this.legHoldT > 0.3 && !this.charging && !this.guarding && !this.reacting() && (!this.action || this.action === 'land' || (this.action === 'tech' && this.tech !== st.tech.stomp && this.actionU < kev))) {
-            this.legHoldT = -1; this.action = null; this.tech = null; this.startTech(st.tech.stomp, 1);
+            this.legHoldT = -1; this.bikePend = false; this.action = null; this.tech = null; this.startTech(st.tech.stomp, 1);
           }
           else if (!this.charging && this.legHoldT > 0.38 && kickDone && !this.guarding && !this.reacting()) { this.charging = true; this.chargeT = 0; this.action = null; this.tech = null; }
         }
@@ -936,6 +966,12 @@ export class Fighter {
       this.faceYaw = this.yaw = Math.atan2(t.pos.x - tx, t.pos.z - tz);
       if (Math.random() < 0.8) w.fx.wind(this.pos.clone().setY(this.pos.y + rand(0.3, 1.5)), _v.set(rand(-1, 1), rand(0, 1), rand(-1, 1)), 0.5, 0.3);
       if (u >= 1 || t.dead) { this.phantom = null; this.vel.x = this.vel.z = 0; }
+    }
+    // (18 Dec) a dash carried by a technique (fire2.js: the Inferno Wheel, the Bicycle Kick's launch)
+    if (this.dash) {
+      const D = this.dash; D.t += dt;
+      if (D.t >= D.dur || this.dead || this.reacting() || this.action !== 'tech') this.dash = null;
+      else { this.vel.x = D.dir.x * D.speed; this.vel.z = D.dir.z * D.speed; }
     }
     // airbenders fall more slowly while holding JUMP after the peak (air-assisted glide)
     const glide = this.el === 'air' && !this.onGround && inp.jumpHeld && this.vel.y < 0;
@@ -1436,6 +1472,10 @@ export class Fighter {
   // floor the HAND chain is the melee family (dagger, dagger, Fire Blade); otherwise the fire jabs (null)
   fireHandTech() {
     const st = this.style, t = this.target, inp = this.input;
+    // (18 Dec, the user's design doc; fire2.js) in jet flight, the Meteor Barrage; during the rocket dodge, the Inferno
+    // Wheel (3 s cooldown)
+    if (this.mob && this.mob.kind === 'jet' && st.tech.meteor0 && this.en >= st.tech.meteor0.cost) return st.tech.meteor0;
+    if (this.dodgeKind === 'rocket' && this.dodgeT > 0 && st.tech.wheel && this.en >= st.tech.wheel.cost && (this.wheelCd || 0) <= this.time) { this.dodgeT = 0; this.wheelCd = this.time + 3; return st.tech.wheel; }
     if (!t || t.dead) return null;
     const dx = t.pos.x - this.pos.x, dz = t.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1, sl = Math.hypot(inp.mx, inp.mz);
     if (st.tech.whip && sl > 0.5 && (inp.mx * dx + inp.mz * dz) / (sl * d) < -0.5) return st.tech.whip;
@@ -1449,6 +1489,10 @@ export class Fighter {
     // from the rival's state: standing, staggering or kneeling, the standing stabs; on the floor (knocked down or getting
     // up), the grounded stab, driven down into them; in the air or falling, no knife work (the HAND chain throws fire)
     const lying = t.action === 'down' || t.action === 'getup', airborne = !t.onGround && t.pos.y - t.groundY > 0.5;
+    // (18 Dec) a rival in the air just above and in front: the Phoenix Uppercut (3 s cooldown); a rival staggered,
+    // stunned or shocked within 1.9 m: the Inferno Grapple (6 s cooldown)
+    if (st.tech.phoenix && this.onGround && !t.onGround && t.pos.y - t.groundY > 0.7 && t.pos.y - this.pos.y < 3 && d < 2.8 && (this.phoenixCd || 0) <= this.time && this.en >= st.tech.phoenix.cost) { this.phoenixCd = this.time + 3; return st.tech.phoenix; }
+    if (st.tech.grab && this.onGround && t.onGround && !lying && d < 1.9 && (t.action === 'stagger' || t.shockT > 0 || t.stunT > 0) && (this.grabCd || 0) <= this.time && this.en >= st.tech.grab.cost) { this.grabCd = this.time + 6; this.lastMeleeT = -9; return st.tech.grab; }
     if (st.tech.groundStab && lying && this.onGround && d < 2.6) { this.lastMeleeT = this.time + 0.6; return st.tech.groundStab; }
     if (st.tech.melee && this.onGround && !lying && !airborne && d < (inChain ? 3.5 : 2.3) && Math.abs(t.pos.y - this.pos.y) < 1.2) { this.lastMeleeT = this.time + 0.6; return st.tech.melee; }
     return null;
