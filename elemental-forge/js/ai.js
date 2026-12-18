@@ -40,7 +40,7 @@ export class AI {
 
     // ---- desired movement: keep preferred range, circle-strafe
     const lowHp = f.hp < f.maxHp * 0.3;
-    const range = P.range + (lowHp ? 3 : 0);
+    const range = (f.el === 'unbent' ? 1.8 : P.range) + (lowHp && f.el !== 'unbent' ? 3 : 0);   // (r75) a non-bender fights up close
     this.strafeT -= dt;
     if (this.strafeT <= 0) { this.strafeDir = Math.random() < 0.5 ? -1 : 1; this.strafeT = rand(1.5, 3.5); }
     let radial = clamp((dist - range) / 3, -1, 1);

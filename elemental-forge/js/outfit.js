@@ -75,7 +75,7 @@ function fixWaist(meshes, B) {
 }
 
 // element -> character. The Unbound (all four) wears the horned figure, tinted crimson.
-export const OUTFIT_FOR = { fire: 'ninja', earth: 'armour', water: 'suit', air: 'horned', all: 'horned' };
+export const OUTFIT_FOR = { fire: 'ninja', earth: 'armour', water: 'suit', air: 'horned', all: 'horned', unbent: 'suit' };   // (r75: the Unbent wear the suit until the story cast's models arrive)
 const BASE = { all: [1.0, 0.45, 0.4] };   // colour multiplier for a character worn by a second role (The Unbound: crimson)
 const loading = {}, ready = {};
 

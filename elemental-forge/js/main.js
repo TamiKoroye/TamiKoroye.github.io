@@ -16,6 +16,9 @@ import { loadHeroAssets, TOON_RAMP, heroReady } from './hero.js';
 import { loadOutfit } from './outfit.js';
 import { loadMocap, adoptTiming, MOCAP, PACK_STATUS, requiredClips } from './mocap.js';
 import { BUILD } from './build.js';
+import { Story } from './story.js';
+import { RegionBuilder } from './regions.js';
+import { CHAPTER1 } from './chapter1.js';
 
 const $ = (id) => document.getElementById(id);
 window.addEventListener('error', (e) => { const el = $('err'); el.textContent = 'Error: ' + e.message + '\n' + (e.filename || '') + ':' + (e.lineno || ''); el.classList.remove('hidden'); });
@@ -179,6 +182,12 @@ function banner(text, dur = 1.2) { const b = $('banner'); b.textContent = text; 
 function roundLogic(dt) {
   state.phaseT += dt;
   if (state.phase === 'intro' && state.phaseT > 1.3) { state.phase = 'fight'; world.fighting = true; banner('FIGHT!', 0.7); }
+  // (r75) a story fight is one bout; the story goes on (or offers a retry) once it is decided
+  if (state.story) {
+    if (state.phase === 'fight' && (player.dead || opp.dead)) storyEnd(opp.dead && !player.dead);
+    if (state.phase === 'ko' && state.phaseT > 2.2) story.fightOver(state.storyWon);
+    return;
+  }
   if (state.phase === 'fight' && (player.dead || opp.dead)) {
     state.phase = 'ko'; state.phaseT = 0; world.fighting = false;
     const pw = opp.dead;
@@ -368,7 +377,7 @@ function step(dt) {
   if (world.hitStopT > 0) { world.hitStopT -= dt; dt *= 0.08; }
   const inp = controls.frame();
   inp.dt = dt;
-  if (inp.pressed.lock) { state.locked = !state.locked; if (state.locked) { const t = pickTarget(); if (t) { player.target = t; } else state.locked = false; } }
+  if (inp.pressed.lock && state.phase !== 'story') { state.locked = !state.locked; if (state.locked) { const t = pickTarget(); if (t) { player.target = t; } else state.locked = false; } }
   if (opp.dead && state.locked) state.locked = state.phase === 'fight';
   // (2 Dec, owner's rule: "once one bending has been chosen, he should be stuck until that round ends") the element
   // buttons work only before the fight starts (menu choice, or the round intro); the four-element fighter never needs them
@@ -377,8 +386,12 @@ function step(dt) {
   { const bar = $('elements'), lock = state.phase === 'fight' && !player.allEl; if (bar.classList.contains('locked') !== lock) bar.classList.toggle('locked', lock); if (bar.classList.contains('unbound') !== !!player.allEl) bar.classList.toggle('unbound', !!player.allEl); }
   state.aimHold -= dt;
 
-  const active = state.phase === 'fight' || state.phase === 'intro' || state.phase === 'ko';
+  const active = state.phase === 'fight' || state.phase === 'intro' || state.phase === 'ko' || state.phase === 'story';
   if (state.phase === 'fight') playerInput(inp);
+  else if (state.phase === 'story' && story.input(inp)) {
+    // (r75) exploring in story mode: walk, run, jump and look round; strikes and bending are for the fights
+    playerInput(inp); const pi = player.input; pi.hand = pi.handHeld = pi.leg = pi.legHeld = pi.special = pi.specialHeld = pi.dodge = pi.dodgeHeld = pi.guard = false;
+  }
   else { const pi = player.input; pi.mx = pi.mz = 0; pi.stickY = 0; pi.hand = pi.handHeld = pi.leg = pi.legHeld = pi.special = pi.specialHeld = pi.jump = pi.jumpHeld = pi.dodge = pi.dodgeHeld = pi.guard = false; computeAim(); }
   ai.update(dt);
   for (const f of world.fighters) f.update(dt);
@@ -387,6 +400,7 @@ function step(dt) {
   if (d < m && d > 1e-4 && Math.abs(opp.pos.y - player.pos.y) < 1.5) {
     const push = (m - d) / 2; player.pos.x -= dx / d * push; player.pos.z -= dz / d * push; opp.pos.x += dx / d * push; opp.pos.z += dz / d * push;
   }
+  if (story.active) story.update(dt);
   world.bending.update(dt);
   world.fx.update(dt, (x, z, y) => world.arena.groundAt(x, z, y));
   world.audio.update(dt);
@@ -535,6 +549,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 $('btn-start').addEventListener('click', async () => { if (!LOAD.ok) return; world.audio.unlock(); goFullscreen(); await state.venueReady; showGame(); startMatch(); });
 $('btn-again').addEventListener('click', () => { showGame(); startMatch(); });
 const toMenu = () => {
+  if (story.active) story.exit();
   state.phase = 'menu'; state.paused = false; world.fighting = false; controls.enabled = false;
   $('pause').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden');
   $('rotate').classList.remove('armed');
@@ -547,6 +562,62 @@ $('btn-resume').addEventListener('click', () => { state.paused = false; $('pause
 window.addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') { if (state.paused) { state.paused = false; $('pause').classList.add('hidden'); } else pause(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
+
+// ------------------------------------------------------------------ story mode (r75)
+let storyVenue = 'courtyard';
+const regions = new RegionBuilder(world.arena, scene);
+function storyEnd(won) {
+  state.phase = 'ko'; state.phaseT = 0; world.fighting = false; state.storyWon = won;
+  banner(won ? (story.fightB && story.fightB.winBanner) || 'K.O.!' : 'DOWN!', 1.8);
+}
+const story = new Story({
+  world, player, opp, ai, state, lights: { hemi, sun, fill, scene },
+  banner, toScreen,
+  toMenu,
+  async start() { world.audio.unlock(); goFullscreen(); await state.venueReady; showGame(); state.phase = 'story'; world.fighting = false; state.locked = false; },
+  region(name) { if (name) regions.enter(name); else regions.leave(); },
+  groundY: (x, z) => regions.name ? regions.hAt(x, z) : 0,
+  venue(v) { if (v !== storyVenue || world.arena.venue !== v) { storyVenue = v; chooseVenue(v); } },
+  snap() { camCtl.snapBehind(player); controls.reset(); },
+  names(l, r) { document.querySelector('#bars-left .name').textContent = l; if (r) $('opp-name').textContent = r; },
+  park() { opp.reset(27, 27, 0); opp.root.visible = false; world.fighting = false; },
+  fight(c) {
+    world.bending.clear();
+    document.body.classList.add('story-fight');
+    opp.setAllElements(c.el === 'all');
+    if (c.el !== 'all') opp.setElement(c.el, true);
+    opp.wearOutfit(c.outfit || (c.el === 'all' ? 'all' : c.el)); opp.setOutfitTint(c.tint);
+    opp.maxHp = c.hp || 100; opp.name = c.foeName;
+    const px = c.player ? c.player[0] : player.pos.x, pz = c.player ? c.player[1] : player.pos.z, ox = c.at[0], oz = c.at[1];
+    // (a later opponent in the same fight: the player keeps their health, with a little back)
+    if (c.keep) { const hp = player.hp; player.reset(px, pz, Math.atan2(ox - px, oz - pz)); player.hp = Math.min(player.maxHp, hp + (c.heal || 0)); }
+    else player.reset(px, pz, Math.atan2(ox - px, oz - pz));
+    opp.reset(ox, oz, Math.atan2(px - ox, pz - oz)); opp.root.visible = true;
+    player.target = opp; opp.target = player;
+    ai.setDifficulty(c.diff || state.difficulty);
+    $('opp-name').textContent = c.name; $('round-label').textContent = 'STORY';
+    camCtl.snapBehind(player); controls.reset();
+    state.locked = true; state.phase = 'intro'; state.phaseT = 0; world.fighting = false;
+    banner(c.name, 1.2);
+  },
+  endFight(won) { storyEnd(won); },
+  calm() {
+    document.body.classList.remove('story-fight');
+    world.bending.clear(); state.phase = 'story'; state.locked = false; world.fighting = false;
+    if (player.dead) player.reset(player.pos.x, player.pos.z, player.faceYaw);
+    player.hp = player.maxHp; player.en = player.maxEn;
+  },
+  restore() {
+    document.body.classList.remove('story-fight');
+    player.setAllElements(false); player.setElement(state.yourEl && state.yourEl !== 'all' ? state.yourEl : 'earth', true);
+    player.wearOutfit(player.el); player.setOutfitTint(false); player.name = 'YOU';
+    opp.maxHp = 100; opp.root.visible = true; opp.wearOutfit(opp.allEl ? 'all' : opp.el);
+    document.querySelector('#bars-left .name').textContent = 'YOU';
+    placeFighters();
+  },
+});
+window.__STORY = story;
+$('btn-story').addEventListener('click', () => { if (!LOAD.ok) return; story.openMenu(CHAPTER1); });
 
 // ------------------------------------------------------------------ boot
 applyQuality();

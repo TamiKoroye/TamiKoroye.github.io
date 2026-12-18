@@ -72,10 +72,28 @@ export class Combat {
     // (and through the Rock Man's stone armour: the blow is not softened by it)
     if (fireBlade && t.armour) { t.armourCut = true; if (!fireCut) w.popup(t, 'CUT THROUGH', true); }
     if (fireCut) {
-      const ice = !!t.defense.ice, p = at || t.chestPos(_v);
+      const ice = !!t.defense.ice, p = at || t.chestPos(new THREE.Vector3());
       w.popup(t, ice ? 'MELTED THROUGH' : 'CUT THROUGH', true);
       if (ice) { w.fx.steam(p, 10); w.audio.ice('break', 0.9, p); }
       else { w.fx.debrisBurst(p, 10, 4, 0.08, 0x6a6670); w.fx.spark(p, 0xffc060, 12); w.audio.impact(0.9, p); }
+    }
+    // (r75, story mode) the Unbent block: forearms up, no element defence. A blow from the front is taken on the arms (a
+    // quarter of a strike gets through, half of thrown bending, and it does not stagger); a strike blocked in the first
+    // 0.25 s is a parry that throws the attacker off balance and opens a counter. Lightning and blows from behind get through.
+    if (t.guarding && !t.defense && t.el === 'unbent' && from && from !== t && kind !== 'lightning' && dmg > 0) {
+      const fy = t.faceYaw;
+      if (Math.sin(fy) * -dir.x + Math.cos(fy) * -dir.z > 0.2) {
+        const close = Math.hypot(from.pos.x - t.pos.x, from.pos.z - t.pos.z) < 3.2, p = at || t.chestPos(new THREE.Vector3());
+        if (close && level >= 0 && t.guardT < 0.25 && !from.dead && kind !== 'proj') {
+          from.takeHit(0, _v.copy(dir).negate(), 4, 1);
+          t.counterT = 0.9; t.stats.perfect++; t.perfectT = 0.5;
+          w.popup(t, 'PARRY', true); w.fx.spark(p, 0xe8d6b0, 10); w.hitStop(0.08); w.audio.impact(0.8);
+          return;
+        }
+        const mul = close && kind !== 'proj' ? 0.25 : 0.5;
+        dmg *= mul; knock *= mul; level = -1; t.stats.blocks++;
+        w.fx.spark(p, 0xe8d6b0, 5); w.audio.impact(0.45, p);
+      }
     }
     if (t.guarding && t.defense && from && from !== t && kind !== 'proj' && kind !== 'lightning' && !sliced && !fireCut) {   // (16 Dec: Lightning goes through every defence)
       // perfectly timed guard against a blow: the attacker is thrown off balance and a counter opens
