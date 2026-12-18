@@ -587,6 +587,15 @@ STYLES.air.tech.airSwipe = T({ name: 'Air Swipe', clip: 'air_vortex', clipSpeed:
 // (21 Nov, after review: "if you click on LEG blades, it's his hands that move!") the blades come off a roundhouse kick: the
 // sweeping foot cuts them loose, one after the other (was a two-handed slash, whip_d)
 STYLES.air.tech.airBlades = T({ name: 'Air Blades', clip: 'round_kick2', clipSpeed: 1.6, dur: 0.55, cost: 9, cancel: 0.65, move: 0.8, keys: K0, events: [[0.45, 'air.blade1'], [0.55, 'air.blade2']] });
+// (18 Dec, after the user's design notes for Air; moves that repeat existing ones were skipped)
+//   HAND tap in flight: Hurricane Barrage, four alternating palms each firing compressed air, then a double-palm blast
+//   HAND held in the air or in flight: Sky Hammer, a forward roll and both palms driven down, the blast hitting the
+//   ground where the rival stands
+//   DODGE tap while the rival attacks within 3.5 m: Phantom Step, a burst of wind carries him round behind them
+STYLES.air.tech.barrage = T({ name: 'Hurricane Barrage', clip: 'air_palm', clipSpeed: 2.6, dur: 0.3, cost: 4, cancel: 0.78, upper: true, move: 0.3, keys: K0, events: [[0.5, 'air.barrage']] });
+STYLES.air.tech.barrageEnd = T({ name: 'Hurricane Barrage', clip: 'air_push', clipSpeed: 1.3, dur: 0.55, cost: 6, cancel: 0.85, upper: true, move: 0.3, keys: K0, events: [[0.55, 'air.barrageEnd']] });
+STYLES.air.tech.skyHammer = T({ name: 'Sky Hammer', clip: 'flip_front', clipSpeed: 1.6, dur: 0.95, cost: 18, cancel: 0.95, full: true, move: 1.5, keys: K0, events: [[0.7, 'air.skyHammer']] });
+STYLES.air.tech.phantom = T({ name: 'Phantom Step', clip: 'turn_spin', clipSpeed: 1.6, dur: 0.4, cost: 12, cancel: 0.7, move: 0, keys: K0, events: [] });
 STYLES.air.tech.airBomb = T({ name: 'Air Bomb', clip: 'stand_jump', clipSpeed: 1.5, dur: 0.95, cost: 16, cancel: 0.75, move: 0, keys: K0, rawTiming: true, events: [[0.32, 'air.bomb']] });
 STYLES.air.tech.suction = T({ name: 'Suction', clip: 'water_redirect', clipSpeed: 1.5, dur: 0.6, cost: 10, cancel: 0.7, upper: true, move: 0.5, keys: K0, events: [[0.4, 'air.suction']] });
 // (21 Nov) Air Vortex: the arms circle in front of the body (the qigong circling of the guard) while the cyclone winds

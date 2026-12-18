@@ -75,3 +75,15 @@ or backpedals with his whole body; the palm-forward stance is for standing only.
 - Suction: HAND tapped (and let go) with the rival beyond 6 m (was 8.5), reaches 20 m, 3 s cooldown; HAND held there is
   still the Twin Air Streams.
 - Air Blades on LEG come from a roundhouse kick, off the kicking foot (was a two-handed slash).
+
+## Added (18 Dec: from the user's design notes, single buttons only)
+
+Moves from the notes that repeat ones Air already has were left out: Cyclone Prison (the Tornado), Vacuum Pull (Suction),
+Air Vortex (already SPECIAL held 1 s), Air Guillotine (the Air Blades kick), Wind Reversal (a perfect guard already
+sends projectiles back), Tornado Kick (the Hurricane Kick) and Heaven's Descent (the Air Bomb dive).
+
+| Button | Air |
+|---|---|
+| HAND tap in flight | Hurricane Barrage: four alternating palms, each firing a burst of compressed air, then a double-palm blast that knocks the rival down (was a single gust) |
+| HAND held in the air or in flight (1.2 m up or more) | Sky Hammer: a forward roll and both palms driven down; a column of wind hits the ground under the rival (within 12 m), 14 damage and a knockdown within 2.8 m (18 energy) |
+| DODGE tap while the rival is attacking within 3.5 m | Phantom Step: a burst of wind carries him round behind the rival in a quarter of a second, facing them, with the counter window open (12 energy) |

@@ -236,3 +236,11 @@ hit_uppercut (each with a mirrored copy). Running Forward Flip and Getting Up (2
 | SPECIAL held 0.3 s, let go | Dragon's Breath (the flame now leaves the mouth 0.5 s after the release, was 1.23 s) |
 | SPECIAL held 1 s, let go | Fire Comet |
 | SPECIAL at a run or in the air | Dragon Descent |
+
+## Jet flight (18 Dec, from the user's design notes)
+
+"Fire should achieve similar mobility through explosive propulsion from the palms and feet, with greater acceleration
+and less mid-air control." JUMP kept held past the heel-jet hover (0.55 s in the air) becomes jet flight: flames from
+both feet and both palms drive him along his heading up to 19 m/s (Air's flight: 14), climbing to about 7 m. The stick
+turns him slowly (1.5 radians a second; Air's flight follows the stick almost at once). Letting go of JUMP ends it and
+he carries on with his momentum; it lasts at most 4.5 s and costs 11 energy a second. One button, no combination.
