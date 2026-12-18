@@ -612,7 +612,15 @@ STYLES.air.tech.barrage = T({ name: 'Hurricane Barrage', clip: 'air_palm', clipS
 STYLES.air.tech.barrageEnd = T({ name: 'Hurricane Barrage', clip: 'air_push', clipSpeed: 1.3, dur: 0.55, cost: 6, cancel: 0.85, upper: true, move: 0.3, keys: K0, events: [[0.55, 'air.barrageEnd']] });
 STYLES.air.tech.skyHammer = T({ name: 'Sky Hammer', clip: 'flip_front', clipSpeed: 1.6, dur: 0.95, cost: 18, cancel: 0.95, full: true, move: 1.5, keys: K0, events: [[0.7, 'air.skyHammer']] });
 STYLES.air.tech.phantom = T({ name: 'Phantom Step', clip: 'turn_spin', clipSpeed: 1.6, dur: 0.4, cost: 12, cancel: 0.7, move: 0, keys: K0, events: [] });
-STYLES.air.tech.airBomb = T({ name: 'Air Bomb', clip: 'stand_jump', clipSpeed: 1.5, dur: 0.95, cost: 16, cancel: 0.75, move: 0, keys: K0, rawTiming: true, events: [[0.32, 'air.bomb']] });
+// (18 Dec, r74) the Air Bomb draws everything in first (0.4 s, air.bombDraw) and then throws it out (air.bomb); the
+// jump is played slower so its landing still meets the release
+STYLES.air.tech.airBomb = T({ name: 'Air Bomb', clip: 'stand_jump', clipSpeed: 1.0, dur: 1.05, cost: 16, cancel: 0.75, move: 0, keys: K0, rawTiming: true, events: [[0.02, 'air.bombDraw'], [0.42, 'air.bomb']] });
+// (18 Dec, r74, after review: "Where are the air balls that smash? ... once the guard is set up, air bender should be
+// able to use that ball, or similar air balls") air.js ball / ballStorm / updraft
+STYLES.air.tech.airBall = T({ name: 'Air Ball', clip: 'air_palm', clipSpeed: 2.4, dur: 0.3, cost: 6, cancel: 0.7, upper: true, move: 0, keys: K0, events: [[0.45, 'air.ball']] });
+STYLES.air.tech.sphereSmash = T({ name: 'Sphere Smash', clip: 'air_push', clipSpeed: 1.6, dur: 0.5, cost: 14, cancel: 0.8, move: 0, keys: K0, events: [[0.45, 'air.sphereSmash']] });
+STYLES.air.tech.ballStorm = T({ name: 'Air Ball Storm', clip: 'air_whirl', clipSpeed: 1.6, dur: 0.9, cost: 40, cancel: 0.8, move: 0, keys: K0, rawTiming: true, events: [[0.3, 'air.ballStorm']] });
+STYLES.air.tech.updraft = T({ name: 'Updraft', clip: 'earth_raise', clipSpeed: 2.0, dur: 0.55, cost: 16, cancel: 0.75, move: 0, keys: K0, rawTiming: true, events: [[0.35, 'air.updraft']] });
 STYLES.air.tech.suction = T({ name: 'Suction', clip: 'water_redirect', clipSpeed: 1.5, dur: 0.6, cost: 10, cancel: 0.7, upper: true, move: 0.5, keys: K0, events: [[0.4, 'air.suction']] });
 // (21 Nov) Air Vortex: the arms circle in front of the body (the qigong circling of the guard) while the cyclone winds
 // up round the bender, then it is sent at the rival
@@ -668,6 +676,8 @@ STYLES.water.tech.icePrison = T({ name: 'Ice Prison', clip: 'magic_2h', clipSpee
 // Air: walk / run / sprint 1.15x, acceleration 1.2x, techniques 1.6x (was 1.45x).
 for (const k of ['earth', 'fire', 'water']) { const L = STYLES[k].loco; L.walk *= 1.3; L.run *= 1.3; L.sprint *= 1.3; L.accel *= 1.4; STYLES[k].tempo = 1.15; }
 { const L = STYLES.air.loco; L.walk *= 1.15; L.run *= 1.15; L.sprint *= 1.15; L.accel *= 1.2; STYLES.air.tempo = 1.6; }
+// (18 Dec, r74, after review: "Air should also be super fast with moves, getting up, dodging") Air's strikes faster still
+{ const L = STYLES.air.loco; L.run *= 1.1; L.sprint *= 1.1; L.accel *= 1.25; STYLES.air.tempo = 1.85; }
 
 // (7 Dec, owner: "water isn't as fast") Water moves as fast as Fire (walk / run / sprint and acceleration), and its
 // techniques play 1.3x (was 1.15x)

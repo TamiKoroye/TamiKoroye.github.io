@@ -404,9 +404,12 @@ function step(dt) {
   else if ((hudAll && (hudAll = false, refreshElementHUD(), false)) || player.el === 'air') {
     const P = player, L = P.style.labels, gl = (P.dodgeKind === 'glide' || P.dodgeKind === 'flip') && P.dodgeT > 0, sp = P.spT ?? -1;
     const d = P.airDist ? P.airDist() : 0, ready = (P.suctionCd || 0) <= P.time;
-    const want = { 'btn-hand': gl ? 'AIR SWIPE' : P.onGround && d > 0 && d < 3.0 ? 'PALM COMBO' : P.onGround && d > 6 && ready ? 'SUCTION' : L.hand,
-      'btn-leg': !P.onGround && !gl && P.pos.y - P.groundY > 0.5 ? 'HOLD: AIR BOMB' : d > 7 ? 'AIR BLADES' : d > 4.5 && (P.boomCd || 0) <= P.time ? 'BOOMERANG' : L.leg,
-      'btn-special': sp >= 1 ? 'AIR VORTEX' : sp >= 0.3 ? 'AIR BOMB' : d > 0 && d < 4 && (P.smotherCd || 0) <= P.time ? 'SUFFOCATE · HOLD' : L.special };
+    // (18 Dec, r74) behind the guard HAND reads AIR BALL and LEG SPHERE SMASH; SPECIAL reads UPDRAFT with the stick
+    // pulled down, AIR BALL STORM once held 1.8 s
+    const S = P.style.tech, gd = P.guarding, stOk = S.ballStorm && P.en >= S.ballStorm.cost && (P.stormCd2 || 0) <= P.time;
+    const want = { 'btn-hand': gd ? 'AIR BALL' : gl ? 'AIR SWIPE' : P.onGround && d > 0 && d < 3.0 ? 'PALM COMBO' : P.onGround && d > 6 && ready ? 'SUCTION' : L.hand,
+      'btn-leg': gd ? ((P.smashCd || 0) <= P.time ? 'SPHERE SMASH' : L.leg) : !P.onGround && !gl && P.pos.y - P.groundY > 0.5 ? 'HOLD: AIR BOMB' : d > 7 ? 'AIR BLADES' : d > 4.5 && (P.boomCd || 0) <= P.time ? 'BOOMERANG' : L.leg,
+      'btn-special': sp >= 1.8 && stOk ? 'AIR BALL STORM' : sp >= 1 ? (stOk ? 'AIR VORTEX · HOLD' : 'AIR VORTEX') : sp >= 0.3 ? 'AIR BOMB' : P.stickDown() && S.updraft && (P.draftCd || 0) <= P.time ? 'UPDRAFT' : d > 0 && d < 4 && (P.smotherCd || 0) <= P.time ? 'SUFFOCATE · HOLD' : L.special };
     for (const id in want) { const b = $(id); if (b && b._airLab !== want[id]) { b._airLab = want[id]; const sm = b.querySelector('small'); if (sm) sm.textContent = want[id]; b.classList.toggle('airalt', want[id] !== L[id.slice(4)]); } }
   } else if (player.el === 'water') {
     // (1 Dec, Waterbending expansion) Water's buttons name the move a tap will throw: HAND reads WATER CLOAK close in

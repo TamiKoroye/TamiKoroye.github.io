@@ -87,3 +87,29 @@ sends projectiles back), Tornado Kick (the Hurricane Kick) and Heaven's Descent 
 | HAND tap in flight | Hurricane Barrage: four alternating palms, each firing a burst of compressed air, then a double-palm blast that knocks the rival down (was a single gust) |
 | HAND held in the air or in flight (1.2 m up or more) | Sky Hammer: a forward roll and both palms driven down; a column of wind hits the ground under the rival (within 12 m), 14 damage and a knockdown within 2.8 m (18 energy) |
 | DODGE tap while the rival is attacking within 3.5 m | Phantom Step: a burst of wind carries him round behind the rival in a quarter of a second, facing them, with the counter window open (12 energy) |
+
+## r74 (18 Dec, after review: "How many special moves does air have now? ... you don't understand the point of air bomb.
+## The bit where air sucks in everything close, and then violently pushes them far away isn't there ... Air should have
+## more moves ... stay and glide in the air longer ... Where are the air balls that smash? ... once the guard is set up,
+## air bender should be able to use that ball ... super fast with moves, getting up, dodging"; "air bomb has to look and
+## feel devastating")
+
+SPECIAL had four moves before this round (Tornado, Suffocation, Air Bomb, Air Vortex); it now has six.
+
+| Button | Air |
+|---|---|
+| SPECIAL held 0.3 s, let go (and LEG held in the air: the dive lands into it) | Air Bomb, rebuilt: first a vacuum (0.4 s): a sphere of air closes in from 7 m and drags every rival inside to about 1.3 m from him (they cannot act while pulled) and sucks enemy projectiles out of the air; then the release: a dome of air thrown out to 8 m, three shock rings along the floor, a wall of dust, the floor cracked, stones thrown up, a deep boom and a hard shake. Rivals within 6.5 m are knocked down and flung (15 damage within 3.5 m and thrown about 9-15 m; 10 further out); projectiles near him are blown back the other way |
+| SPECIAL tapped with the stick pulled down | Updraft (new): a ring of wind under the rival (within 16 m), then a column of air that throws them about 4 m up (9 damage) for the air kicks, the barrage or the Sky Hammer (16 energy, 4 s) |
+| SPECIAL held 1.8 s, let go | Air Ball Storm (new): six air balls thrown from both sides, curving in on the rival; the last knocks down (about 30 damage if all land; 40 energy, 10 s) |
+| HAND while GUARD is held | Air Ball (new): a dense spinning ball of air from the palm that steers a little towards the rival and bursts on them (9 damage, stagger); the guard ball stays up (6 energy) |
+| LEG while GUARD is held | Sphere Smash (new): the guard ball itself is thrown (18 damage, knockdown); the guard goes with it (14 energy, 5 s) |
+
+Speed and air time:
+- Flight (JUMP held): lasts up to 18 s at 3 energy a second (was 10 s at 5).
+- Glide (JUMP held while falling, out of flight): falls at most 1.8 m/s and lasts while JUMP is held (1.5 energy a
+  second); it used to be a slowed fall that kept speeding up.
+- Get-up: knocked down to back on his feet in about 1.6 s (Fire: about 2.2 s); flinch 0.28 s and stagger 0.55 s (others
+  0.36 / 0.72).
+- Dodges: the next dodge is ready after 0.15 s (glide) or 0.22 s (flips), was 0.3 / 0.42.
+- Strikes: Air's mocap tempo 1.85 (was 1.6), run and sprint 10 % faster, acceleration 25 % higher.
+- The AI also uses the Updraft, the Air Ball Storm and Air Balls from behind its guard.
