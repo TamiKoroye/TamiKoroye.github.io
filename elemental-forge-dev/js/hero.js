@@ -350,6 +350,8 @@ export class Hero {
     else if (f.action === 'down' && has('ko')) once('ko', 1.6, 0.1);
     // lifted by wind (the tornado, a wind column): Mixamo Floating, limbs adrift, instead of a standing reaction
     else if (f.floatT > 0 && !f.onGround && !f.dead && has('air_float')) { clip = 'air_float'; ts = 1.4; wU = wL = 0; fade = 0.15; }
+    // (18 Dec) Fire's jet flight: the flying pose (Mixamo Flying), the body laid along the flight, between strikes
+    else if (f.mob && f.mob.kind === 'jet' && !f.action && !f.dead && has('fire_fly')) { clip = 'fire_fly'; ts = 0.7; wU = wL = 0; fade = 0.2; }
     // Air gets up with a spinning kip-up (Corkscrew Kip Up)
     // the element's get-up (fighter.js picks it: Fire kip-up with a double kick, Water kip-up, Air corkscrew kip-up,
     // Earth the heavy Getting Up); the time added before it (negative actionT) slows it to near its captured pace
@@ -439,7 +441,7 @@ export class Hero {
         if (f.techN !== this.techN) { this.techN = f.techN; restart = true; startAt = cs; }   // (clipStart: see mocap.js timing)
         // a strike on the ground is the whole authored clip, feet planted; only on the ice, the rock slab or in flight
         // do the arms strike over the riding pose
-        if (lowOv) layered = true;
+        if (lowOv && !f.tech.full) layered = true;   // (18 Dec: a full-body move, such as the Sky Hammer's roll, plays whole even in flight)
         // (15 Dec, after the user's r61 recording: "check ani for fire, and fix those weird movements") the boxing jab
         // and cross swung the hips 40 degrees out to the side while the shoulders turned 100 degrees, so the body bent
         // into an S. Their upper body now plays over the element's planted stance: the legs and hips stay in the guard,

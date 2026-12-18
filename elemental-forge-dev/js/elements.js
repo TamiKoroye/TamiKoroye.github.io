@@ -606,6 +606,25 @@ export class Bending {
       case 'water.special': this.specials.waterEstablish(f); return;
       case 'water.specialRelease': this.specials.waterRelease(f); return;
       // ---------------- air
+      case 'air.barrage': { const o = this.fire('gust', f, hand); o.dmg = 5; o.knock = 5; o.level = 0; w.audio.gust(0.6); return; }
+      case 'air.barrageEnd': {
+        for (const sd of [1, -1]) { const o = this.fire('gust', f, this.handPoint(f, sd), { scale: 1.5 }); o.dmg = 8; o.knock = 16; o.level = 2; }
+        w.fx.ring(hand, 1.6, 0xdfe6ff, 0.35); w.audio.gust(1.3); w.shake(0.15, hand); return;
+      }
+      case 'air.skyHammer': {
+        // a column of wind from both palms to the ground under the rival (within 12 m, else straight down); everyone
+        // standing within 2.8 m of where it lands is knocked down
+        const t = f.target, ok = t && !t.dead && Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z) < 12;
+        const px = ok ? t.pos.x : f.pos.x, pz = ok ? t.pos.z : f.pos.z, P = new THREE.Vector3(px, (ok ? t.groundY : f.groundY) + 0.05, pz);
+        const from = this.handPoint(f, 1).lerp(this.handPoint(f, -1), 0.5);
+        for (let i = 0; i <= 16; i++) w.fx.wind(from.clone().lerp(P, i / 16), _v.set(rand(-1, 1), -7, rand(-1, 1)), 0.8, 0.35);
+        w.fx.ring(P, 3.2, 0xffffff, 0.55); w.fx.dust(P, 18, 3.5); w.shake(0.3, P); w.audio.gust(1.5, P); w.audio.impact(0.8);
+        for (const g of w.fighters) if (g !== f && !g.dead && g.invuln <= 0 && Math.hypot(g.pos.x - px, g.pos.z - pz) < 2.8 && g.pos.y - g.groundY < 2.5) {
+          const dir = _v.set(g.pos.x - px, 0, g.pos.z - pz); if (dir.lengthSq() < 1e-4) dir.set(Math.sin(f.yaw), 0, Math.cos(f.yaw)); dir.normalize();
+          w.combat.damage(g, 14, dir, f, 'skyHammer', g.chestPos(new THREE.Vector3()), 9, 2);
+        }
+        f.vel.y = Math.max(f.vel.y, 2.5); return;
+      }
       case 'air.hand': {
         const v = this.heldList(f, 'air').filter(o => o.state === 'orbit');
         if (v.length) { v[0].kind = 'orbVortex'; this.launch(v[0], f, 1); return; }

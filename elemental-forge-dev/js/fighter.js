@@ -31,6 +31,11 @@ export const MOBILITY = {
   flame: { top: 13, accel: 30, turn: 6, drain: 14, launch: 11 },                                         // flame-propelled run
   // (21 Nov, after review: "he should be able to glide through the air easily") faster, steadier and longer (was duration 6,
   // speed 9.5, accel 14, drain 8, recover 1.5)
+  // (18 Dec, after the user's design notes: "Fire should achieve similar mobility through explosive propulsion from the
+  // palms and feet, with greater acceleration and less mid-air control") JUMP kept held past the heel-jet hover becomes
+  // jet flight: flames from both feet and both palms drive him along his heading, fast to build up and slow to turn;
+  // letting go of JUMP ends it and he carries on with his momentum
+  jet:   { after: 0.55, fuel: 4.5, top: 19, accel: 26, turn: 1.5, climb: 4.5, alt: 7, drain: 11 },
   fly:   { duration: 10, takeoff: 9, ascent: 8, sink: 1.2, maxAlt: 14, speed: 14, accel: 28, drain: 5, recover: 0.8 }, // airbending flight
 };
 
@@ -430,6 +435,9 @@ export class Fighter {
         } else if (this.el === 'water' && this.mob && this.mob.kind === 'surf') {
           // Water: a DODGE tap while riding the ice steps off it
           this.buf.dodge = 0; this.endMob(); this.mobCd = 0.3;
+        } else if (this.el === 'air' && this.onGround && st.tech.phantom && this.en >= st.tech.phantom.cost && this.target && !this.target.dead && this.target.action === 'tech' && Math.hypot(this.target.pos.x - this.pos.x, this.target.pos.z - this.pos.z) < 3.5) {
+          // (18 Dec) Air: DODGE as the rival attacks up close is the Phantom Step, round behind them
+          this.buf.dodge = 0; this.endHold(); this.phantomStep(this.target);
         } else if (this.en >= 10 && !(this.mob && this.mob.kind === 'surf' && this.el === 'earth')) { this.buf.dodge = 0; this.endHold(); this.doDodge(); }
       }
       // Fire, Earth and Air: JUMP next to a wall while moving runs along it (or, heading straight into it, up it
@@ -653,6 +661,15 @@ export class Fighter {
       }
       if (this.buf.special && !this.charging && canStrike) { this.buf.special = 0; this.startTech(st.tech.special, this.handSide); }
 
+      // (18 Dec) the Hurricane Barrage: each palm runs into the next, the fifth strike the double-palm blast
+      if (this.barrageN > 0) {
+        const T = this.tech, inB = T && T.name === 'Hurricane Barrage';
+        if (this.dead || this.reacting() || (!inB && this.action) || !(this.mob && this.mob.kind === 'fly')) this.barrageN = 0;
+        else if (!this.action || (inB && this.actionU >= 0.8)) {
+          this.barrageN--; this.handSide = -this.handSide;
+          this.startTech(this.barrageN > 0 ? st.tech.barrage : st.tech.barrageEnd, this.handSide, true);
+        }
+      }
       // HAND held -> sustained technique (stream / lift / draw / push)
       if (this.handHoldT >= 0) {
         if (!inp.handHeld) { const airBlast = this.holding && this.el === 'air' && this.handHoldT >= 0.4 && st.tech.airBlast && this.en >= st.tech.airBlast.cost; this.handHoldT = -1; if (this.holding && this.el === 'earth') this.compRelease = true; this.endHold(); if (airBlast) this.startTech(st.tech.airBlast, this.handSide = -this.handSide, true); }   /* (21 Nov) Air: letting go of the held streams fires the Air Blast */
@@ -661,6 +678,11 @@ export class Fighter {
           // a held HAND turns into the sustained technique straight away: a punch that has not landed yet is abandoned
           const T = this.tech, ev = T && T.events && T.events.length ? T.events[0][0] : 0.3;
           const ready = !this.action || (this.action === 'tech' && (T === st.tech.hand || T.variantOf === st.tech.hand) && (this.actionU < ev || this.actionU > (T.cancel || 0.6)));
+          // (18 Dec) Air in the air or in flight: the held HAND is the Sky Hammer (it cuts a barrage short)
+          const barr = T && T.name === 'Hurricane Barrage' && this.barrageN >= 3;
+          if (this.el === 'air' && !this.holding && this.handHoldT > 0.3 && (ready || barr) && !this.onGround && this.pos.y - this.groundY > 1.2 && st.tech.skyHammer && this.en >= st.tech.skyHammer.cost && !this.guarding && !this.reacting()) {
+            this.handHoldT = -1; this.barrageN = 0; this.startTech(st.tech.skyHammer, 1, true); this.vel.y = Math.max(this.vel.y, 3);
+          } else
           if (!this.holding && this.handHoldT > 0.3 && ready && !this.guarding && !this.reacting()) {
             this.holding = true; this.holdPh = 0; this.action = null; this.tech = null; B.holdStart(this);
           }
@@ -885,7 +907,13 @@ export class Fighter {
     // (20 Nov, after review: "the jump should last longer ... not as long as Air, but a little longer") a tap keeps the
     // heel jets burning for 0.5 s after take-off on its own (autoJetT), and holding JUMP has 1.1 s of fuel (was 0.8 s)
     this.autoJetT = Math.max(0, (this.autoJetT || 0) - dt);
-    if (this.el === 'fire' && live && !restrained && !this.onGround && (inp.jumpHeld || this.autoJetT > 0) && this.jetFuel > 0 && this.en > 1 && this.dodgeT <= 0 && !(this.A && this.A.react)) {
+    if (this.el === 'fire' && inp.jumpHeld && !this.onGround && !this.mob) this.jetHoldT = (this.jetHoldT || 0) + dt; else if (!inp.jumpHeld || this.onGround) this.jetHoldT = 0;
+    if (this.el === 'fire' && live && !restrained && !this.mob && this.jetHoldT > MOBILITY.jet.after && this.en > 20 && !(this.A && this.A.react) && !this.dead) {
+      const hs0 = Math.hypot(this.vel.x, this.vel.z), mlen0 = Math.hypot(mx, mz);
+      this.mob = { kind: 'jet', el: 'fire', t: 0, tap: true, fuel: MOBILITY.jet.fuel, heading: mlen0 > 0.3 ? Math.atan2(mx, mz) : hs0 > 1 ? Math.atan2(this.vel.x, this.vel.z) : this.faceYaw, speed: Math.max(hs0, 6) };
+      this.jetHoldT = 0; w.popup(this, 'JET FLIGHT', false); w.audio.fireWhoosh(1.2); w.shake(0.1, this.pos);
+    }
+    if (this.el === 'fire' && live && !restrained && !this.mob && !this.onGround && (inp.jumpHeld || this.autoJetT > 0) && this.jetFuel > 0 && this.en > 1 && this.dodgeT <= 0 && !(this.A && this.A.react)) {
       this.jetting = true; this.jetUsed = true; this.highJump = true;
       this.jetFuel -= dt; this.en -= 32 * dt;
       this.vel.y = Math.min(this.vel.y + 30 * dt, 4.6);
@@ -899,9 +927,19 @@ export class Fighter {
           w.combat.damage(t, 3, _v.set(t.pos.x - this.pos.x, 0, t.pos.z - this.pos.z).normalize(), this, 'jet', t.chestPos(new THREE.Vector3()), 2, 0);
       }
     }
+    // the Phantom Step: carried along an arc round the rival to a point behind them, facing them
+    if (this.phantom) {
+      const P = this.phantom, t = P.target; P.t += dt;
+      const u = Math.min(1, P.t / P.dur), e = u * u * (3 - 2 * u), a = P.a0 + P.da * e, r = P.r0 + (P.r1 - P.r0) * e;
+      const tx = t.pos.x + Math.sin(a) * r, tz = t.pos.z + Math.cos(a) * r;
+      this.vel.x = (tx - this.pos.x) / dt; this.vel.z = (tz - this.pos.z) / dt;
+      this.faceYaw = this.yaw = Math.atan2(t.pos.x - tx, t.pos.z - tz);
+      if (Math.random() < 0.8) w.fx.wind(this.pos.clone().setY(this.pos.y + rand(0.3, 1.5)), _v.set(rand(-1, 1), rand(0, 1), rand(-1, 1)), 0.5, 0.3);
+      if (u >= 1 || t.dead) { this.phantom = null; this.vel.x = this.vel.z = 0; }
+    }
     // airbenders fall more slowly while holding JUMP after the peak (air-assisted glide)
     const glide = this.el === 'air' && !this.onGround && inp.jumpHeld && this.vel.y < 0;
-    const flying = this.mob && this.mob.kind === 'fly';
+    const flying = this.mob && (this.mob.kind === 'fly' || this.mob.kind === 'jet');
     if (!flying && !this.wall) this.vel.y -= (glide ? 7 : 21) * dt;
     if (glide && Math.random() < dt * 20) w.fx.wind(this.pos.clone().setY(this.pos.y + 0.2), _v.set(rand(-1, 1), -2, rand(-1, 1)), 0.5, 0.4);
     this.pos.addScaledVector(this.vel, dt);
@@ -1096,6 +1134,15 @@ export class Fighter {
     this.floorLift = cur + (need - cur) * k;
     sc.position.y = this.floorLift; sc.updateMatrixWorld(true);
   }
+  phantomStep(t) {
+    const w = this.world, d = Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
+    const a0 = Math.atan2(this.pos.x - t.pos.x, this.pos.z - t.pos.z), back = t.yaw + Math.PI;
+    this.startTech(this.style.tech.phantom, 1, true);
+    this.phantom = { t: 0, dur: 0.24, a0, da: angleDiff(a0, back), r0: Math.max(1.2, d), r1: 1.5, target: t };
+    this.invuln = Math.max(this.invuln, 0.5); this.counterT = 0.9; this.dodgeCd = 0.5;
+    w.popup(this, 'PHANTOM STEP', true); w.audio.gust(1.0, this.pos);
+    for (let i = 0; i < 14; i++) w.fx.wind(this.pos.clone().setY(this.pos.y + rand(0.1, 1.6)), _v.set(rand(-4, 4), rand(0, 2), rand(-4, 4)), 0.6, 0.4);
+  }
   endHold() { if (this.holding) { this.holding = false; this.world.bending.holdEnd(this); } }
 
   // ------------------------------------------------------------ elemental mobility
@@ -1226,6 +1273,23 @@ export class Fighter {
       B.weapons.flyTick(this, dt);
       if (m.fuel <= 0 || this.en <= 1) { this.endMob(); this.mobLock = true; this.mobCd = MOBILITY.fly.recover; w.popup(this, 'WIND SPENT', false); }
       else if (this.onGround && m.t > 0.6 && !this.input.jumpHeld) this.endMob();
+      return true;
+    }
+    if (m.kind === 'jet') {
+      const J = MOBILITY.jet; m.fuel -= dt; this.en -= J.drain * dt;
+      if (stick > 0.3) m.heading += THREE.MathUtils.clamp(angleDiff(m.heading, Math.atan2(mx, mz)), -J.turn * dt, J.turn * dt);
+      m.speed = Math.min(J.top, m.speed + J.accel * dt * (stick > 0.3 ? 1 : 0.35));
+      this.vel.x = Math.sin(m.heading) * m.speed; this.vel.z = Math.cos(m.heading) * m.speed;
+      const alt = this.pos.y - this.groundY, vy = alt < J.alt ? J.climb : 0;
+      this.vel.y += (vy - this.vel.y) * Math.min(1, dt * 4);
+      this.highJump = true; this.jetUsed = true; this.jetBurstT = Math.max(this.jetBurstT || 0, 0.05);
+      // flames out of both palms, driven back along the flight
+      m.fxT = (m.fxT || 0) - dt;
+      if (m.fxT <= 0 && this.hero && this.hero.bones) {
+        m.fxT = 0.05;
+        for (const b of ['DEF-handL', 'DEF-handR']) { const bn = this.hero.bones[b]; if (!bn) continue; bn.getWorldPosition(_v); w.fx.fire(_v, _v2.set(-this.vel.x * 0.5 + rand(-0.6, 0.6), rand(-0.8, 0.4), -this.vel.z * 0.5 + rand(-0.6, 0.6)), 0.3, 0.2); }
+      }
+      if (!this.input.jumpHeld || m.fuel <= 0 || this.en <= 1) { this.endMob(); this.jetFuel = 0; if (m.fuel <= 0 || this.en <= 1) w.popup(this, 'JETS SPENT', false); }
       return true;
     }
     if (!this.onGround) return m.kind === 'surf';   // launched: momentum carries, the surf resumes on landing
@@ -1403,6 +1467,7 @@ export class Fighter {
   // hauls them in (5 s cooldown); otherwise the Air Whip as before
   airHandTech() {
     const st = this.style, t = this.target;
+    if (this.mob && this.mob.kind === 'fly' && st.tech.barrage && this.en >= st.tech.barrage.cost) { this.barrageN = 4; return st.tech.barrage; }
     if (st.tech.airSwipe && (this.dodgeKind === 'glide' || this.dodgeKind === 'flip') && this.dodgeT > 0 && this.en >= st.tech.airSwipe.cost) return st.tech.airSwipe;
     if (!t || t.dead || !this.onGround) return null;
     const d = Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z), lying = t.action === 'down' || t.action === 'getup';
