@@ -35,6 +35,7 @@ export class AirSkills {
   constructor(B) {
     this.B = B; this.world = B.world;
     this.shots = []; this.bursts = []; this.booms = []; this.funnels = new Map(); this.pulls = []; this.smothers = [];
+    this.balls = []; this.vacuums = []; this.drafts = [];   // (18 Dec, r74) air balls, the Air Bomb's draw, updrafts
     this.sphereGeo = new THREE.SphereGeometry(1, 20, 14);
     this.ringGeo = new THREE.TorusGeometry(1, 0.12, 6, 28);
     // a crescent: a band of a ring, lying flat, opening forward (+Z)
@@ -127,19 +128,43 @@ export class AirSkills {
   bomb(f) {
     const w = this.world, c = f.pos.clone().setY(f.pos.y + 0.9);
     const shell = this.body(this.sphereGeo, { opacity: 0.75, twist: 5, flow: 7 }); shell.position.copy(c);
-    this.bursts.push({ m: shell, t: 0, life: 0.45, grow: 4.6, vel: new THREE.Vector3() });
+    this.bursts.push({ m: shell, t: 0, life: 0.5, grow: 6.5, vel: new THREE.Vector3() });
     const ground = this.body(this.ringGeo, { opacity: 0.9, twist: 8, flow: 9 }); ground.position.set(f.pos.x, f.groundY + 0.15, f.pos.z); ground.rotation.x = Math.PI / 2;
-    this.bursts.push({ m: ground, t: 0, life: 0.55, grow: 5.5, vel: new THREE.Vector3(), flat: true });
-    w.fx.dust(_v.set(f.pos.x, f.groundY, f.pos.z), 18, 5, 0xc9c0b0); w.fx.ring(f.pos, 4.5, 0xeaf6ff, 0.4);
-    for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; w.fx.wind(_v.set(f.pos.x + Math.cos(a) * 0.6, f.groundY + 0.4, f.pos.z + Math.sin(a) * 0.6), _v2.set(Math.cos(a) * 12, rand(0.5, 2.5), Math.sin(a) * 12), 0.8, 0.35); }
+    this.bursts.push({ m: ground, t: 0, life: 0.6, grow: 7.5, vel: new THREE.Vector3(), flat: true });
+    // (18 Dec, r74, after review: "air bomb has to look and feel devastating") the release: a dome of air thrown out to
+    // 8 m, three shock rings racing along the floor one after another, a wall of dust rolling out with them, the floor
+    // cracked and stones thrown up under him, a deep boom and a hard camera shake
+    const g = _v.set(f.pos.x, f.groundY, f.pos.z).clone();
+    const dome = this.body(this.sphereGeo, { opacity: 0.45, twist: 4, flow: 12 }); dome.position.copy(g); dome.scale.set(1, 0.55, 1);
+    this.bursts.push({ m: dome, t: 0, life: 0.7, grow: 9, vel: new THREE.Vector3() });
+    for (let k = 0; k < 3; k++) {
+      const ring = this.body(this.ringGeo, { opacity: 0.95 - k * 0.2, twist: 8, flow: 9 }); ring.position.set(g.x, g.y + 0.2 + k * 0.25, g.z); ring.rotation.x = Math.PI / 2;
+      this.bursts.push({ m: ring, t: -k * 0.08, life: 0.55 + k * 0.12, grow: 9 + k * 1.5, vel: new THREE.Vector3(), flat: true });
+    }
+    w.fx.dust(g, 30, 7, 0xc9c0b0);
+    for (let i = 0; i < 28; i++) { const a = i / 28 * 6.28; w.fx.dust(_v2.set(g.x + Math.cos(a) * 1.2, g.y, g.z + Math.sin(a) * 1.2), 1, 0.5, 0xc9c0b0); w.fx.wind(_v2.set(g.x + Math.cos(a) * 0.6, g.y + rand(0.2, 1.6), g.z + Math.sin(a) * 0.6), _v3.set(Math.cos(a) * 22, rand(0.5, 3), Math.sin(a) * 22), 1.0, 0.45); }
+    w.fx.ring(f.pos, 7, 0xeaf6ff, 0.5); w.fx.ring(f.pos, 4, 0xffffff, 0.3);
+    if (w.fx.crater) w.fx.crater(g, 2.6);
+    if (w.fx.debrisBurst) w.fx.debrisBurst(g.clone().setY(g.y + 0.1), 22, 6, 0.1, 0x8a8076, 1.4);
+    if (w.audio.boom) w.audio.boom(1.3, f.pos); w.audio.rumble(1.0, f.pos); w.audio.gust(1.6);
+    w.shake(0.75, f.pos);
+    // a short hit-stop: the world holds for a moment on the release (the same pause a heavy hit uses, if there is one)
+    if (w.hitStop) w.hitStop(0.08);
+    // (18 Dec, r74, after review: "you don't understand the point of air bomb ... the bit where air sucks in everything
+    // close, and then violently pushes them far away isn't there") the draw (bombDraw) has pulled everything in; the
+    // release throws it all far out: within 6.5 m, knocked down and flung (14 damage close in, 9 further out), and any
+    // projectile near him is blown away
     for (const t of w.fighters) {
       if (t === f || t.dead || t.invuln > 0) continue;
-      const d = Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z); if (d > 4.5 || Math.abs(t.pos.y - f.pos.y) > 2) continue;
-      const dir = new THREE.Vector3(t.pos.x - f.pos.x, 0, t.pos.z - f.pos.z).normalize();
-      if (d < 2) { w.combat.damage(t, 12, dir, f, 'airBomb', t.chestPos(new THREE.Vector3()), 12, 2); t.vel.y = Math.max(t.vel.y, 6); t.onGround = false; }
-      else w.combat.damage(t, 8, dir, f, 'airBomb', t.chestPos(new THREE.Vector3()), 8, 1);
+      const d = Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z); if (d > 6.5 || Math.abs(t.pos.y - f.pos.y) > 3) continue;
+      const dir = d > 0.05 ? new THREE.Vector3(t.pos.x - f.pos.x, 0, t.pos.z - f.pos.z).normalize() : f.forward(new THREE.Vector3()).setY(0).normalize();
+      t.restrainT = 0;
+      w.combat.damage(t, d < 3.5 ? 15 : 10, dir, f, 'airBomb', t.chestPos(new THREE.Vector3()), d < 3.5 ? 28 : 20, 2);
+      t.vel.y = Math.max(t.vel.y, d < 3.5 ? 9 : 6); t.onGround = false;
+      this.trails.push({ t, life: 0.9 });
     }
-    w.audio.gust(1.3); w.shake(0.3, f.pos);
+    for (const o of this.B.objs) if (o.owner !== f && o.state === 'flying' && o.pos.distanceTo(c) < 6.5) { o.vel.copy(o.pos).sub(c).setY(0.2).normalize().multiplyScalar(Math.max(20, o.vel.length())); o.owner = f; }
+
   }
   // ---------------------------------------------------------------- 6. Suction (HAND with the stick pulled away)
   // The open hand reaches toward the rival and draws back to the body: spirals of air run from the rival to the bender,
@@ -281,8 +306,130 @@ export class AirSkills {
     if (Math.random() < 0.7) for (const s of ['L', 'R']) { const p = f.footPos(s, new THREE.Vector3()); p.y += 0.25; w.fx.wind(p, new THREE.Vector3(-f.vel.x * 0.35 + rand(-0.4, 0.4), rand(0.2, 0.8), -f.vel.z * 0.35 + rand(-0.4, 0.4)), 0.55, 0.3); }
     if (Math.hypot(f.vel.x, f.vel.z) > 4 && Math.random() < 0.3 && f.onGround) w.fx.dust(new THREE.Vector3(f.pos.x, f.groundY, f.pos.z), 2, 1.2, 0xd6ccbc);
   }
+
+  // ---------------------------------------------------------------- (18 Dec, r74) the Air Bomb's draw
+  // Before the release, a vacuum: a sphere of spiralling air closes in on him from 7 m, and everything inside is drawn
+  // in towards him (rivals dragged to about 1.3 m, held so they cannot act; projectiles pulled out of the air and
+  // swallowed). The release (bomb) then throws it all out.
+  bombDraw(f) {
+    const shell = this.body(this.sphereGeo, { opacity: 0.5, twist: -7, flow: -9 });
+    this.vacuums.push({ f, t: 0, dur: 0.38, r: 7, shell });
+    this.world.audio.gust(0.9);
+    this.world.popup(f, 'AIR BOMB', true);
+  }
+  vacuumTick(V, dt) {
+    const w = this.world, f = V.f; V.t += dt;
+    const k = Math.min(1, V.t / V.dur), c = _v3.set(f.pos.x, f.pos.y + 0.9, f.pos.z);
+    V.shell.position.copy(c); V.shell.scale.setScalar(V.r * (1 - 0.8 * k)); V.shell.material.uniforms.uTime.value = V.t; V.shell.material.uniforms.uOpacity.value = 0.25 + 0.45 * k;
+    for (let i = 0; i < 3; i++) { const a = rand(0, 6.28), r = V.r * (1 - 0.7 * k) * rand(0.7, 1); const p = new THREE.Vector3(c.x + Math.cos(a) * r, f.groundY + rand(0.2, 2), c.z + Math.sin(a) * r); w.fx.wind(p, _v.copy(c).sub(p).normalize().multiplyScalar(14), 0.6, 0.25); }
+    if (Math.random() < 0.4) w.fx.dust(_v.set(c.x + rand(-4, 4), f.groundY, c.z + rand(-4, 4)), 2, 1.5);
+    for (const t of w.fighters) {
+      if (t === f || t.dead || t.invuln > 0) continue;
+      const dx = f.pos.x - t.pos.x, dz = f.pos.z - t.pos.z, d = Math.hypot(dx, dz);
+      if (d > V.r || Math.abs(t.pos.y - f.pos.y) > 3.5) continue;
+      t.restrainT = Math.max(t.restrainT, 0.12); t.dodgeT = 0;
+      const left = Math.max(0, d - 1.3), sp = Math.min(22, left / Math.max(0.06, V.dur - V.t));
+      t.vel.x = dx / (d || 1) * sp; t.vel.z = dz / (d || 1) * sp;
+      if (t.pos.y - t.groundY > 0.3) t.vel.y = (f.pos.y + 0.2 - t.pos.y) * 4;
+    }
+    for (const o of this.B.objs) if (o.owner !== f && o.state === 'flying' && o.pos.distanceTo(c) < V.r) { if (o.pos.distanceTo(c) < 1.2) this.B.kill(o); else o.vel.copy(c).sub(o.pos).normalize().multiplyScalar(18); }
+    if (V.t >= V.dur || f.dead || f.reacting()) { this.drop(V.shell); V.dead = true; }
+  }
+
+  // ---------------------------------------------------------------- (18 Dec, r74) Air Balls
+  // "Where are the air balls that smash? Once the guard is set up, the air bender should be able to use that ball, or
+  // similar air balls, to smash the opponents." A dense ball of spiralling air, turning fast, that steers a little
+  // towards the rival and bursts on them. HAND behind the guard throws a small one (the guard stays up); LEG behind the
+  // guard throws the guard ball itself (the guard goes with it); the Air Ball Storm throws six.
+  ball(f, o = {}) {
+    const w = this.world, B = this.B, big = !!o.big;
+    const from = o.from || (big ? f.chestPos(new THREE.Vector3()).addScaledVector(f.forward(_v).setY(0).normalize(), 0.6) : B.handPoint(f, f.techSide, new THREE.Vector3()));
+    const t = f.target && !f.target.dead ? f.target : null;
+    const dir = o.dir ? o.dir.clone() : this.aimDir(f, from);
+    const r = o.r || (big ? 1.1 : 0.42);
+    const core = this.body(this.sphereGeo, { opacity: big ? 0.55 : 0.75, twist: 6, flow: 9, color: 0xdcecf7 });
+    const ring = this.body(this.ringGeo, { opacity: 0.8, twist: 8, flow: 10 });
+    core.scale.setScalar(r); core.position.copy(from);
+    this.balls.push({ f, t, core, ring, pos: from.clone(), vel: dir.multiplyScalar(o.speed || (big ? 20 : 26)), r, life: o.life || 1.6, age: 0, delay: o.delay || 0, big,
+      dmg: o.dmg ?? (big ? 18 : 9), knock: o.knock ?? (big ? 22 : 13), level: o.level ?? (big ? 2 : 1), steer: o.steer ?? 3 });
+    w.audio.gust(big ? 1.3 : 0.7);
+  }
+  ballTick(Bl, dt) {
+    const w = this.world;
+    if (Bl.delay > 0) { Bl.delay -= dt; Bl.core.visible = Bl.ring.visible = false; if (Bl.delay <= 0) { Bl.core.visible = Bl.ring.visible = true; if (Bl.from) Bl.pos.copy(Bl.from()); } else return; }
+    Bl.age += dt;
+    // steering towards the rival's chest (a few radians a second)
+    if (Bl.t && !Bl.t.dead) { const want = Bl.t.chestPos(_v).sub(Bl.pos).normalize(), sp = Bl.vel.length(); Bl.vel.normalize().lerp(want, Math.min(1, Bl.steer * dt)).normalize().multiplyScalar(sp); }
+    Bl.pos.addScaledVector(Bl.vel, dt);
+    Bl.core.position.copy(Bl.pos); Bl.core.rotation.y += dt * 14; Bl.core.rotation.x += dt * 9; Bl.core.scale.setScalar(Bl.r * (1 + 0.06 * Math.sin(Bl.age * 50)));
+    Bl.ring.position.copy(Bl.pos); Bl.ring.quaternion.setFromUnitVectors(_v.set(0, 0, 1), _v2.copy(Bl.vel).normalize()); Bl.ring.rotateZ(Bl.age * 12); Bl.ring.scale.setScalar(Bl.r * 1.35);
+    Bl.core.material.uniforms.uTime.value = Bl.age; Bl.ring.material.uniforms.uTime.value = Bl.age;
+    if (Math.random() < 0.8) w.fx.wind(Bl.pos.clone(), _v.copy(Bl.vel).multiplyScalar(-0.25).add(_v2.set(rand(-1, 1), rand(-1, 1), rand(-1, 1))), Bl.big ? 0.8 : 0.45, 0.25);
+    const hit = this.touching(Bl.f, Bl.pos, Bl.r);
+    const ground = w.arena.groundAt(Bl.pos.x, Bl.pos.z, Bl.pos.y + 1);
+    let end = Bl.age > Bl.life || Bl.pos.y < ground - 0.1;
+    if (hit && hit.invuln <= 0) {
+      const dir = _v.copy(Bl.vel).setY(0).normalize().clone();
+      w.combat.damage(hit, Bl.dmg, dir, Bl.f, 'airBall', Bl.pos.clone(), Bl.knock, Bl.level);
+      if (Bl.level >= 2) { hit.vel.y = Math.max(hit.vel.y, Bl.big ? 7 : 4); hit.onGround = false; this.trails.push({ t: hit, life: 0.7 }); }
+      end = true; w.shake(Bl.big ? 0.4 : 0.15, Bl.pos);
+    }
+    if (end) {
+      // the ball bursts: a ring and a puff of air thrown out, dust if it is near the floor
+      const shell = this.body(this.sphereGeo, { opacity: 0.6, twist: 5, flow: 7 }); shell.position.copy(Bl.pos);
+      this.bursts.push({ m: shell, t: 0, life: 0.35, grow: Bl.big ? 4.2 : 2.2, vel: new THREE.Vector3() });
+      for (let i = 0; i < (Bl.big ? 14 : 8); i++) w.fx.wind(Bl.pos.clone(), _v.set(rand(-1, 1), rand(-0.5, 1), rand(-1, 1)).normalize().multiplyScalar(rand(6, 12)), 0.6, 0.3);
+      if (Bl.pos.y - ground < 1.2) w.fx.dust(_v.set(Bl.pos.x, ground, Bl.pos.z), Bl.big ? 12 : 6, 2.5);
+      w.audio.gust(Bl.big ? 1.3 : 0.8); if (Bl.big && w.audio.boom) w.audio.boom(0.5, Bl.pos);
+      this.drop(Bl.core); this.drop(Bl.ring); Bl.dead = true;
+    }
+  }
+  // the Air Ball Storm: six balls thrown from round him in quick succession, curving in on the rival from both sides
+  ballStorm(f) {
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 ? 1 : -1, fw = f.forward(new THREE.Vector3()).setY(0).normalize(), sd = new THREE.Vector3(fw.z, 0, -fw.x);
+      const dir = fw.clone().multiplyScalar(0.8).addScaledVector(sd, side * 0.5).setY(0.15).normalize();
+      this.ball(f, { dir, delay: i * 0.09, dmg: 6, knock: i === 5 ? 18 : 2, level: i === 5 ? 2 : 0, steer: 8, speed: 22, life: 2, r: 0.5 });
+      const Bl = this.balls[this.balls.length - 1]; Bl.from = () => f.chestPos(new THREE.Vector3()).addScaledVector(sd, side * 0.6).setY(f.pos.y + 1.6);
+    }
+    this.world.popup(f, 'AIR BALL STORM', true);
+  }
+
+  // ---------------------------------------------------------------- (18 Dec, r74) Updraft
+  // SPECIAL tapped with the stick pulled down: a ring of wind marks the floor under the rival (anywhere within 16 m)
+  // and 0.25 s later a column of air bursts up out of it, throwing whoever stands there 4-5 m into the air (9 damage)
+  // for the air kicks, the barrage or the Sky Hammer to follow.
+  updraft(f) {
+    const w = this.world, t = f.target && !f.target.dead && Math.hypot(f.target.pos.x - f.pos.x, f.target.pos.z - f.pos.z) < 16 ? f.target : null;
+    const at = t ? new THREE.Vector3(t.pos.x, t.groundY ?? t.pos.y, t.pos.z) : this.B.forwardPoint(f, 6, 0).setY(f.groundY);
+    const mark = this.body(this.ringGeo, { opacity: 0.9, twist: 8, flow: 9 }); mark.position.set(at.x, at.y + 0.1, at.z); mark.rotation.x = Math.PI / 2; mark.scale.setScalar(1.3);
+    this.drafts.push({ f, at, t: 0, mark, col: null, hit: new Set() });
+    w.audio.gust(0.6); w.popup(f, 'UPDRAFT', true);
+  }
+  draftTick(D, dt) {
+    const w = this.world; D.t += dt;
+    D.mark.material.uniforms.uTime.value = D.t; D.mark.rotation.z += dt * 8;
+    if (D.t >= 0.25 && !D.col) {
+      D.col = this.body(this.bandGeo, { opacity: 0.7, twist: 4, flow: 12 }); D.col.position.set(D.at.x, D.at.y + 2.5, D.at.z);
+      w.fx.dust(D.at, 14, 2.5); w.audio.gust(1.2);
+    }
+    if (D.col) {
+      const u = (D.t - 0.25) / 0.6; D.col.material.uniforms.uTime.value = D.t; D.col.scale.set(1.2, 13 * Math.min(1, u * 3), 1.2); D.col.material.uniforms.uOpacity.value = 0.7 * (1 - Math.max(0, u - 0.5) * 2);
+      for (let i = 0; i < 2; i++) w.fx.wind(_v.set(D.at.x + rand(-0.9, 0.9), D.at.y + rand(0, 3), D.at.z + rand(-0.9, 0.9)), _v2.set(0, 16, 0), 0.6, 0.3);
+      if (u < 0.35) for (const t of w.fighters) {
+        if (t === D.f || t.dead || t.invuln > 0 || D.hit.has(t)) continue;
+        if (Math.hypot(t.pos.x - D.at.x, t.pos.z - D.at.z) > 1.5 || t.pos.y - D.at.y > 2.5) continue;
+        D.hit.add(t); w.combat.damage(t, 9, _v.set(0, 0, 1).clone(), D.f, 'updraft', t.chestPos(new THREE.Vector3()), 0, 2);
+        t.vel.x *= 0.2; t.vel.z *= 0.2; t.vel.y = Math.max(t.vel.y, 13); t.onGround = false;
+      }
+      if (u >= 1) { this.drop(D.col); this.drop(D.mark); D.dead = true; }
+    }
+  }
   update(dt) {
     this.updateBooms(dt);
+    for (const V of this.vacuums) this.vacuumTick(V, dt); this.vacuums = this.vacuums.filter(V => !V.dead);
+    for (const Bl of this.balls) this.ballTick(Bl, dt); this.balls = this.balls.filter(Bl => !Bl.dead);
+    for (const D of this.drafts) this.draftTick(D, dt); this.drafts = this.drafts.filter(D => !D.dead);
     for (const f of this.world.fighters) if (f.tailwindT > 0) this.tailwind(f, dt);
     for (const W of this.wraps) {
       W.t += dt; const k = W.t / 0.45, f = W.f;
@@ -347,7 +494,8 @@ export class AirSkills {
     }
     this.shots = this.shots.filter(S => !S.dead);
     for (const P of this.bursts) {
-      P.t += dt; const k = P.t / P.life; P.m.material.uniforms.uTime.value = P.t;
+      P.t += dt; P.m.visible = P.t >= 0; if (P.t < 0) continue;   // (a delayed ring waits its turn)
+      const k = P.t / P.life; P.m.material.uniforms.uTime.value = P.t;
       P.m.position.addScaledVector(P.vel, dt); P.m.scale.setScalar(0.3 + P.grow * Math.sqrt(k)); if (P.flat) P.m.scale.z = 0.3 + P.grow * Math.sqrt(k);
       P.m.material.uniforms.uOpacity.value = 0.9 * (1 - k);
       if (k >= 1) { this.drop(P.m); P.dead = true; }
@@ -374,6 +522,9 @@ export class AirSkills {
     for (const S of this.shots) { this.drop(S.core); S.rings.forEach(m => this.drop(m)); }
     for (const P of this.bursts) this.drop(P.m);
     for (const P of this.pulls) this.drop(P.cone);
+    for (const V of this.vacuums) this.drop(V.shell); this.vacuums = [];
+    for (const Bl of this.balls) { this.drop(Bl.core); this.drop(Bl.ring); } this.balls = [];
+    for (const D of this.drafts) { this.drop(D.mark); if (D.col) this.drop(D.col); } this.drafts = [];
     for (const F of this.funnels.values()) this.drop(F.cone);
     for (const S of this.smothers) { this.drop(S.m); this.drop(S.m2); this.drop(S.core); if (S.t) S.t.restrainT = 0; }
     for (const W of this.wraps) this.drop(W.m); this.wraps = []; this.trails = [];

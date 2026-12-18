@@ -23,6 +23,15 @@ export const ACTIONS = {
   ko:      { dur: 99,   react: true },
 };
 
+// (18 Dec, r74, after review: "Air should also be super fast with moves, getting up, dodging") Air's reactions and
+// get-up are shorter than the others' (the get-up clips are timed to these durations by hero.js)
+const AIR_ACTIONS = {
+  hit:     { dur: 0.28, react: true },
+  stagger: { dur: 0.55, react: true },
+  down:    { dur: 0.5,  react: true },
+  getup:   { dur: 0.48, react: true },
+};
+
 // Elemental mobility (DODGE held). All values are tunable: speeds in m/s, accelerations in m/s^2, turn in rad/s,
 // drains in energy per second, flight duration in seconds, maximum altitude in metres above the ground below.
 export const MOBILITY = {
@@ -36,7 +45,7 @@ export const MOBILITY = {
   // jet flight: flames from both feet and both palms drive him along his heading, fast to build up and slow to turn;
   // letting go of JUMP ends it and he carries on with his momentum
   jet:   { after: 0.55, fuel: 4.5, top: 19, accel: 26, turn: 1.5, climb: 4.5, alt: 7, drain: 11 },
-  fly:   { duration: 10, takeoff: 9, ascent: 8, sink: 1.2, maxAlt: 14, speed: 14, accel: 28, drain: 5, recover: 0.8 }, // airbending flight
+  fly:   { duration: 18, takeoff: 9, ascent: 8, sink: 1.2, maxAlt: 14, speed: 14, accel: 28, drain: 3, recover: 0.8 },   // (18 Dec, r74: "stay and glide in the air longer": 18 s at 3 energy a second, was 10 s at 5) // airbending flight
 };
 
 export class Fighter {
@@ -236,7 +245,7 @@ export class Fighter {
     return out.set(this.pos.x, this.pos.y + 1.62, this.pos.z);
   }
 
-  get A() { return this.action === 'tech' ? this.tech : (this.action ? ACTIONS[this.action] : null); }
+  get A() { return this.action === 'tech' ? this.tech : (this.action ? (this.el === 'air' && AIR_ACTIONS[this.action]) || ACTIONS[this.action] : null); }
   get actionU() { const A = this.A; return A ? this.actionT / A.dur : 1; }
   reacting() { const A = this.A; return !!(A && A.react); }
   // (18 Dec) the stick pulled down (towards the player) on the screen: Ground Lightning, the Axe Kick (the AI asks with aiDown)
@@ -428,7 +437,7 @@ export class Fighter {
           // DODGE in the air: a somersault, forward if the stick points ahead, otherwise backward (Water instead slides
           // down on an ice arch, from any height; Fire just off the floor glides again: doDodge)
           this.buf.dodge = 0; this.startTech(this.input.mz * Math.cos(this.faceYaw) + this.input.mx * Math.sin(this.faceYaw) > 0.3 ? T.flip : T.flipBack, 1, true);
-          this.vel.y = Math.max(this.vel.y, 4.5); this.invuln = 0.35; this.dodgeCd = 0.35;
+          this.vel.y = Math.max(this.vel.y, 4.5); this.invuln = 0.35; this.dodgeCd = this.el === 'air' ? 0.2 : 0.35;
         } else if (this.el === 'earth' && this.onGround && this.mobCd <= 0) {
           // Earth: DODGE raises a slab of rock and slides the bender on it; DODGE again steps off
           this.buf.dodge = 0;
@@ -483,6 +492,12 @@ export class Fighter {
       }
       // Fire can punch and kick out of its fire wall without dropping it
       const canStrike = this.free('attack') && (!this.guarding || this.el === 'fire') && !this.holding;
+      // (18 Dec, r74) Air behind its guard ball: HAND throws an Air Ball (the guard stays up); LEG throws the guard ball
+      // itself, the Sphere Smash (the guard goes with it; 5 s cooldown)
+      if (this.el === 'air' && this.guarding && inp.guard && !this.charging && !this.holding && this.free('attack') && st.tech.airBall) {
+        if (this.buf.hand && this.en >= st.tech.airBall.cost) { this.buf.hand = 0; this.lastStrike = 'hand'; this.startTech(st.tech.airBall, this.handSide = -this.handSide); }
+        else if (this.buf.leg && this.en >= st.tech.sphereSmash.cost && (this.smashCd || 0) <= this.time) { this.buf.leg = 0; this.lastStrike = 'leg'; this.guarding = false; B.guardEnd(this, true); this.guardCd = 0.6; this.smashCd = this.time + 5; this.startTech(st.tech.sphereSmash, 1); }
+      }
       // one buffered strike starts per frame, the earlier press first (more buffer time used up); the other stays
       // queued for the next opening instead of replacing this one in the same frame
       // with both waiting, the opposite of the last strike goes first, so alternating presses (hand, leg, hand, leg)
@@ -639,10 +654,17 @@ export class Fighter {
       // Bomb (4 s cooldown); (21 Nov) held 1 s and let go, the Air Vortex (45 energy, 12 s cooldown). Without the energy
       // or on cooldown it falls back a step. The Tornado waits for the release.
       if (this.el === 'air' && st.tech.airBomb && !this.guarding) {
-        if (this.buf.special && !this.charging && canStrike && this.onGround && (this.spT ?? -1) < 0) { this.buf.special = 0; this.spT = 0; }
+        if (this.buf.special && !this.charging && canStrike && this.onGround && (this.spT ?? -1) < 0) { this.buf.special = 0; this.spT = 0; this.spDown = this.stickDown(); }
         if ((this.spT ?? -1) >= 0) {
-          if (inp.specialHeld && this.spT < 1.0) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, 'AIR BOMB', false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, 'AIR VORTEX', false); }
+          // (18 Dec, r74) held 1.8 s and let go: the Air Ball Storm (40 energy, 10 s cooldown); tapped with the stick
+          // pulled down: the Updraft (16 energy, 4 s cooldown)
+          const stormOk = st.tech.ballStorm && this.en >= st.tech.ballStorm.cost && (this.stormCd2 || 0) <= this.time, cap = stormOk ? 1.8 : 1.0;
+          const aiHold = this.aiAirPick === 'storm' ? 1.8 : 0;
+          if ((inp.specialHeld || this.spT < aiHold) && this.spT < cap) { const was = this.spT; this.spT += dt; if (was < 0.3 && this.spT >= 0.3) w.popup(this, 'AIR BOMB', false); if (was < 1.0 && this.spT >= 1.0) w.popup(this, 'AIR VORTEX', false); if (was < 1.8 && this.spT >= 1.8) w.popup(this, 'AIR BALL STORM', false); }
+          else if (this.spT >= 1.8 && stormOk) { this.spT = -1; this.aiAirPick = undefined; this.stormCd2 = this.time + 10; this.startTech(st.tech.ballStorm, 1); }
+          else if (this.spT < 0.3 && (this.spDown || this.stickDown()) && st.tech.updraft && this.en >= st.tech.updraft.cost && (this.draftCd || 0) <= this.time) { this.spT = -1; this.spDown = false; this.aiDown = false; this.aiAirPick = undefined; this.draftCd = this.time + 4; this.startTech(st.tech.updraft, 1); }
           else {
+            this.spDown = false; this.aiDown = false; this.aiAirPick = undefined;
             const vortex = this.spT >= 1.0 && this.en >= st.tech.airVortex.cost && (this.vortexCd || 0) <= this.time;
             const bomb = !vortex && this.spT >= 0.3 && this.en >= st.tech.airBomb.cost && (this.bombCd || 0) <= this.time;
             this.spT = -1;
@@ -976,7 +998,10 @@ export class Fighter {
     // airbenders fall more slowly while holding JUMP after the peak (air-assisted glide)
     const glide = this.el === 'air' && !this.onGround && inp.jumpHeld && this.vel.y < 0;
     const flying = this.mob && (this.mob.kind === 'fly' || this.mob.kind === 'jet');
-    if (!flying && !this.wall) this.vel.y -= (glide ? 7 : 21) * dt;
+    // (18 Dec, r74, after review: Air "should be able to stay and glide in the air longer") the glide falls at most
+    // 1.8 m/s (was a slowed fall that kept speeding up) and lasts while JUMP is held, for 1.5 energy a second
+    if (!flying && !this.wall) this.vel.y -= (glide ? 2.5 : 21) * dt;
+    if (glide && this.en > 0) { this.vel.y = Math.max(this.vel.y, -1.8); this.en -= 1.5 * dt; }
     if (glide && Math.random() < dt * 20) w.fx.wind(this.pos.clone().setY(this.pos.y + 0.2), _v.set(rand(-1, 1), -2, rand(-1, 1)), 0.5, 0.4);
     this.pos.addScaledVector(this.vel, dt);
     if (this.ext.lengthSq() > 1e-4) { this.pos.addScaledVector(this.ext, dt); this.ext.multiplyScalar(Math.exp(-(this.onGround ? 4 : 1.5) * dt)); } else this.ext.set(0, 0, 0);
@@ -1594,7 +1619,7 @@ export class Fighter {
       this.world.audio.ice('form', 0.8, this.pos);
     }
     this.dodgeDur = this.dodgeKind === 'glide' ? 1.6 :   /* (21 Nov: the faster glide, shorter; was 2.0) */ this.dodgeKind === 'rocket' ? 0.95 : this.dodgeKind === 'arch' ? 1.0 : this.dodgeKind === 'flip' ? 0.95 : this.dodgeKind === 'side' ? 0.26 : this.dodgeKind === 'back' ? 0.3 : this.dodgeKind === 'circle' ? 0.42 : D.dur;
-    this.dodgeT = this.dodgeDur; this.dodgeCd = this.dodgeKind === 'glide' ? 0.3 : 0.42; this.invuln = this.dodgeKind === 'glide' ? 0.9 : (this.dodgeKind === 'rocket' || this.dodgeKind === 'arch') ? 0.35 : this.dodgeDur * (D.iframes || 0.75); this.en -= this.dodgeKind === 'glide' ? 9 : this.el === 'air' ? 6 : 10;   /* (21 Nov: Air's dodges cost less; the glide was 16, the flips 10) */
+    this.dodgeT = this.dodgeDur; this.dodgeCd = this.el === 'air' ? (this.dodgeKind === 'glide' ? 0.15 : 0.22) : this.dodgeKind === 'glide' ? 0.3 : 0.42;   /* (18 Dec, r74: Air dodges again sooner) */ this.invuln = this.dodgeKind === 'glide' ? 0.9 : (this.dodgeKind === 'rocket' || this.dodgeKind === 'arch') ? 0.35 : this.dodgeDur * (D.iframes || 0.75); this.en -= this.dodgeKind === 'glide' ? 9 : this.el === 'air' ? 6 : 10;   /* (21 Nov: Air's dodges cost less; the glide was 16, the flips 10) */
     this.action = null; this.tech = null; this.spinYaw = 0;
     this.world.fx.dust(this.pos, 5, 1.2);
     if (this.el === 'air') this.world.audio.gust(0.6, this.pos); else if (this.el === 'fire') this.world.audio.fireWhoosh(0.6, this.pos); else this.world.audio.dodge(0.7, this.pos);

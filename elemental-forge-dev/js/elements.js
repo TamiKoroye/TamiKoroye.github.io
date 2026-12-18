@@ -315,6 +315,11 @@ export class Bending {
       case 'air.blade1': this.air.blades(f, f.techSide); return;
       case 'air.blade2': this.air.blades(f, -f.techSide); return;
       case 'air.bomb': this.air.bomb(f); return;
+      case 'air.bombDraw': this.air.bombDraw(f); return;
+      case 'air.ball': this.air.ball(f); return;
+      case 'air.sphereSmash': this.air.ball(f, { big: true }); this.world.popup(f, 'SPHERE SMASH', true); return;
+      case 'air.ballStorm': this.air.ballStorm(f); return;
+      case 'air.updraft': this.air.updraft(f); return;
       case 'air.boomerang': this.air.boomerang(f, f.techSide); return;
       case 'air.suction': this.air.suction(f); return;
       case 'air.suffocate': this.air.suffocate(f); return;   // (21 Nov) the suffocation bubble
