@@ -178,7 +178,10 @@ for (let i = 0; i < 3; i++) { await press('btn-hand', 2); await stepN(16); }
 const fl = await P(); await shot('air-aerial-attack');
 check('HAND in flight strikes the rival below', fl.ohp < hp0 && fl.mob === 'fly', `rival hp ${hp0} -> ${fl.ohp}, still flying ${fl.mob === 'fly'}`);
 const left0 = await S(() => window.__EF.player.mob ? window.__EF.player.mob.fuel : 0);
-let endT = null; await run(200, (i, r) => { if (endT === null && r.mob !== 'fly') endT = i / 30; });
+// (18 Dec, r74) the user asked for Air to "stay and glide in the air longer": flight now lasts up to 18 s (was 10), so
+// the watch runs until the fuel left plus 1 s (it was a fixed 200 frames, 6.7 s, which only fitted the 10 s flight).
+// The check itself is unchanged: the flight must end within 0.2 s of the fuel running out, and he must land on his feet.
+let endT = null; await run(Math.max(200, Math.ceil((left0 + 1) * 30)), (i, r) => { if (endT === null && r.mob !== 'fly') endT = i / 30; });
 const land = await P();
 check('flight is limited in time and the airbender lands on their feet', endT !== null && endT <= left0 + 0.2 && land.onG && land.act !== 'down', `flight ended ${endT === null ? 'never' : endT.toFixed(1) + ' s'} after (fuel left ${left0.toFixed(1)} s), on ground ${land.onG}, action ${land.act}`);
 await fUp(7); await stepN(10);
