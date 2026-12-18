@@ -14,6 +14,66 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { TOON_RAMP, heroTemplate } from './hero.js';
 
+// (18 Dec, after the user's r70 review: "the waist appears almost the same width as a single thigh ... remove the
+// exaggerated hourglass") measured on the skinned vertices, unanimated: the ninja's waist is 25 cm wide against 38 cm
+// at the hips and 35 at the chest (0.65 of the hips; an athletic man is nearer 0.85-0.9), the horned figure's the same,
+// the armour and the suit 0.82. The pose did not cause it (the spine twists only 3 degrees a joint in the stance): the
+// models are built that way. Once per model, at rest, the trunk's outline is measured every 2 cm of height between the
+// hip joints and the lower chest (sideways, in front and behind, from the hips' vertical line); wherever it dips in
+// below a straight line from the hips to the ribs (times WAIST.side / WAIST.front / WAIST.back) the vertices at that
+// height are pushed out to it. Only the trunk moves; skin weights stay as they are, so every clip plays unchanged.
+export const WAIST = { on: true, side: 0.93, front: 0.92, back: 0.97 };
+const _wm = new THREE.Matrix4(), _ws = new THREE.Matrix4(), _wv = new THREE.Vector3();
+function fixWaist(meshes, B) {
+  if (!WAIST.on || !B.Hips || !B.Spine1 || !B.LeftUpLeg || !B.RightUpLeg || !B.LeftArm || !B.RightArm) return;
+  const P = (b) => b.getWorldPosition(new THREE.Vector3());
+  const hip = P(B.Hips), y0 = (P(B.LeftUpLeg).y + P(B.RightUpLeg).y) / 2, y1 = P(B.Spine1).y + (B.Spine2 ? (P(B.Spine2).y - P(B.Spine1).y) * 0.3 : 0);
+  const lat = P(B.LeftArm).sub(P(B.RightArm)); lat.y = 0; lat.normalize();
+  const fwd = new THREE.Vector3().crossVectors(lat, new THREE.Vector3(0, 1, 0)).normalize();
+  // forward: the side the toes point to
+  if (B.LeftToeBase && B.LeftFoot && P(B.LeftToeBase).sub(P(B.LeftFoot)).dot(fwd) < 0) fwd.negate();
+  const trunk = /^(Hips|Spine|Spine1|Spine2)$/;
+  const BIN = 0.02, nb = Math.max(4, Math.ceil((y1 - y0) / BIN)), prof = Array.from({ length: nb }, () => [0, 0, 0]);   // [half width, front, back]
+  const items = [];
+  for (const m of meshes) {
+    const g = m.geometry; if (g.userData.waistFixed) continue;
+    const pa = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = m.skeleton.bones; if (!si) continue;
+    const W = new THREE.Matrix4().multiplyMatrices(m.matrixWorld, m.bindMatrixInverse);
+    for (let i = 0; i < pa.count; i++) {
+      let bi = -1, bw = 0;
+      _ws.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      for (let c = 0; c < 4; c++) { const w = sw.getComponent(i, c); if (!w) continue; const b = bones[si.getComponent(i, c)]; if (w > bw) { bw = w; bi = c; }
+        _wm.multiplyMatrices(b.matrixWorld, m.skeleton.boneInverses[si.getComponent(i, c)]); for (let e = 0; e < 16; e++) _ws.elements[e] += _wm.elements[e] * w; }
+      const name = bones[si.getComponent(i, bi)].name.replace(/^mixamorig\d*:?/, '');
+      if (!trunk.test(name)) continue;
+      const M = new THREE.Matrix4().multiplyMatrices(W, _ws).multiply(m.bindMatrix);
+      const v = _wv.fromBufferAttribute(pa, i).applyMatrix4(M);
+      if (v.y < y0 - 0.06 || v.y > y1 + 0.06) continue;
+      const d = v.clone().sub(hip), x = d.dot(lat), z = d.dot(fwd);
+      items.push([pa, i, M, v.clone(), x, z, g]);
+      const k = Math.floor((v.y - y0) / BIN); if (k < 0 || k >= nb) continue;
+      const r = prof[k]; r[0] = Math.max(r[0], Math.abs(x)); r[1] = Math.max(r[1], z); r[2] = Math.max(r[2], -z);
+    }
+  }
+  if (!items.length) return;
+  // the straight lines from the hips (first bins) to the ribs (last bins), and the factor needed at each height
+  const ref = (j, a, b) => { let m = 0; for (let k = a; k < b; k++) m = Math.max(m, prof[k][j]); return m; };
+  const fac = [0, 1, 2].map(j => {
+    const lo = ref(j, 0, 2), hi = ref(j, nb - 2, nb), K = [WAIST.side, WAIST.front, WAIST.back][j];
+    const f = prof.map((r, k) => { const t = (k + 0.5) / nb, tg = (lo + (hi - lo) * t) * K; return r[j] > 0.01 ? Math.min(1.5, Math.max(1, tg / r[j])) : 1; });
+    return f.map((_, k) => { let a = 0, n = 0; for (let q = k - 2; q <= k + 2; q++) if (q >= 0 && q < nb) { a += f[q]; n++; } return a / n; });   // smoothed
+  });
+  const at = (j, y) => { const u = (y - y0) / BIN - 0.5; if (u <= -2 || u >= nb + 1) return 1; const k = Math.max(0, Math.min(nb - 1, Math.round(u))); const edge = u < 0 ? 1 + u / 2 : u > nb - 1 ? 1 - (u - nb + 1) / 2 : 1; return 1 + (fac[j][k] - 1) * Math.max(0, edge); };
+  const inv = new THREE.Matrix4();
+  for (const [pa, i, M, v, x, z] of items) {
+    const sx = at(0, v.y), sz = z >= 0 ? at(1, v.y) : at(2, v.y);
+    if (sx === 1 && sz === 1) continue;
+    const nv = v.clone().addScaledVector(lat, x * (sx - 1)).addScaledVector(fwd, z * (sz - 1));
+    nv.applyMatrix4(inv.copy(M).invert()); pa.setXYZ(i, nv.x, nv.y, nv.z);
+  }
+  for (const m of meshes) { const g = m.geometry; if (!g.userData.waistFixed) { g.userData.waistFixed = true; g.attributes.position.needsUpdate = true; g.computeBoundingSphere(); } }
+}
+
 // element -> character. The Unbound (all four) wears the horned figure, tinted crimson.
 export const OUTFIT_FOR = { fire: 'ninja', earth: 'armour', water: 'suit', air: 'horned', all: 'horned' };
 const BASE = { all: [1.0, 0.45, 0.4] };   // colour multiplier for a character worn by a second role (The Unbound: crimson)
@@ -102,7 +162,12 @@ const POSTURE_STANCES = new Set(['earth_fight', 'fire_idle']);
 // forward and the seat sticks out behind, and straightening the spine on its own left that fold where it was. In the
 // Earth/Fire stance the hips are raised by POSTURE.rise metres and each planted leg is re-bent to reach its ankle
 // where it stood (two-bone IK), so the thighs come nearer to upright and the fold at the seat opens out
-export const POSTURE = { rise: 0.07, knee: 0.3, rest: true };
+export const POSTURE = { rise: 0.07, knee: 0.3, rest: true, lean: 0.1, guard: true, drop: 0.16 };
+// (18 Dec, r71) Fire's guard: the authored stance holds both fists crowded against the face with the shoulders up by
+// the ears. In the stance itself (not the punches) the shoulders are lowered by POSTURE.drop radians and each arm is
+// solved (two-bone IK, elbow down and a little out) to a boxer's guard: the lead fist out in front at shoulder height,
+// the rear fist by the chin. The targets ride on the head, so the stance's bounce still moves them
+const GUARD = { lead: [0.40, -0.16, 0.05], rear: [0.17, -0.11, 0.09] };   // [forward, up, out to its own side] from the head, metres
 const _la = [new THREE.Vector3(), new THREE.Vector3()], _lq = [new THREE.Quaternion(), new THREE.Quaternion()], _lp = new THREE.Vector3();
 function rigQ(o, stop, out) { out.identity(); for (let x = o; x && x !== stop; x = x.parent) out.premultiply(x.quaternion); return out; }
 function rigP(o, stop, out) { o.updateWorldMatrix(true, false); out.setFromMatrixPosition(o.matrixWorld); if (stop) { stop.updateWorldMatrix(true, false); out.applyMatrix4(_m.copy(stop.matrixWorld).invert()); } return out; }
@@ -149,6 +214,7 @@ export class Outfit {
     };
     this.meshes = [];
     sc.traverse(o => { if (o.isSkinnedMesh) { o.material = Array.isArray(o.material) ? o.material.map(toon) : toon(o.material); o.castShadow = true; o.frustumCulled = false; this.meshes.push(o); } });
+    fixWaist(this.meshes, this.bones);
     this.outline(0.011 / s);
     // rest data and per-pair constant: K = mannequinRest^-1 * C * characterRest, with C turning the character bone's
     // rest direction onto the mannequin bone's
@@ -270,6 +336,7 @@ export class Outfit {
   update(f) {
     this.updatePose();
     this.posture(f);
+    this.guard(f);
     if (f.shockT > 0) this.shock(f);
   }
   // (16 Dec, after review: Lightning "should look like they are electrocuted") while the current runs through them the
@@ -304,7 +371,7 @@ export class Outfit {
       b.getWorldQuaternion(_pq); _pq.premultiply(R);
       b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_pq)); b.updateWorldMatrix(false, true);
     };
-    if (k >= 0.02 && POSTURE.rest) this.restTrunk(k);
+    if (k >= 0.02 && POSTURE.rest) this.restTrunk(k, f);
     else if (k >= 0.02) {
       // (16 Dec, after review of the r66 recording: "you have not fixed the back of Fire!") measured in the jab and the
       // cross, the pelvis pointed 20 degrees forward while the spine above it leaned 7 to 14 degrees back: the back
@@ -434,7 +501,7 @@ export class Outfit {
   // so its rest-pose up is vertical (keeping the way it faces), and Spine, Spine1, Spine2, Neck and Head take their
   // rest rotations, keeping only the twist about their own length from the animation (the chest still turns into the
   // jab and cross, the head still turns to the rival). The thighs keep their directions
-  restTrunk(k) {
+  restTrunk(k, f) {
     const B = this.bones, hips = B.Hips;
     const kids = [B.LeftUpLeg, B.RightUpLeg].filter(Boolean);
     kids.forEach((b, i) => b.getWorldQuaternion(_kq[i]));
@@ -449,7 +516,45 @@ export class Outfit {
       const tw = _pq2.set(0, d.y, 0, d.w); if (tw.lengthSq() < 1e-8) tw.identity(); else tw.normalize();   // its twist about the bone's length (+Y)
       _hq.copy(r).multiply(tw); b.quaternion.slerp(_hq, k); b.updateWorldMatrix(false, true);
     }
+    // a slight forward fighting lean (POSTURE.lean radians) spread over the three spine joints, the head kept level
+    if (f && POSTURE.lean) {
+      const fw = _pb.set(Math.sin(f.yaw), 0, Math.cos(f.yaw)), ax = _pc.crossVectors(_yUp, fw).normalize();
+      for (const b of [B.Spine, B.Spine1, B.Spine2]) { _pr.setFromAxisAngle(ax, POSTURE.lean * k / 3); this.turnW(b, _pr); }
+      if (B.Neck) { _pr.setFromAxisAngle(ax, -POSTURE.lean * k); this.turnW(B.Neck, _pr); }
+    }
     kids.forEach((b, i) => { b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_kq[i])); b.updateWorldMatrix(false, true); });
+  }
+  turnW(b, R) { b.getWorldQuaternion(_pq); _pq.premultiply(R); b.parent.getWorldQuaternion(_pq2); b.quaternion.copy(_pq2.invert().multiply(_pq)); b.updateWorldMatrix(false, true); }
+  // two-bone IK: a (upper) -> m (middle) -> e (end) reaching target t, the middle joint bent toward pole direction pl
+  ik2(a, m, e, t, pl, w) {
+    const A = a.getWorldPosition(new THREE.Vector3()), M = m.getWorldPosition(new THREE.Vector3()), E = e.getWorldPosition(new THREE.Vector3());
+    const l1 = A.distanceTo(M), l2 = M.distanceTo(E), ax = t.clone().sub(A), d = Math.min(ax.length(), (l1 + l2) * 0.999); ax.normalize();
+    const n = pl.clone().addScaledVector(ax, -pl.dot(ax)); if (n.lengthSq() < 1e-8) return; n.normalize();
+    const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+    const Mt = A.clone().addScaledVector(ax, x).addScaledVector(n, y);
+    _pr.setFromUnitVectors(M.clone().sub(A).normalize(), Mt.sub(A).normalize()); _pr.slerp(_qI, 1 - w); this.turnW(a, _pr);
+    const M2 = m.getWorldPosition(new THREE.Vector3()), E2 = e.getWorldPosition(new THREE.Vector3()), T2 = E2.clone().lerp(t, w);
+    _pr.setFromUnitVectors(E2.sub(M2).normalize(), T2.sub(M2).normalize()); this.turnW(m, _pr);
+  }
+  guard(f) {
+    const H = this.hero, B = this.bones;
+    const on = POSTURE.guard && f && f.el === 'fire' && POSTURE_STANCES.has(H.curName) && !f.dead && f.action !== 'down';
+    const w = this.guardW = (this.guardW || 0) + ((on ? 1 : 0) - (this.guardW || 0)) * 0.25;
+    if (w < 0.02 || !B.Head || !B.LeftArm || !B.RightArm) return;
+    const fw = new THREE.Vector3(Math.sin(f.yaw), 0, Math.cos(f.yaw)), rt = new THREE.Vector3(Math.cos(f.yaw), 0, -Math.sin(f.yaw));
+    // the lead side: the foot further forward
+    const lf = B.LeftFoot.getWorldPosition(new THREE.Vector3()).dot(fw), rf = B.RightFoot.getWorldPosition(new THREE.Vector3()).dot(fw);
+    const head = B.Head.getWorldPosition(new THREE.Vector3()), mid = B.Hips.getWorldPosition(new THREE.Vector3());
+    for (const s of ['Left', 'Right']) {
+      const sh = B[s + 'Shoulder'], up = B[s + 'Arm'], fa = B[s + 'ForeArm'], hd = B[s + 'Hand']; if (!up || !fa || !hd) continue;
+      const out = B[s + 'Arm'].getWorldPosition(new THREE.Vector3()).sub(mid); out.y = 0; out.normalize();
+      // shoulders down, away from the neck: the shoulder joint turned about the body's forward line
+      if (sh) { const tip = up.getWorldPosition(new THREE.Vector3()).sub(sh.getWorldPosition(new THREE.Vector3())); const ax = new THREE.Vector3().crossVectors(_yUp, tip).normalize(); _pr.setFromAxisAngle(ax, POSTURE.drop * w); this.turnW(sh, _pr); }
+      const g = (s === 'Left') === (lf > rf) ? GUARD.lead : GUARD.rear;
+      const t = head.clone().addScaledVector(fw, g[0]).addScaledVector(_yUp, g[1]).addScaledVector(out, g[2]);
+      const pole = new THREE.Vector3().addScaledVector(_yUp, -1).addScaledVector(out, 0.5);
+      this.ik2(up, fa, hd, t, pole, w);
+    }
   }
   standTall(f, k) {
     const B = this.bones, gy = f.pos.y, legs = [];
