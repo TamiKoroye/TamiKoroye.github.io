@@ -30,7 +30,7 @@ plausible and the colour map loaded. Review sheets from the 19 Dec run are in `d
 | Che_Kairo | 01 (replaces the earlier standalone upload; mesh data differs slightly) | pass | Che |
 | Amilcar_Daro | 01 | pass | Amílcar |
 | Patrice_Lumani | 01 | pass | Patrice |
-| Samora_Mavari | 01 | pass on the measurements, but the model has a **goat's head** (`docs/cast-review/heroes-2-and-creatures.jpg`). Held back on the stand-in until the owner confirms it is intended. | not placed |
+| Samora_Mavari | 01 | pass. The goat's head matches the approved reference sheet in pack 01 (`references/Samora_Mavari.png`), so it is canonical. | Samora in the night camp |
 | Roderic | 01 | pass | Roderic |
 | Vagral | 02 | pass; drawn at 3.23 m (brief 3.3 m) by `CAST_SIZE` in outfit.js. Colour map is plain grey. | not placed (needs the creature fighter: hit volumes, reach and camera at that size) |
 | Lesser_Werewolf | 02 | **fail**: toe bones 8 cm below the floor at idle (digitigrade feet). 2.06 m. Colour map is near-white. | not placed |
@@ -59,3 +59,21 @@ plausible and the colour map loaded. Review sheets from the 19 Dec run are in `d
   (`docs/cast-review/winged-feline-clips.jpg`): the Defeat clip sinks the body about 0.4 m below the floor, and the
   Walk and Run clips push the paws up to 17 cm under it.
 - Packs 06 to 10 (teeth, regions, capital, environment kit, props) are not integrated.
+
+## Beasts (pack 02 meshes, pack 05 feline)
+
+The pack 02 quadrupeds came with no clips. `tools/retarget-beast.py` transfers the original creature clips (Attack, Bite,
+Defeat, Hit, Idle, Leap, Roar, Run, Walk) from the earlier rigs onto the new skeletons, using the bone maps in
+`tools/beast-maps/`. Each frame's world-space change from the old rest pose is applied to the new rest pose, after
+lining up each bone's rest direction; the hips' travel is scaled by the ratio of hip heights. The meshes, skins and
+textures are not modified.
+
+| model | files | state |
+|---|---|---|
+| Armoured_Boar | `assets/beasts/` (mobile), `assets/beasts/hd/` | clips retargeted; walk, run, bite and roar look right. Defeat ends close to the rest pose (as the old clip did). |
+| River_Crocodilian | same | clips retargeted; plausible. Low poses dip about 0.5 m into the floor (the old rig did too). |
+| Highland_Rhino | same | clips retargeted; legs read stiffer than the boar's. Needs a closer look before use. |
+| Winged_Feline | same (pack 05, its own 9 clips) | supersedes pack 02. Colour map is grey as supplied; Defeat sinks about 0.4 m; paws 17 cm under the floor in walk and run. |
+| Vagral, Lesser_Werewolf | `assets/cast/` | humanoid skeletons, driven by the game's own clip library at 3.3 m and 2.1 m. |
+
+None of the beasts is placed in a scene yet.

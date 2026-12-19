@@ -1,0 +1,7 @@
+{ "hips": ["Hips", "hips"], "rename": ["Highland_Rhino_", "Highland_Rhino_"],
+  "bones": { "Hips": "hips", "Spine": "spine_04", "Head": "neck1", "Jaw": "jaw_01",
+    "Leg_Front_L": "frontLwr.R", "Shin_Front_L": "frontLeg.R_03", "Paw_Front_L": "frontHorselink.R",
+    "Leg_Front_R": "frontLwr.L", "Shin_Front_R": "frontLeg.L_03", "Paw_Front_R": "frontHorselink.L",
+    "Leg_Rear_L": "rearLwr.R", "Shin_Rear_L": "rearLeg.R_02", "Paw_Rear_L": "rearHorselink.R",
+    "Leg_Rear_R": "rearLwr.L", "Shin_Rear_R": "rearLeg.L_02", "Paw_Rear_R": "rearHorselink.L",
+    "Tail": "tail2", "Tailtip": "tail4" } }

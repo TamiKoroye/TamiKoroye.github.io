@@ -1,0 +1,7 @@
+{ "hips": ["Hips", "hips"], "rename": ["Armoured_Boar_", "Armoured_Boar_"],
+  "bones": { "Hips": "hips", "Spine": "spine_03", "Head": "neck_01",
+    "Leg_Front_L": "frontUpr.R", "Shin_Front_L": "frontLwr.R", "Paw_Front_L": "frontHorselink.R",
+    "Leg_Front_R": "frontUpr.L", "Shin_Front_R": "frontLwr.L", "Paw_Front_R": "frontHorselink.L",
+    "Leg_Rear_L": "rearUpr.R", "Shin_Rear_L": "rearLwr.R", "Paw_Rear_L": "rearHorselink.R",
+    "Leg_Rear_R": "rearUpr.L", "Shin_Rear_R": "rearLwr.L", "Paw_Rear_R": "rearHorselink.L",
+    "Tail": "tail_01", "Tailtip": "tail2" } }

@@ -22,7 +22,9 @@ const $ = (id) => document.getElementById(id);
 // strength, fill strength
 const LIGHT = {
   day:   { bg: 0xb8c2cf, fog: [55, 130], hemi: [0xf2f4ff, 0x9a8470, 1.15], sun: [0xfff3e2, 1.9], fill: 0.45 },
-  night: { bg: 0x161c2c, fog: [22, 70], hemi: [0x6a7cb0, 0x231f2a, 0.62], sun: [0x9fb2e0, 0.55], fill: 0.25 },
+  // (19 Dec) night raised: the story cast's textured models were near-black at the old 0.62 / 0.55 / 0.25. Still blue
+  // and dark around the edges (the fog and the sky colour are unchanged), but faces and clothes read by the fire.
+  night: { bg: 0x161c2c, fog: [22, 70], hemi: [0x8a9ccc, 0x3a3440, 1.05], sun: [0xb4c4ec, 0.95], fill: 0.5 },
   dawn:  { bg: 0xd6a47e, fog: [26, 85], hemi: [0xffd6b8, 0x6a5040, 0.95], sun: [0xffb478, 1.35], fill: 0.35 },
   storm: { bg: 0x3a404e, fog: [20, 62], hemi: [0x8893aa, 0x2c2a30, 0.72], sun: [0xaab3c8, 0.6], fill: 0.3 },
 };
@@ -259,6 +261,27 @@ export class Story {
   mesh(geo, color, x, y, z, ry = 0, emissive) {
     const o = new THREE.Mesh(geo, this.m(color, emissive)); o.position.set(x, y + this.gy(x, z), z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; this.props.add(o); return o;
   }
+  // (19 Dec) a dugout canoe: a hollowed hull (outer shell, darker floor inside, raised gunwales) lying on the water,
+  // heading ry. Returns the floor height, so someone can stand in it.
+  canoe(x, z, ry, color) {
+    const G = THREE, c = color || 0x5a3a22, y = Math.max(this.gy(x, z), -0.12);   // floats: never below the water surface (y 0.06) less its draught
+    const grp = new G.Group(); grp.position.set(x, y, z); grp.rotation.y = ry; this.props.add(grp);
+    const add = (geo, col, px, py, pz, sx = 1, sy = 1, sz = 1) => { const o = new G.Mesh(geo, this.m(col)); o.position.set(px, py, pz); o.scale.set(sx, sy, sz); o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
+    const hull = add(new G.CapsuleGeometry(0.42, 3.6, 4, 10), c, 0, 0.16, 0, 1, 0.5, 1); hull.rotation.x = Math.PI / 2;
+    hull.scale.set(1, 1, 0.55);
+    add(new G.BoxGeometry(0.6, 0.04, 3.4), 0x3a2414, 0, 0.36, 0);                 // the hollowed floor
+    for (const sx of [-0.4, 0.4]) add(new G.BoxGeometry(0.08, 0.1, 3.5), c, sx, 0.38, 0);   // gunwales
+    add(new G.BoxGeometry(0.62, 0.06, 0.22), 0x6a4a2c, 0, 0.4, 1.1);             // a thwart to sit on
+    const paddle = add(new G.BoxGeometry(0.05, 0.05, 1.6), 0x7a5a38, 0.25, 0.42, -0.6); paddle.rotation.y = 0.15;
+    return y + 0.38;
+  }
+  // put the player into a canoe at [x, z], heading ry, standing on its floor
+  embark([x, z, ry]) {
+    const top = this.canoe(x, z, ry, 0x5a3a22), P = this.ctx.player;
+    const col = { kind: 'b', x, z, hx: 0.42, hz: 0.42, top, walk: true, story: true };
+    this.world.arena.colliders.push(col); this.colliders.push(col);
+    P.reset(x, z, ry); P.pos.y = top; P.groundY = top; P.vel.set(0, 0, 0); this.ctx.snap();
+  }
   solid(x, z, hx, hz, top, ry = 0, mesh) {
     // box collider (turned by the prop's heading: the box is widened to cover the turned footprint)
     const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry));
@@ -327,12 +350,14 @@ export class Story {
       for (let k = 0; k < 6; k++) { const ra = k * 1.05 + ry, r = this.mesh(new G.CylinderGeometry(0.05, 0.08, 2.0, 4), 0x4a3a2a, x + Math.cos(ra) * 0.6, 0.75, z + Math.sin(ra) * 0.6); r.rotation.set(Math.sin(ra) * 0.6, 0, -Math.cos(ra) * 0.6); }
       for (let k = 0; k < 3; k++) { const cr = this.mesh(new G.IcosahedronGeometry(1.6 * a, 0), k % 2 ? 0x3f5a2c : 0x4c6a34, x + Math.cos(k * 2.1 + ry) * 1.1, H + 1.1 + k * 0.3, z + Math.sin(k * 2.1 + ry) * 1.1); cr.scale.y = 0.7; }
       this.solid(x, z, 0.7, 0.7, H + 2);
-    } else if (kind === 'canoe') {
-      const o = this.mesh(new G.CapsuleGeometry(0.42, 3.6, 4, 8), b || 0x5a3a22, x, 0.12, z, ry); o.rotation.set(Math.PI / 2, 0, ry); o.scale.set(1, 1, 0.55);
+    } else if (kind === 'canoe') { this.canoe(x, z, ry, b);
     } else if (kind === 'pier') {
       // a walkway of planks on posts over the water: you can walk along it
-      const L = a, o = this.mesh(new G.BoxGeometry(1.8, 0.16, L), 0x7a5a38, x, 0.42, z, ry);
-      for (let t = -L / 2 + 0.5; t < L / 2; t += 2) for (const s of [-0.8, 0.8]) this.mesh(new G.CylinderGeometry(0.08, 0.08, 1.0, 5), 0x4a3624, x + Math.cos(ry) * s + Math.sin(ry) * t, 0.0, z - Math.sin(ry) * s + Math.cos(ry) * t);
+      // (19 Dec) deck and posts are placed at absolute heights: this.mesh adds the ground height, which over a channel
+      // is the river bed, so the deck used to sit under the water with only the post tops showing
+      const L = a, o = this.mesh(new G.BoxGeometry(1.8, 0.16, L), 0x7a5a38, x, 0.42 - this.gy(x, z), z, ry);
+      for (let t = -L / 2 + 0.5; t < L / 2; t += 2) for (const s of [-0.8, 0.8]) { const px = x + Math.cos(ry) * s + Math.sin(ry) * t, pz = z - Math.sin(ry) * s + Math.cos(ry) * t, bed = Math.min(this.gy(px, pz), 0) - 0.3, h = 0.5 - bed;
+        this.mesh(new G.CylinderGeometry(0.08, 0.08, h, 5), 0x4a3624, px, bed + h / 2 - this.gy(px, pz), pz); }
       const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry));
       this.world.arena.colliders.push({ kind: 'b', x, z, hx: 0.9 * c + L / 2 * sn, hz: 0.9 * sn + L / 2 * c, top: 0.5, walk: true, story: true, mesh: o });
     } else if (kind === 'stall') {
@@ -377,6 +402,7 @@ export class Story {
       }
       if (L.set) this.flags[L.set] = true;
       if (L.clue) this.addClue(L.clue);
+      if (L.embark) this.embark(L.embark);
       if (L.if !== undefined) { const ok = Array.isArray(L.if) ? L.if.every(k => this.has(k)) : this.has(L.if); Q.unshift(...((ok ? L.then : L.else) || [])); }
       if (L.choice) {
         this.full = null; const box = D.querySelector('.choices');

@@ -1,0 +1,6 @@
+{ "hips": ["Hips", "mixamorig:Hips"], "rename": ["Lesser_Werewolf_", "Lesser_Werewolf_"],
+  "bones": { "Hips": "mixamorig:Hips", "Spine": "mixamorig:Spine1", "Head": "mixamorig:Head",
+    "Arm_L": "mixamorig:RightArm", "Forearm_L": "mixamorig:RightForeArm", "Hand_L": "mixamorig:RightHand",
+    "Arm_R": "mixamorig:LeftArm", "Forearm_R": "mixamorig:LeftForeArm", "Hand_R": "mixamorig:LeftHand",
+    "Thigh_L": "mixamorig:RightUpLeg", "Shin_L": "mixamorig:RightLeg", "Paw_L": "mixamorig:RightFoot",
+    "Thigh_R": "mixamorig:LeftUpLeg", "Shin_R": "mixamorig:LeftLeg", "Paw_R": "mixamorig:LeftFoot" } }

@@ -1,0 +1,7 @@
+{ "hips": ["Hips", "joint_02"], "rename": ["River_Crocodilian_", "River_Crocodilian_"],
+  "bones": { "Hips": "joint_02", "Spine": "joint_13", "Head": "joint_47",
+    "Leg_Front_L": "joint_36", "Shin_Front_L": "joint_35", "Paw_Front_L": "joint_34",
+    "Leg_Front_R": "joint_41", "Shin_Front_R": "joint_40", "Paw_Front_R": "joint_39",
+    "Leg_Rear_L": "joint_10", "Shin_Rear_L": "joint_09", "Paw_Rear_L": "joint_08",
+    "Leg_Rear_R": "joint_06", "Shin_Rear_R": "joint_05", "Paw_Rear_R": "joint_04",
+    "Tail": "joint_21", "Tailtip": "joint_18" } }

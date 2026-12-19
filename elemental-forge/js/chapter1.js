@@ -21,8 +21,7 @@ const cast = {
   che:     { name: 'Che Kairo', short: 'CHE', el: 'fire', outfit: 'Che_Kairo', color: '#ff9a6a', role: 'Firebender and physician' },
   amilcar: { name: 'Amílcar Daro', short: 'AMÍLCAR', el: 'water', outfit: 'Amilcar_Daro', color: '#8ac8f0', role: 'Waterbender, born on these rivers' },
   patrice: { name: 'Patrice Lumani', short: 'PATRICE', el: 'earth', outfit: 'Patrice_Lumani', color: '#d6b07a', role: 'Earthbender, the one who makes the speeches' },
-  // samora: the supplied model (pack 01) has a goat's head; held back on the stand-in until the owner confirms it
-  samora:  { name: 'Samora Mavari', short: 'SAMORA', el: 'air', color: '#cfe3f0', role: 'Airbender from the highlands, the planner' },
+  samora:  { name: 'Samora Mavari', short: 'SAMORA', el: 'air', outfit: 'Samora_Mavari', color: '#cfe3f0', role: 'Airbender from the highlands, the planner' },
   roderic: { name: 'Roderic Baradan', short: 'RODERIC', el: 'unbent', outfit: 'Roderic', color: '#d7b36a', bulk: 1.1 },
   courier: { name: 'The Courier', short: 'COURIER', el: 'unbent', outfit: 'water', tint: true, color: '#9fc7a8' },
   soldierW:{ name: 'Imperial river guard', short: 'RIVER GUARD', el: 'water', outfit: 'Imperial_Elemental', color: '#d06a4a' },
@@ -215,6 +214,7 @@ const beats = [
       ['narr', 'Mister Holm\'s table is empty. He seems to have left in a hurry, by a boat that was waiting for him.'] ], gone: true },
   { type: 'explore', objective: 'Take the old channel south, toward the deep creeks.',
     spots: [ { id: 'leave2', at: [20, -10], name: 'THE OLD CHANNEL', label: 'TRAVEL', r: 3.5, lines: [
+      { embark: [22, -11.6, Math.PI / 2] },
       ['narr', 'Amílcar takes a canoe from the jetty and goes south by the old channel, where the mangroves grow so close that they meet overhead. His road goes on in a later chapter.'],
       ['narr', 'Far to the west, on another road, Patrice Lumani has reached the edge of the Delta.'] ] } ],
     done: { all: ['leave2'] } },
