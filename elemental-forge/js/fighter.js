@@ -126,7 +126,7 @@ export class Fighter {
   wearOutfit(role) {
     this.wantOutfit = role;
     if (!this.hero || (typeof window !== 'undefined' && window.__noOutfit)) return;
-    const name = OUTFIT_FOR[role]; if (!name) return;
+    const name = OUTFIT_FOR[role] || role; if (!name) return;
     if (this.outfit && this.outfit.role === role) return;
     if (!outfitReady(name)) { loadOutfit(name).then(g => { if (g && this.wantOutfit === role) this.wearOutfit(role); }); return; }
     this._outfits = this._outfits || {};

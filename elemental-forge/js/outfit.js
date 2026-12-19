@@ -188,7 +188,7 @@ function mannequinRest() {
 export class Outfit {
   // hero: the (hidden) mannequin to copy from; role: element key ('fire' ... or 'all')
   constructor(hero, role, emissive) {
-    const name = OUTFIT_FOR[role], g = ready[name];
+    const name = OUTFIT_FOR[role] || role, g = ready[name];
     this.hero = hero; this.role = role; this.name = name;
     const R = mannequinRest();
     this.root = new THREE.Group(); this.root.name = 'outfit-' + name;
@@ -254,10 +254,16 @@ export class Outfit {
     for (const k of Object.keys(this.alias)) this.alias[k] = this.bones[this.alias[k]];
     this.setVisible(true);
   }
-  tint(on) { const b = BASE[this.role] || [1, 1, 1], k = on ? [0.62, 0.68, 0.82] : [1, 1, 1]; for (const m of this.meshes) for (const t of [].concat(m.material)) t.color.setRGB(b[0] * k[0], b[1] * k[1], b[2] * k[2]); }
+  // (19 Dec) multiplies each material's own colour: the Part One cast are coloured by material, not by texture, and
+  // setting the colour outright turned them white
+  tint(on) { const b = BASE[this.role] || [1, 1, 1], k = on ? [0.62, 0.68, 0.82] : [1, 1, 1]; for (const m of this.meshes) for (const t of [].concat(m.material)) { if (!t.userData.c0) t.userData.c0 = t.color.clone(); t.color.copy(t.userData.c0).multiply(new THREE.Color(b[0] * k[0], b[1] * k[1], b[2] * k[2])); } }
   outline(off) {
     const mat = new THREE.MeshBasicMaterial({ color: 0x1a1012, side: THREE.BackSide });
     mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>\n  transformed += normalize(objectNormal) * ${off.toFixed(4)};`); };
+    // (19 Dec) three.js caches compiled shaders by the text of onBeforeCompile, which is the same for every outfit, so
+    // the first outfit's offset was used for all of them. The Mixamo downloads are in centimetres (offset about 1.1) and
+    // the Part One cast is in metres (about 0.011): their outlines were pushed a metre out and drawn as dark shards.
+    mat.customProgramCacheKey = () => 'outline' + off.toFixed(4);
     for (const m of [...this.meshes]) {
       if (m.material.transparent) continue;
       const o = new THREE.SkinnedMesh(m.geometry, mat); o.bind(m.skeleton, m.bindMatrix); o.frustumCulled = false; o.name = 'outline';
