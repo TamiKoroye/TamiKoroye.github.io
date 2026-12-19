@@ -78,6 +78,19 @@ function fixWaist(meshes, B) {
 export const OUTFIT_FOR = { fire: 'ninja', earth: 'armour', water: 'suit', air: 'horned', all: 'horned', unbent: 'suit' };   // (r75: the Unbent wear the suit until the story cast's models arrive)
 const BASE = { all: [1.0, 0.45, 0.4] };   // colour multiplier for a character worn by a second role (The Unbound: crimson)
 const loading = {}, ready = {};
+// (19 Dec) story cast models approved for import, supplied by the project owner as binary glTF on the Mixamo skeleton
+// with their own colour, normal and roughness maps. Outfit name -> file. They wear the game's own animation exactly as
+// the Mixamo outfits above do. Add a name here only once its model has been approved.
+// Two copies of each: assets/cast/hd/ holds the files exactly as supplied (2048 px maps); assets/cast/ holds the mobile
+// copies made by tools/shrink-glb.py (1024 px maps, everything else byte-identical, checked by tools/verify-glb-pair.py).
+// Phones and tablets load the mobile copy; a desktop browser, or any device with ?hd in the address, loads the original.
+const CAST_HD = (() => { try { const q = new URLSearchParams(location.search); if (q.has('hd')) return q.get('hd') !== '0';
+  return matchMedia('(pointer: fine)').matches && !/Mobi|Android|iPad|iPhone/i.test(navigator.userAgent); } catch (e) { return false; } })();
+export const CAST = {};
+// models that are not human-sized: height as a multiple of the mannequin's (Vagral 3.3 m, lesser werewolf 2.1 m, per
+// the Part One brief). Everyone else is drawn exactly the mannequin's height.
+const CAST_SIZE = { Vagral: 3.3 / 1.75, Lesser_Werewolf: 2.1 / 1.75 };
+for (const n of ['Amilcar_Daro', 'Beast_Priest', 'Che_Kairo', 'Devoted_Monk', 'Elemental_Shadow', 'Fidel_Arashi', 'Imperial_Beast_Handler', 'Imperial_Captain', 'Imperial_Elemental', 'Imperial_Gunsman', 'Imperial_Heavy', 'Imperial_Lancer', 'Imperial_Swordsman', 'Lesser_Werewolf', 'Patrice_Lumani', 'Pilgrim', 'Roderic', 'Samora_Mavari', 'Unbent_Elite', 'Vagabond_Scout', 'Vagabond_Swordsman', 'Vagral', 'Villager']) CAST[n] = new URL(`../assets/cast/${CAST_HD ? 'hd/' : ''}${n}.glb`, import.meta.url).href;
 
 // a character model and the native clips (both are needed before it is worn)
 export function loadOutfit(name) {
@@ -85,10 +98,14 @@ export function loadOutfit(name) {
 }
 function loadModel(name) {
   if (!loading[name]) loading[name] = (async () => {
-    const mod = await import(`../assets/characters/${name}.glb.js`);
-    const bin = atob(mod.default), bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const g = await new GLTFLoader().parseAsync(bytes.buffer, '');
+    let g;
+    if (CAST[name]) g = await new GLTFLoader().loadAsync(CAST[name]);
+    else {
+      const mod = await import(`../assets/characters/${name}.glb.js`);
+      const bin = atob(mod.default), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      g = await new GLTFLoader().parseAsync(bytes.buffer, '');
+    }
     ready[name] = g; return g;
   })().catch(e => { console.warn('outfit ' + name + ' failed: ' + (e && e.message || e)); loading[name] = null; return null; });
   return loading[name];
@@ -197,7 +214,7 @@ export class Outfit {
     // size: as tall as the mannequin, standing on the same floor
     sc.updateMatrixWorld(true);
     const box = new THREE.Box3(); sc.traverse(o => { if (o.isSkinnedMesh) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
-    const s = R.h / (box.max.y - box.min.y);
+    const s = R.h * (CAST_SIZE[name] || 1) / (box.max.y - box.min.y);
     this.root.scale.setScalar(s); this.root.position.y = R.minY - box.min.y * s;
     hero.scene.add(this.root); hero.scene.updateMatrixWorld(true);
     // facing: both bodies should have their left arm on the same side; if not, turn the character round
@@ -208,7 +225,7 @@ export class Outfit {
     const mats = new Map();
     const toon = (m) => {
       if (mats.has(m)) return mats.get(m);
-      const t = new THREE.MeshToonMaterial({ map: m.map, color: m.color.clone(), gradientMap: TOON_RAMP, transparent: m.transparent, alphaTest: m.alphaTest, side: m.transparent ? THREE.DoubleSide : THREE.FrontSide });
+      const t = new THREE.MeshToonMaterial({ map: m.map, normalMap: m.normalMap || null, color: m.color.clone(), gradientMap: TOON_RAMP, transparent: m.transparent, alphaTest: m.alphaTest, side: m.transparent ? THREE.DoubleSide : THREE.FrontSide });
       t.emissive = emissive;
       mats.set(m, t); return t;
     };

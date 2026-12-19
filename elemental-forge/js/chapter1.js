@@ -11,30 +11,32 @@
 // explore (people to talk to, things to examine, a way onward; clues go in the journal), fight (foe or foes in turn;
 // rule: ko, yield, survive), move (people come and go), end.
 //
-// Cast: el sets the stand-in's stance and model until the story cast's own models arrive; outfit picks one of the four
-// existing characters instead (fire: hooded, earth: armour, water: suit, air: horned). Roderic has no element given in
+// Cast: el sets the fighting stance. outfit picks the model: one of the story cast models in outfit.js CAST (19 Dec,
+// supplied by the project owner; worn untinted so their own textures show), or else one of the four arena characters
+// (fire: hooded, earth: armour, water: suit, air: horned), tinted, for roles that have no model of their own yet. Roderic has no element given in
 // the lore, so his is only a look.
 
 const cast = {
-  fidel:   { name: 'Fidel Arashi', short: 'FIDEL', el: 'unbent', color: '#e8c98a', role: 'No bending. Fights with fists, feet and his head' },
-  che:     { name: 'Che Kairo', short: 'CHE', el: 'fire', color: '#ff9a6a', role: 'Firebender and physician' },
-  amilcar: { name: 'Amílcar Daro', short: 'AMÍLCAR', el: 'water', tint: true, color: '#8ac8f0', role: 'Waterbender, born on these rivers' },
-  patrice: { name: 'Patrice Lumani', short: 'PATRICE', el: 'earth', color: '#d6b07a', role: 'Earthbender, the one who makes the speeches' },
+  fidel:   { name: 'Fidel Arashi', short: 'FIDEL', el: 'unbent', outfit: 'Fidel_Arashi', color: '#e8c98a', role: 'No bending. Fights with fists, feet and his head' },
+  che:     { name: 'Che Kairo', short: 'CHE', el: 'fire', outfit: 'Che_Kairo', color: '#ff9a6a', role: 'Firebender and physician' },
+  amilcar: { name: 'Amílcar Daro', short: 'AMÍLCAR', el: 'water', outfit: 'Amilcar_Daro', color: '#8ac8f0', role: 'Waterbender, born on these rivers' },
+  patrice: { name: 'Patrice Lumani', short: 'PATRICE', el: 'earth', outfit: 'Patrice_Lumani', color: '#d6b07a', role: 'Earthbender, the one who makes the speeches' },
+  // samora: the supplied model (pack 01) has a goat's head; held back on the stand-in until the owner confirms it
   samora:  { name: 'Samora Mavari', short: 'SAMORA', el: 'air', color: '#cfe3f0', role: 'Airbender from the highlands, the planner' },
-  roderic: { name: 'Roderic Baradan', short: 'RODERIC', el: 'unbent', outfit: 'earth', tint: true, color: '#d7b36a', bulk: 1.1 },
+  roderic: { name: 'Roderic Baradan', short: 'RODERIC', el: 'unbent', outfit: 'Roderic', color: '#d7b36a', bulk: 1.1 },
   courier: { name: 'The Courier', short: 'COURIER', el: 'unbent', outfit: 'water', tint: true, color: '#9fc7a8' },
-  soldierW:{ name: 'Imperial river guard', short: 'RIVER GUARD', el: 'water', tint: true, color: '#d06a4a' },
-  soldierF:{ name: 'Imperial river guard', short: 'RIVER GUARD', el: 'fire', tint: true, color: '#d06a4a' },
-  elder:   { name: 'Elder Tamuno', short: 'TAMUNO', el: 'unbent', outfit: 'earth', tint: true, color: '#c9bfae' },
-  preacher:{ name: 'Preacher Ayemi', short: 'AYEMI', el: 'unbent', outfit: 'air', tint: true, color: '#e6d6a8' },
-  carver:  { name: 'Ibi the mask carver', short: 'IBI', el: 'unbent', tint: true, color: '#c9bfae' },
+  soldierW:{ name: 'Imperial river guard', short: 'RIVER GUARD', el: 'water', outfit: 'Imperial_Elemental', color: '#d06a4a' },
+  soldierF:{ name: 'Imperial river guard', short: 'RIVER GUARD', el: 'fire', outfit: 'Imperial_Elemental', color: '#d06a4a' },
+  elder:   { name: 'Elder Tamuno', short: 'TAMUNO', el: 'unbent', outfit: 'Villager', color: '#c9bfae' },
+  preacher:{ name: 'Preacher Ayemi', short: 'AYEMI', el: 'unbent', outfit: 'Devoted_Monk', color: '#e6d6a8' },
+  carver:  { name: 'Ibi the mask carver', short: 'IBI', el: 'unbent', outfit: 'Villager', color: '#c9bfae' },
   trader:  { name: 'Mister Holm, trader', short: 'HOLM', el: 'unbent', outfit: 'water', tint: true, color: '#9fc7a8' },
-  pirate:  { name: 'Creek raider', short: 'RAIDER', el: 'unbent', outfit: 'fire', tint: true, color: '#d06a4a' },
-  pirateB: { name: 'Osa of the Black Canoe', short: 'OSA', el: 'water', outfit: 'earth', tint: true, color: '#d06a4a' },
-  pilgrim: { name: 'A pilgrim', short: 'PILGRIM', el: 'unbent', outfit: 'air', tint: true, color: '#e6d6a8' },
-  sentry:  { name: 'A tired sentry', short: 'SENTRY', el: 'unbent', outfit: 'earth', tint: true, color: '#c9bfae' },
-  devotee: { name: 'Devotee of the Oyin', short: 'DEVOTEE', el: 'fire', color: '#ffcf6a' },
-  captain: { name: 'Captain Ebidou of the Reed Gate', short: 'CAPT. EBIDOU', el: 'earth', tint: true, color: '#d06a4a', bulk: 1.1 },
+  pirate:  { name: 'Creek raider', short: 'RAIDER', el: 'unbent', outfit: 'Vagabond_Scout', color: '#d06a4a' },
+  pirateB: { name: 'Osa of the Black Canoe', short: 'OSA', el: 'water', outfit: 'Vagabond_Swordsman', color: '#d06a4a' },
+  pilgrim: { name: 'A pilgrim', short: 'PILGRIM', el: 'unbent', outfit: 'Pilgrim', color: '#e6d6a8' },
+  sentry:  { name: 'A tired sentry', short: 'SENTRY', el: 'unbent', outfit: 'Imperial_Swordsman', color: '#c9bfae' },
+  devotee: { name: 'Devotee of the Oyin', short: 'DEVOTEE', el: 'fire', outfit: 'Devoted_Monk', color: '#ffcf6a' },
+  captain: { name: 'Captain Ebidou of the Reed Gate', short: 'CAPT. EBIDOU', el: 'earth', outfit: 'Imperial_Captain', color: '#d06a4a', bulk: 1.1 },
 };
 
 const clues = {
