@@ -126,7 +126,7 @@ export class Fighter {
   wearOutfit(role) {
     this.wantOutfit = role;
     if (!this.hero || (typeof window !== 'undefined' && window.__noOutfit)) return;
-    const name = OUTFIT_FOR[role]; if (!name) return;
+    const name = OUTFIT_FOR[role] || role; if (!name) return;
     if (this.outfit && this.outfit.role === role) return;
     if (!outfitReady(name)) { loadOutfit(name).then(g => { if (g && this.wantOutfit === role) this.wearOutfit(role); }); return; }
     this._outfits = this._outfits || {};
@@ -732,7 +732,7 @@ export class Fighter {
           if (this.el === 'air' && !this.holding && this.handHoldT > 0.3 && (ready || barr) && !this.onGround && this.pos.y - this.groundY > 1.2 && st.tech.skyHammer && this.en >= st.tech.skyHammer.cost && !this.guarding && !this.reacting()) {
             this.handHoldT = -1; this.barrageN = 0; this.startTech(st.tech.skyHammer, 1, true); this.vel.y = Math.max(this.vel.y, 3);
           } else
-          if (!this.holding && this.handHoldT > 0.3 && ready && !this.guarding && !this.reacting()) {
+          if (!this.holding && this.handHoldT > 0.3 && ready && !this.guarding && !this.reacting() && this.el !== 'unbent') {
             this.holding = true; this.holdPh = 0; this.action = null; this.tech = null; B.holdStart(this);
           }
         }
@@ -781,7 +781,7 @@ export class Fighter {
           if (this.el === 'fire' && st.tech.stomp && this.onGround && !this.mob && this.legHoldT > 0.3 && !this.charging && !this.guarding && !this.reacting() && (!this.action || this.action === 'land' || (this.action === 'tech' && this.tech !== st.tech.stomp && this.actionU < kev))) {
             this.legHoldT = -1; this.bikePend = false; this.action = null; this.tech = null; this.startTech(st.tech.stomp, 1);
           }
-          else if (!this.charging && this.legHoldT > 0.38 && kickDone && !this.guarding && !this.reacting()) { this.charging = true; this.chargeT = 0; this.action = null; this.tech = null; }
+          else if (!this.charging && this.legHoldT > 0.38 && kickDone && !this.guarding && !this.reacting() && this.el !== 'unbent') { this.charging = true; this.chargeT = 0; this.action = null; this.tech = null; }
         }
       }
       if (this.charging) {
@@ -797,7 +797,7 @@ export class Fighter {
       if (inp.guard && !this.guarding && this.guardCd <= 0 && this.en > 5 && !this.charging && (this.free('guard') || this.action === 'tech')) {
         if (this.action && !(this.A && this.A.soft)) { this.action = null; this.tech = null; }
         this.endHold();
-        this.guarding = true; this.guardT = 0; B.guardStart(this);
+        this.guarding = true; this.guardT = 0; if (this.el !== 'unbent') B.guardStart(this);   // (r75) the Unbent block raises no element defence (combat.js)
       }
     }
     if (this.guarding && (!inp.guard || this.dead || this.en <= 0 || this.stunT > 0 || this.reacting() || restrained)) {
@@ -1209,6 +1209,7 @@ export class Fighter {
   // ------------------------------------------------------------ elemental mobility
   startMob() {
     const el = this.el, w = this.world, sp = Math.hypot(this.vel.x, this.vel.z);
+    if (el === 'unbent') return;   // (r75) no bending ride for a non-bender
     if (el === 'air') {
       this.mob = { kind: 'fly', el, t: 0, fuel: MOBILITY.fly.duration };
       this.vel.y = Math.max(this.vel.y, MOBILITY.fly.takeoff); this.onGround = false; this.dodgeT = 0;

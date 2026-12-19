@@ -693,3 +693,40 @@ STYLES.earth.tech.lavaRift = T({ name: 'Lava Rift', clip: 'earth_stomp', dur: 1.
 // (14 Dec brief, Air from the Flow Elements reference) Crescent Boomerang: LEG tapped with the rival 4.5 to 7 m away,
 // a crescent kick that throws a curving blade of wind out and back (air.js boomerang)
 STYLES.air.tech.boomerang = T({ name: 'Crescent Boomerang', clip: 'air_crescent', dur: 0.55, cost: 12, cancel: 0.75, move: 0.5, keys: K0, events: [[0.45, 'air.boomerang']] });
+
+// (18 Dec, r75, story mode) The Unbent: a fighter with no bending (Fidel Arashi, the Unbent guards). Defined last, after
+// every loop above that adds element techniques, so none of those touch it. Fists and feet only: each strike lands
+// harder than a bender's plain strike (the bender's throws fire or stone with it, this one has only the blow), GUARD is
+// a forearm block with no element defence (combat.js), and SPECIAL is a leaping knee that closes distance. HAND held
+// and LEG held do not start bending holds or charges (fighter.js). The clips are the existing captured strikes; the
+// character models and animations for the story cast come later from the owner.
+const unbent = {
+  key: 'unbent', name: 'Unbent', art: 'Unbent', color: 0xb8a98a, sash: 0x2b2b2b,
+  stance: fireStance,
+  loco: { ...fire.loco, walk: fire.loco.walk, run: fire.loco.run * 1.04, sprint: fire.loco.sprint * 1.04 },
+  jump: { v: 9.0, air: 0 },
+  dodge: { kind: 'roll', dur: 0.36, speed: 15, iframes: 0.8 },
+  labels: { hand: 'STRIKE', leg: 'KICK', guard: 'BLOCK', special: 'FLYING KNEE' },
+  tempo: 1.2,
+  tech: {
+    hand: T({ name: 'Strike', clip: ['fire_jab', 'fire_punch', 'earth_punch'], dur: 0.4, cost: 4, cancel: 0.66, upper: true, move: 1.6, lunge: 5.5, fadeIn: 0.07,
+      active: { from: 0.28, to: 0.5, dmg: 8, range: 1.9, arc: 0.4, knock: 2.5, level: 0 }, keys: fire.tech.hand.keys }),
+    leg: [
+      T({ name: 'Round Kick', clip: ['fire_round', 'round_kick2'], dur: 0.46, cost: 7, cancel: 0.65, move: 1.0, lunge: 6,
+        active: { from: 0.38, to: 0.55, dmg: 11, range: 2.2, arc: 0.35, knock: 5, level: 1 }, keys: K0 }),
+      T({ name: 'Spinning Back Kick', clip: 'fire_spinback', dur: 0.56, cost: 9, cancel: 0.72, move: 1.5, lunge: 4,
+        active: { from: 0.3, to: 0.62, dmg: 13, range: 2.3, arc: -1.1, knock: 7, level: 1 }, keys: K0 }),
+      T({ name: 'Knee', clip: 'knee_strike', dur: 0.45, cost: 8, cancel: 0.7, move: 1.5, lunge: 6,
+        active: { from: 0.4, to: 0.6, dmg: 12, range: 1.9, arc: 0.3, knock: 8, level: 1 }, keys: K0 }),
+    ],
+    legMove: T({ name: 'Running Kick', clip: 'move_kick', travels: true, dur: 0.55, cost: 7, cancel: 0.7, move: 4.6, lunge: 3,
+      active: { from: 0.4, to: 0.58, dmg: 11, range: 2.3, arc: 0.45, knock: 6, level: 1 }, keys: K0 }),
+    charged: T({ name: 'Heavy Spinning Kick', clip: 'fire_spinback', dur: 0.72, cost: 14, cancel: 0.82, move: 3, lunge: 6,
+      active: { from: 0.35, to: 0.62, dmg: 15, range: 2.4, arc: -1.1, knock: 9, level: 2 }, keys: K0 }),
+    roll: T({ name: 'Roll', clip: 'roll_dive', clipSpeed: 2.7, dur: 0.6, cost: 5, cancel: 0.8, move: 6, keys: K0 }),
+    guard: fire.tech.guard,
+    special: T({ name: 'Flying Knee', clip: 'jump_kick', clipSpeed: 1.6, dur: 0.6, cost: 18, cancel: 0.8, move: 3, lunge: 11,
+      active: { from: 0.35, to: 0.62, dmg: 17, range: 2.3, arc: 0.4, knock: 10, level: 2 }, keys: K0 }),
+  },
+};
+STYLES.unbent = unbent;

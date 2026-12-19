@@ -246,6 +246,7 @@ export class Bending {
 
   // ================================================================== technique events
   event(f, name, tech) {
+    if (f.el === 'unbent' || !name) return;   // (r75) a non-bender's strikes carry no bending
     const w = this.world, s = f.techSide || 1, aim = f.input.aimPoint;
     const hand = this.handPoint(f, -s), foot = this.footPoint(f, s);
     // (6 Dec) every Air kick wraps the body in a band of spinning wind

@@ -560,7 +560,7 @@ export class Hero {
   chooseHands(f) {
     const el = f.el, T = f.action === 'tech' ? f.tech : null, st = f.style && f.style.tech;
     if (f.dead || f.action === 'down' || f.action === 'getup' || f.action === 'hit' || f.action === 'stagger') return ['relax', 'relax'];
-    const base = { earth: 'fist', fire: 'fist', water: 'flow', air: 'palm' }[el] || 'relax';
+    const base = { earth: 'fist', fire: 'fist', water: 'flow', air: 'palm', unbent: 'fist' }[el] || 'relax';
     if (f.holding) return el === 'earth' ? ['claw', 'claw'] : el === 'fire' ? ['palm', 'palm'] : el === 'water' ? ['flow', 'flow'] : ['palm', 'palm'];
     if (T && st) {
       const isHand = T === st.hand || T.variantOf === st.hand;
