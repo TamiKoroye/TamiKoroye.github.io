@@ -75,3 +75,12 @@ Evidence: `refuge-05A-review.jpg`, which shows:
 The preset is `export_presets.cfg` in this folder. It now has `include_filter="*.json, *.bin"`,
 because the opening reads `data/branch_refuge_reference.json` at runtime. The build is a debug
 APK for arm64-v8a only, package `org.elementalforge.refuge.dev`.
+
+Built 20 December 2026: `ElementalForge-refuge-debug.apk`, 126.5 MB, signed with the Godot debug key
+(apksigner verify passes). The build contains:
+- `native-code: arm64-v8a`;
+- target SDK 36;
+- 60 ASTC textures and no desktop formats;
+- the `data/*.json` files and the presentation script.
+
+Installed and tested on the S25 Ultra: not yet.
