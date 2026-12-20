@@ -1,0 +1,42 @@
+--- proj/scripts/refuge_opening.gd	2026-12-20 21:36:53.001486107 +0000
++++ env/scripts/refuge_opening.gd	2026-12-20 21:50:14.578632688 +0000
+@@ -38,6 +38,7 @@
+ func add_scenery(id: String, where: Vector3, scale_factor: float=1.0, yaw: float=0.0) -> Node3D:
+ 	var node:=super.add_scenery(id,where,scale_factor,yaw)
+ 	var tree:=id.contains("Mangrove") or id.contains("CanopyTree")
++	if tree: RefugePresentation.fade_near_leaves(node)
+ 	if tree or id.contains("Stilt_House") or id=="EF_Camp_Map_Table":
+ 		for mesh_node in node.find_children("*","MeshInstance3D",true,false):
+ 			var mesh:=mesh_node as MeshInstance3D
+@@ -104,6 +105,11 @@
+ 	add_child(world_root)
+ 	setup_world()
+ 	setup_camp_props()
++	# Claude presentation pass (refuge_presentation.gd): light, flame, water, second house
++	RefugePresentation.apply_light(world_root,day_mode,hearth,table_lantern)
++	RefugePresentation.add_campfire(world_root,Vector3(0.72,-0.025,1.4),hearth)
++	RefugePresentation.calm_water(world_root)
++	RefugePresentation.vary_houses(self)
+ 	reference=JSON.parse_string(FileAccess.get_file_as_string("res://data/branch_refuge_reference.json"))
+ 	for id in CAST_ORDER:
+ 		var data: Dictionary=reference.cast[id]
+@@ -276,17 +282,8 @@
+ 		change_light()
+ 
+ func change_light() -> void:
+-	var we := world_root.find_children("*","WorldEnvironment",true,false)[0] as WorldEnvironment
+-	var sun := world_root.find_children("*","DirectionalLight3D",true,false)[0] as DirectionalLight3D
+-	# Day/night lighting candidates; only numerical engine checks until rendered.
+-	we.environment.background_color=Color(0.53,0.67,0.68) if day_mode else Color(0.12,0.19,0.29)
+-	we.environment.ambient_light_color=Color(0.85,0.89,0.81) if day_mode else Color(0.57,0.66,0.89)
+-	we.environment.ambient_light_energy=0.78 if day_mode else 0.72
+-	sun.light_color=Color(1.0,0.86,0.67) if day_mode else Color(0.71,0.78,1.0)
+-	sun.light_energy=1.34 if day_mode else 0.45
+-	we.environment.fog_light_color=Color(0.55,0.68,0.65) if day_mode else Color(0.15,0.21,0.33)
+-	hearth.light_energy=0.5 if day_mode else 2.5
+-	table_lantern.light_energy=0.3 if day_mode else 1.5
++	# Day and night values live in refuge_presentation.gd (Claude presentation pass)
++	RefugePresentation.apply_light(world_root,day_mode,hearth,table_lantern)
+ 
+ func refresh_nearest() -> void:
+ 	nearest_id=""

@@ -7,6 +7,7 @@ prototype, and the setup for an Android test build.
 |---|---|
 | [REVIEW-02-baseline.md](REVIEW-02-baseline.md), [refuge-02-review.jpg](refuge-02-review.jpg) | Baseline: Refuge Opening 02, tests and live frames |
 | [REVIEW-03-camera-movement.md](REVIEW-03-camera-movement.md), [refuge-03-review.jpg](refuge-03-review.jpg) | Patch 03 (camera and movement): tests, recorded drive, what is fixed and what still fails |
+| [REVIEW-05A-presentation.md](REVIEW-05A-presentation.md), [refuge-05A-review.jpg](refuge-05A-review.jpg), [presentation-05A/](presentation-05A/) | Stage 05A review, compressed textures, skin tone, and the presentation pass (daylight, second house, campfire, water, leaf fade) |
 | [ANDROID-EXPORT.md](ANDROID-EXPORT.md), [export_presets.cfg](export_presets.cfg) | Android export setup (prepared, not built) |
 | [REUSE-PLAN.md](REUSE-PLAN.md) | How the 250-clip native library and the pack 10 weapons carry into Godot |
 
