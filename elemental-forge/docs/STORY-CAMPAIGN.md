@@ -12,16 +12,18 @@ Fidel Arashi, Che Kairo, Amílcar Daro, Patrice Lumani and Samora Mavari are fiv
 
 (Owner's brief, 18 Dec, third message; the earlier two are in `STORY-LORE.md`.)
 
-The roads below are a proposal. The owner has not fixed the routes, or which beast belongs to which road.
+The roads below are the approved baseline (canon_routes.json in the Part One packs, confirmed by the owner on 20 Dec).
+They replace the proposal first written here, which had Patrice in the Iron Mountains, Samora after a thunder serpent,
+Che after a wolf and Fidel in the desert. Chapter One's dialogue was corrected to match.
 
-| Road | Lands (proposed) | Beast (proposed) | Enemies along the way (proposed) |
+| Road | Lands | Guardian | Tooth |
 | --- | --- | --- | --- |
-| Amílcar Daro (Water) | The riverine Delta, down to the deep creeks | A creature of the deep creeks that even the Mother Beneath the Waters is careful of | Imperial river guards, creek raiders, devotees |
-| Patrice Lumani (Earth) | The Reed Gate, then the Iron Mountains and their caverns | A stone or crystal colossus | Gate garrison, samurai of the hat-and-plait tradition, mountain soldiers |
-| Samora Mavari (Air) | The Highlands of his own people, monasteries and storms | A thunder serpent | Elemental Shadows, highland devotees |
-| Che Kairo (Fire) | The forest and wilderness, then the Ember Reach | Vargul, the Plagued Wolf | Independent warriors, the Unbent, beasts of the forest |
-| Fidel Arashi (no bending) | The long road round, into the Great Desert | A giant desert creature | Imperial desert legions, caravan raiders, devotees |
-| All five | Qadira, the capital, and the palace | | Palace guard, the Waterbender twins, the Unbent, Shadows; the Chameleon makes contact |
+| Fidel Arashi (no bending) | The Great Forest | Vagral, the primordial werewolf | Tooth_Vagral |
+| Che Kairo (Fire) | The Burning Mountains | The ancient armoured boar | Tooth_Armoured_Boar |
+| Amílcar Daro (Water) | The Riverine Kingdoms, down to the deep creeks | The ancient pale crocodilian | Tooth_River_Crocodilian |
+| Patrice Lumani (Earth) | The Reed Gate, then the Stone Highlands | The highland rhino | Tooth_Highland_Rhino |
+| Samora Mavari (Air) | The Sky Temples | The winged feline | Tooth_Winged_Feline |
+| All five | Qadira, the capital, and the palace | (opposition: palace guard, the Waterbender twins, the Unbent, Shadows; the Chameleon makes contact) | |
 
 What is revealed, and roughly when:
 

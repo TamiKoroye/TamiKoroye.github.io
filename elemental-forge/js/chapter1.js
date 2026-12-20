@@ -4,7 +4,9 @@
 // together: each goes alone through different lands to find a great beast and take one of its teeth, a weapon that
 // could kill the Oyin. Five separate threats are meant to confound his Sight (the plan the Courier brings; what his
 // masters really want is kept back). The player controls one of them at a time and the story moves between their
-// roads. This chapter: the parting at the camp, the start of Amílcar's road (a river town under imperial rule) and of
+// roads (routes as in the approved canon_routes.json: Fidel / Great Forest / Vagral, Che / Burning Mountains / armoured
+// boar, Amílcar / Riverine Kingdoms / crocodilian, Patrice / Stone Highlands / rhino, Samora / Sky Temples / winged
+// feline; corrected 20 Dec from the older lore document's routes). This chapter: the parting at the camp, the start of Amílcar's road (a river town under imperial rule) and of
 // Patrice's (the Reed Gate at the edge of the Delta). Tamin is never seen; people speak of him in different ways.
 //
 // Beats run in order (story.js): scene (region, light, props, who the player is, the party, who stands where), talk,
@@ -41,7 +43,7 @@ const cast = {
 const clues = {
   teeth:   { title: 'Five roads, five teeth', text: 'Each of you goes alone to a great beast and brings back a tooth that can pierce the Oyin. Five assassins on five roads: the Courier says his Sight cannot follow them all at once.' },
   seal:    { title: 'The green seal', text: 'The Courier\'s maps are sealed in green wax with a ship\'s wheel inside a ring of coins. Samora says it is the mark of the Navigators, the Council of the Capital.' },
-  route:   { title: 'Five roads to Qadira', text: 'Amílcar by the rivers to the creature of the deep creeks. Patrice through the Reed Gate to the Iron Mountains and the stone colossus. Samora up into the Highlands and the thunder serpent. Che south through the forest, after the Plagued Wolf. Fidel the long way round, into the Great Desert. All five meet in Qadira.' },
+  route:   { title: 'Five roads to Qadira', text: 'Fidel into the Great Forest, after the great wolf they call Vagral. Che to the Burning Mountains and the armoured boar. Amílcar by the rivers to the pale crocodilian of the deep creeks. Patrice through the Reed Gate to the Stone Highlands and the horned beast of the ridges. Samora up to the Sky Temples and the winged beast. All five meet in Qadira.' },
   friend:  { title: 'A friend in the palace', text: 'The Courier says someone inside the palace at Qadira will open a door for the five when they arrive. "He will know you. You will not know him."' },
   elder:   { title: 'Up the river with fire', text: 'Elder Tamuno saw the Oyin come up the river as a young man, before he was the Oyin, and burn the trading houses\' warehouses. The Delta stopped paying their debts that year.' },
   levy:    { title: 'The fish levy', text: 'An imperial notice: one basket in four of every catch goes to feed the armies in the desert. The town calls it the new rent.' },
@@ -100,14 +102,14 @@ const beats = [
         { clue: 'friend' } ],
         again: [['courier', 'Study the maps. The desert does not forgive a wrong turn.']] },
       { id: 'maps', at: [8, 2], name: 'THE MAPS', r: 2.6, lines: [
-        ['narr', 'Five maps, one for each road, drawn in a careful hand, and each with a name on it. On each, a beast is drawn where the road bends: a creature in the deep creeks, a colossus of stone, a serpent in a storm, a wolf, and something under the sand. All five roads end in a great deal of empty yellow, at Qadira.'],
+        ['narr', 'Five maps, one for each road, drawn in a careful hand, and each with a name on it. On each, a beast is drawn where the road bends: a wolf that stands like a man among forest trees, a boar in armour among the fire mountains, a pale crocodile in the deep creeks, a horned beast on a stone ridge, and a winged cat above a temple roof. All five roads end in a great deal of empty yellow, at Qadira.'],
         ['narr', 'Each map is sealed in a corner with green wax: a ship\'s wheel inside a ring of coins.'],
         { clue: 'route' },
         { if: 'saw:samora1', then: [['fidel', 'The seal Samora told me about. The Navigators.'], { clue: 'seal' }], else: [['fidel', 'I don\'t know that seal. Samora grew up near the river trade. He might.']] } ] },
       { id: 'che1', who: 'che', lines: [
         ['che', 'I packed bandages for five people for a year. I hope we use one roll.'],
         ['che', 'Every village I have worked in, the sick are the poorest. That was true under the old kings and it is true under the Oyin. I want to know why it is still true.'],
-        ['che', 'They have given me the forest road, and a wolf. Not an ordinary wolf, apparently. I am trying to treat that as a medical problem.'] ] },
+        ['che', 'They have given me the Burning Mountains, and a boar with armour growing out of its back. Not an ordinary boar, apparently. I am trying to treat that as a medical problem.'] ] },
       { id: 'amilcar1', who: 'amilcar', lines: [
         ['amilcar', 'I was born on a channel two days north of here. I can get us through the Delta without a single imperial post seeing us, or nearly.'],
         ['amilcar', 'My road is the rivers, down to the deep creeks. The old people say there is a creature there that the Mother Beneath the Waters herself is careful of. I have always wanted to know if they were lying.'],
@@ -116,12 +118,12 @@ const beats = [
         ['patrice', 'Do you know what I keep thinking? Every speech I ever gave was about the people deciding for themselves.'],
         ['patrice', 'And here we are, five people deciding for everyone, on the say-so of a man with green wax on his maps.'],
         ['fidel', 'Are you coming?'],
-        ['patrice', 'Of course I\'m coming. Through the Reed Gate and into the Iron Mountains, to knock a tooth out of a thing made of stone. I just want it written down that I said so.'] ] },
+        ['patrice', 'Of course I\'m coming. Through the Reed Gate and up into the Stone Highlands, to knock a tooth out of a beast with a horn like a ploughshare. I just want it written down that I said so.'] ] },
       { id: 'samora1', who: 'samora', lines: [
-        ['samora', 'My people in the highlands were the last to get seats on the councils, and the first to get them under the Oyin. My grandmother says his name before meals.'],
+        ['samora', 'My people in the mountains were the last to get seats on the councils, and the first to get them under the Oyin. My grandmother says his name before meals.'],
         ['samora', 'Have you seen the Courier\'s seal? A ship\'s wheel and coins. Anyone who grew up near the river trade knows it. It belongs to the Navigators, the Council of the Capital.'],
         ['samora', 'They owned the boats, the warehouses and half the debts on this river before the revolution. Now they want to help us. I would like to know why.'],
-        ['samora', 'My road goes home, up to the Highlands, where a serpent lives in the storms. My grandmother will be delighted to see me, until she asks what I am there for.'],
+        ['samora', 'My road goes home, up to the Sky Temples, where something with wings hunts above the shrines. My grandmother will be delighted to see me, until she asks what I am there for.'],
         { if: 'saw:maps', then: [{ clue: 'seal' }] } ] },
     ],
     done: { all: ['roderic1', 'courier1', 'maps'] } },
@@ -220,7 +222,7 @@ const beats = [
     done: { all: ['leave2'] } },
 
   // ---------------------------------------------------------------- 3. the Reed Gate, the edge of the Delta, dusk
-  { type: 'scene', title: 'PATRICE\'S ROAD · THE REED GATE', sub: 'The imperial border post where the Delta ends and the road climbs toward the Iron Mountains.',
+  { type: 'scene', title: 'PATRICE\'S ROAD · THE REED GATE', sub: 'The imperial border post where the Delta ends and the road climbs toward the Stone Highlands.',
     env: { region: 'border', light: 'dawn', props: [
       ['gate', 0, 14, 0], ['palisade', -11, 14, Math.PI / 2, 10], ['palisade', 11, 14, Math.PI / 2, 10], ['banner', -4.5, 12, 0], ['banner', 4.5, 12, 0],
       ['tent', -14, 4, 1.2, 1, 0xa8402c], ['tent', 14, 6, 4.8, 1, 0xa8402c], ['table', 7, 8, 0.1], ['brazier', 5, 9], ['crate', -8, 7, 0.4], ['crate', -7, 8, 0.1, 0.8],
@@ -228,7 +230,7 @@ const beats = [
     as: 'patrice', start: [0, -22, 0],
     cast: [ { id: 'pilgrim', at: [-5, -4, 0.2] }, { id: 'sentry', at: [8.5, 9.5, -2.4] }, { id: 'devotee', at: [-11, -6, 1.4] }, { id: 'captain', at: [2, 10.5, Math.PI] } ] },
   { type: 'talk', lines: [
-    ['narr', 'A line of carts and pilgrims waits at the gate. Beyond the palisade the road climbs into red hills, and far off, the first grey wall of the Iron Mountains.'],
+    ['narr', 'A line of carts and pilgrims waits at the gate. Beyond the palisade the road climbs into red hills, and far off, the first grey ridges of the Stone Highlands.'],
     ['patrice', 'Every pilgrim to Qadira comes through here. If I stand in the line, I am a pilgrim. I will be very devout. I have given enough speeches to fake one more.'] ] },
   { type: 'explore', objective: 'Find a way through the Reed Gate.',
     spots: [
@@ -270,7 +272,7 @@ const beats = [
     ['patrice', 'Only Roderic\'s camp knew who was going, and which roads. And the Courier.'],
     ['patrice', 'Why would the man who wants us in Qadira tell Qadira we are coming? Unless he wants the Oyin to look at us, and not at something else.'],
     { if: 'clue:trader', then: [['patrice', 'Amílcar would say: look at what his friends are buying while everyone watches the war. I wish he were here to say it.']] },
-    ['patrice', 'The Iron Mountains are four days. Somewhere in them is a thing made of stone, with teeth.'] ] },
+    ['patrice', 'The Stone Highlands are four days. Somewhere on the ridges is a beast with a horn like a ploughshare, and teeth.'] ] },
   { type: 'end' },
 ];
 

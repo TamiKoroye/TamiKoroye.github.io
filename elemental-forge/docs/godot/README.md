@@ -1,0 +1,14 @@
+# Godot port: review records
+
+The browser game stays the live version. These files record the independent review of ChatGPT's Godot
+prototype, and the setup for an Android test build.
+
+| File | What it is |
+|---|---|
+| [REVIEW-02-baseline.md](REVIEW-02-baseline.md), [refuge-02-review.jpg](refuge-02-review.jpg) | Baseline: Refuge Opening 02, tests and live frames |
+| [REVIEW-03-camera-movement.md](REVIEW-03-camera-movement.md), [refuge-03-review.jpg](refuge-03-review.jpg) | Patch 03 (camera and movement): tests, recorded drive, what is fixed and what still fails |
+| [ANDROID-EXPORT.md](ANDROID-EXPORT.md), [export_presets.cfg](export_presets.cfg) | Android export setup (prepared, not built) |
+| [REUSE-PLAN.md](REUSE-PLAN.md) | How the 250-clip native library and the pack 10 weapons carry into Godot |
+
+Storyline: the five routes in Chapter One were corrected to the approved canon_routes.json on 20 Dec
+(js/chapter1.js, docs/STORY-CAMPAIGN.md).
