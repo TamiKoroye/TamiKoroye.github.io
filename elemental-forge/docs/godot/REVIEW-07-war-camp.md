@@ -149,11 +149,15 @@ supplies, route_map, shield] phase depart`). war_camp_probe (32) and stage07_pro
 
 ## Recordings (software renderer in the container, not the phone)
 
-- `stage07-briefing.mp4`: the whole cinematic in Auto mode, then the hand-over.
-- `stage07-preparation.mp4`: Fidel collects all four items while the companions prepare, then walks to the jetty.
-- `stage07-cable-spear.mp4`: thrust, launch, latch on the swordsman, his cut; shield block; Vagral latch, drag
+- `stage07-briefing.mp4` (3:31, 24 fps): the whole cinematic in Auto mode, then the hand-over.
+- `stage07-preparation.mp4` (0:45): Fidel collects all four items while the companions prepare, then walks to the
+  jetty and the objective reads "Departing for Great Forest."
+- `stage07-cable-spear.mp4` (0:18): thrust, launch, latch on the swordsman, his cut; shield block; Vagral latch, drag
   and snap.
-- `stage04-combat-regression.mp4`: the unchanged Stage 04 weapon drill.
+- `stage04-combat-regression.mp4` (0:13): the Stage 04 weapon drill; blocks, cuts and the swordsman knocking
+  Fidel down all still play.
+
+The recordings are sent with this review and are not committed.
 
 ## Debug APK
 
@@ -169,7 +173,9 @@ supplies, route_map, shield] phase depart`). war_camp_probe (32) and stage07_pro
 - **Camp inhabitants.** None: the camp shows only the seven named characters, because no approved resistance
   models exist (GAP-07 section 2). The camp is not visually complete.
 - **Performance.** No speaker gestures beyond head attention, no lip movement and no audio.
-- **Group shots.** Line 1's group shot has a listener's head at the lower-right edge.
+- **Framing.** Line 1's group shot has a listener's head at the lower-right edge, and two of Fidel's shots
+  ("We cannot win this war through conventional means" and "Then why do we need five?") have Roderic's head
+  cut by the right edge.
 - **Cable-spear.** The spear sits off-centre in Fidel's palm, and launch, brace and retrieve reuse generic clips
   (GAP-07 section 4).
 - **Follow camera.** It starts close behind Fidel at the rack; one drag gives a clear view.
