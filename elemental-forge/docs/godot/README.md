@@ -8,6 +8,7 @@ prototype, and the setup for an Android test build.
 | [REVIEW-02-baseline.md](REVIEW-02-baseline.md), [refuge-02-review.jpg](refuge-02-review.jpg) | Baseline: Refuge Opening 02, tests and live frames |
 | [REVIEW-03-camera-movement.md](REVIEW-03-camera-movement.md), [refuge-03-review.jpg](refuge-03-review.jpg) | Patch 03 (camera and movement): tests, recorded drive, what is fixed and what still fails |
 | [REVIEW-05A-presentation.md](REVIEW-05A-presentation.md), [refuge-05A-review.jpg](refuge-05A-review.jpg), [presentation-05A/](presentation-05A/) | Stage 05A review, compressed textures, skin tone, and the presentation pass (daylight, second house, campfire, water, leaf fade) |
+| [REVIEW-07-war-camp.md](REVIEW-07-war-camp.md), [GAP-07-assets.md](GAP-07-assets.md), [stage07-integration/](stage07-integration/) | Stage 07: war camp, briefing cinematic with Jor, preparation, cable-spear rehearsal, tests, recordings and the asset gaps |
 | [ANDROID-EXPORT.md](ANDROID-EXPORT.md), [export_presets.cfg](export_presets.cfg) | Android export setup; first debug APK built 20 Dec 2026 (see REVIEW-05A) |
 | [REUSE-PLAN.md](REUSE-PLAN.md) | How the 250-clip native library and the pack 10 weapons carry into Godot |
 
