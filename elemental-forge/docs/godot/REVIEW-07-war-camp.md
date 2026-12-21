@@ -174,7 +174,7 @@ The recordings are sent with this review and are not committed.
   models exist (GAP-07 section 2). The camp is not visually complete.
 - **Performance.** No speaker gestures beyond head attention, no lip movement and no audio.
 - **Framing.** Line 1's group shot has a listener's head at the lower-right edge, and two of Fidel's shots
-  ("We cannot win this war through conventional means" and "Then why do we need five?") have Roderic's head
+  ("We cannot win this war through conventional means" and "Then why do we need five?") have a listener's head
   cut by the right edge.
 - **Cable-spear.** The spear sits off-centre in Fidel's palm, and launch, brace and retrieve reuse generic clips
   (GAP-07 section 4).
