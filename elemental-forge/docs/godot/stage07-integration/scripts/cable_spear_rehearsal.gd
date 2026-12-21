@@ -12,6 +12,9 @@ var test_enemy_guard := false
 var choice := "Imperial_Swordsman"
 var spawn := Vector3(-1,0.03,3.4)
 var cord_label: Label
+var sound: Node3D
+var heard_health := {}
+var fallen := {}
 
 func _ready()->void:
 	rng.seed=20261221
@@ -30,7 +33,18 @@ func _ready()->void:
 	picker=OptionButton.new();picker.position=Vector2(26,100);picker.size=Vector2(260,40)
 	for id in OPTIONS:picker.add_item(id.replace("_"," "))
 	hud.add_child(picker)
+	for n in hud.get_children():
+		if n is Label:
+			n.add_theme_color_override("font_outline_color",Color(0,0,0,0.8))
+			n.add_theme_constant_override("outline_size",5)
+		elif n is ProgressBar:
+			for part in [["fill",Color(0.75,0.25,0.18)],["background",Color(0,0,0,0.45)]]:
+				var box:=StyleBoxFlat.new()
+				box.bg_color=part[1]
+				n.add_theme_stylebox_override(part[0],box)
 	picker.item_selected.connect(func(i:int):reset_encounter(OPTIONS[i]))
+	sound=preload("res://scripts/stage07/ef_stage07_sound.gd").new()
+	add_child(sound)
 	reset_encounter(choice)
 	print("READY cable-spear rehearsal")
 
@@ -59,6 +73,8 @@ func reset_encounter(id:String)->void:
 	player.heading=PI;player.rig.rotation.y=PI
 	cable=EFCableSpearRig.new();cable.name="CableRig";player.add_child(cable)
 	assert(cable.attach(player))
+	heard_health.clear();fallen.clear()
+	cable.tether.state_changed.connect(_on_cord)
 	if id=="Imperial_Swordsman":
 		opponent=make_fighter(id,spawn-Vector3(0,0,4.0),"Sword","Imperial_Shield")
 		opponent.heading=0;opponent.rig.rotation.y=0
@@ -73,6 +89,26 @@ func reset_encounter(id:String)->void:
 	orbit.distance=orbit.desired_distance
 	camera.position=player.position+Vector3(0,2.3,orbit.desired_distance)
 	camera.look_at(player.position+Vector3.UP*1.13)
+
+func _on_cord(next: int, _reason: String) -> void:
+	var at:Vector3=cable.tether.socket.global_position
+	if next==EFTetherSpear.State.FLIGHT:sound.event("cable_release",at)
+	elif next==EFTetherSpear.State.LATCHED:sound.event("cable_latch",cable.tether.head.global_position)
+	elif next==EFTetherSpear.State.REELING:sound.event("cable_reel",at)
+
+# Sounds follow what the fight actually registered: a blocked contact, or a
+# body reaching the ground.
+func listen(dt: float) -> void:
+	for body in [player,foe()]:
+		if not is_instance_valid(body):continue
+		var last:int=heard_health.get(body,body.health)
+		if body.health<last and body.guarded_hit:sound.event("shield_clash",body.global_position+Vector3.UP*1.2)
+		heard_health[body]=body.health
+		if body.health<=0 and not fallen.get(body,0.0) is bool:
+			fallen[body]=float(fallen.get(body,0.0))+dt
+			if fallen[body]>0.75:
+				fallen[body]=true
+				sound.event("body_ground_impact",body.global_position)
 
 func foe() -> Node3D:
 	return opponent if is_instance_valid(opponent) else beast
@@ -121,6 +157,7 @@ func _physics_process(dt:float)->void:
 		beast.active=test_ai
 		beast.tick(dt,player)
 		enemy_bar.value=beast.health
+	listen(dt)
 	health_bar.value=player.health
 	cord_label.text="Cord: "+cable.stage+("  ("+cable.last_outcome+")" if cable.last_outcome!="" else "")
 	status.text="Opponent defeated" if target.health==0 else "Fidel defeated • Reset to retry" if player.health==0 else ""

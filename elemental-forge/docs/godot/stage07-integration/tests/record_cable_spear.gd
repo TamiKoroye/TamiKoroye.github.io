@@ -9,9 +9,10 @@ func run() -> void:
 	game=load("res://refuge_cable_spear.tscn").instantiate()
 	root.add_child(game)
 	await frames(4)
+	# Side-on, so the cord and both bodies stay in the picture.
 	game.test_mode=true
 	game.test_ai=false
-	game.orbit.target_yaw=0.5
+	game.orbit.target_yaw=1.15
 	await frames(80)
 	game.test_quick=true
 	await frames(100)
@@ -24,7 +25,7 @@ func run() -> void:
 	game.test_enemy_guard=false
 	game.reset_encounter("Vagral")
 	game.test_ai=false
-	game.orbit.target_yaw=0.7
+	game.orbit.target_yaw=1.25
 	await frames(80)
 	game.test_cable=true
 	await frames(340)

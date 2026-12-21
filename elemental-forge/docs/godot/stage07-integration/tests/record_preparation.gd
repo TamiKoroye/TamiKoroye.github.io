@@ -35,22 +35,21 @@ func take()->void:
 	await frames(15)
 	print("TAKE at ",game.fidel.global_position," nearest ",game.nearest_pickup)
 	game.test_interact=true
-	await frames(40)
+	await frames(80)
 func run() -> void:
 	game=load("res://war_camp.tscn").instantiate()
 	root.add_child(game)
 	await frames(2)
 	game.test_mode=true
 	game.seq.skip()
-	await frames(60)
-	await frames(60)
+	await frames(210)
 	var pick:={}
 	for p in game.pickups:pick[p.item]=p.pos
 	await walk([pick.weapon]);await take()
-	await walk([Vector3(2.1,0,-4.3),Vector3(2.2,0,-2.6),pick.supplies]);await take()
-	await walk([Vector3(1.9,0,-1.2),game.table_centre+Vector3(1.6,0,1.2),pick.route_map]);await take()
+	await walk([Vector3(1.6,0,-4.3),Vector3(1.6,0,-2.2),Vector3(2.4,0,-1.9),pick.supplies]);await take()
+	await walk([Vector3(2.0,0,-1.7),Vector3(0.5,0,-1.9),pick.route_map]);await take()
 	await walk([Vector3(1.4,0,-1.4),Vector3(-1.6,0,-1.6),Vector3(-2.6,0,0.8),pick.shield]);await take()
 	await walk([Vector3(-1.5,0,-3.0),Vector3(4.5,0,-8.0),game.jetty_point],600)
 	print("PACKED ",game.gate.snapshot()," phase ",game.phase," departed ",game.departed)
-	await frames(60)
+	await frames(540)
 	quit()

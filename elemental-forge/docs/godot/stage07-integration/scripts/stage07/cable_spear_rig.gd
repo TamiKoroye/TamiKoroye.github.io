@@ -6,6 +6,7 @@ class_name EFCableSpearRig
 ## and each kind of opponent defends differently. Tuning follows the spear
 ## README's suggestions and is not approved canon.
 const Tether = preload("res://scripts/stage07/tether_spear.gd")
+const CablePose = preload("res://scripts/stage07/cable_pose.gd")
 const PROFILES := {
 	"humanoid":{"slow":0.6,"counter":"cut","after":1.1,"pull":0.0},
 	"agile":{"slow":0.75,"counter":"dodge","after":0.55,"pull":0.0},
@@ -19,6 +20,7 @@ const GREAT_HOLD := [1.0,0.85,0.42,0.22]
 static var holds := {}   # target instance id -> Array of rigs holding it
 
 var fighter: EFPhysicalFighter
+var pose: SkeletonModifier3D
 var tether: EFTetherSpear
 var stage := "ready"     # ready, launch, latched, retrieve
 var stage_time := 0.0
@@ -47,6 +49,11 @@ func attach(owner_fighter: EFPhysicalFighter) -> bool:
 	fighter.weapon.model.queue_free()
 	fighter.weapon.model=tether
 	fighter.weapon.reach=1.25
+	pose=CablePose.new()
+	pose.name="CablePose"
+	pose.rig=self
+	fighter.skeleton.add_child(pose)
+	fighter.skeleton.move_child(pose,0)
 	tether.struck.connect(_on_struck)
 	tether.restraint_changed.connect(_on_restraint)
 	tether.state_changed.connect(_on_state)
@@ -96,6 +103,7 @@ func tick(dt: float) -> void:
 			var pull:float=float(p.pull)/float(lines)
 			if pull>0 and to.length()>1.2:
 				fighter.move_and_collide(to.normalized()*pull*dt)
+			strain_target(lines)
 			defend(p,lines)
 		"retrieve":
 			fighter.action_time=maxf(fighter.action_time,0.05)
@@ -103,6 +111,21 @@ func tick(dt: float) -> void:
 				stage="ready"
 				fighter.action_time=0.0
 				fighter.last_animation=""
+
+# A held beast throws its weight against the line. This moves only the visible
+# rig; the body, its collision and its decisions stay as they were.
+func strain_target(lines: int) -> void:
+	if not target is EFCreature:return
+	var t:=latched_for
+	var effort:=clampf(t*2.5,0,1)*(1.0 if lines<2 else 0.7)
+	target.rig.rotation.y=0.13*sin(t*8.5)*effort
+	target.rig.rotation.x=-0.05*absf(sin(t*4.25))*effort
+	target.rig.position.z=-0.10*absf(sin(t*4.25))*effort
+
+func settle_target() -> void:
+	if is_instance_valid(target) and target is EFCreature:
+		target.rig.rotation=Vector3.ZERO
+		target.rig.position.z=0.0
 
 # The held opponent's own defence, by kind.
 func defend(p: Dictionary, lines: int) -> void:
@@ -143,6 +166,7 @@ func _on_restraint(body: Node3D, engaged: bool) -> void:
 		latched_for=0.0
 	else:
 		list.erase(self)
+		settle_target()
 		if "speed_modifiers" in body:body.speed_modifiers.erase(key())
 	refresh_hold(body)
 
@@ -154,6 +178,7 @@ func _on_state(next: int, reason: String) -> void:
 		fighter.animate("shared/dagger_in",1.2)
 		fighter.action_time=maxf(fighter.action_time,0.35)
 		if is_instance_valid(target):
+			settle_target()
 			holders(target).erase(self)
 			if "speed_modifiers" in target:target.speed_modifiers.erase(key())
 			refresh_hold(target)

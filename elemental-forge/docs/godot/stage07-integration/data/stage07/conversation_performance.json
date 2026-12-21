@@ -1,0 +1,298 @@
+{
+  "schema": 1,
+  "note": "Additive gestures; 31 approved lines unmodified. Display override only, historical actor ID emissary.",
+  "display_names": {
+    "emissary": "Esomu"
+  },
+  "cues": [
+    {
+      "id": "briefing_01",
+      "speaker": "roderic",
+      "gesture": "open",
+      "seconds": 6.19,
+      "listener": "patrice",
+      "listener_gesture": "idle",
+      "sound_events": [
+        "camp_low"
+      ]
+    },
+    {
+      "id": "briefing_02",
+      "speaker": "patrice",
+      "gesture": "question",
+      "seconds": 3.59,
+      "listener": "roderic",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_03",
+      "speaker": "roderic",
+      "gesture": "down",
+      "seconds": 6.56,
+      "listener": "fidel",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_04",
+      "speaker": "amilcar",
+      "gesture": "question",
+      "seconds": 2.7,
+      "listener": "roderic",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_05",
+      "speaker": "roderic",
+      "gesture": "idle",
+      "seconds": 5.07,
+      "listener": "che",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_06",
+      "speaker": "che",
+      "gesture": "question",
+      "seconds": 5.81,
+      "listener": "fidel",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_07",
+      "speaker": "fidel",
+      "gesture": "idle",
+      "seconds": 3.96,
+      "listener": "roderic",
+      "listener_gesture": "nod",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_08",
+      "speaker": "roderic",
+      "gesture": "idle",
+      "seconds": 7.3,
+      "listener": "emissary",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_09",
+      "speaker": "roderic",
+      "gesture": "indicate",
+      "seconds": 5.07,
+      "listener": "emissary",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_10",
+      "speaker": "emissary",
+      "gesture": "idle",
+      "seconds": 10.63,
+      "listener": "samora",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_11",
+      "speaker": "samora",
+      "gesture": "idle",
+      "seconds": 2.7,
+      "listener": "emissary",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_12",
+      "speaker": "emissary",
+      "gesture": "open",
+      "seconds": 11.74,
+      "listener": "patrice",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_13",
+      "speaker": "fidel",
+      "gesture": "question",
+      "seconds": 3.22,
+      "listener": "emissary",
+      "listener_gesture": "nod",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_14",
+      "speaker": "emissary",
+      "gesture": "idle",
+      "seconds": 9.52,
+      "listener": "fidel",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_15",
+      "speaker": "che",
+      "gesture": "question",
+      "seconds": 5.81,
+      "listener": "emissary",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_16",
+      "speaker": "emissary",
+      "gesture": "idle",
+      "seconds": 8.41,
+      "listener": "che",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_17",
+      "speaker": "samora",
+      "gesture": "idle",
+      "seconds": 17.3,
+      "listener": "fidel",
+      "listener_gesture": "idle",
+      "sound_events": [
+        "camp_duck"
+      ]
+    },
+    {
+      "id": "briefing_18",
+      "speaker": "fidel",
+      "gesture": "idle",
+      "seconds": 5.44,
+      "listener": "samora",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_19",
+      "speaker": "patrice",
+      "gesture": "idle",
+      "seconds": 5.81,
+      "listener": "emissary",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_20",
+      "speaker": "roderic",
+      "gesture": "open",
+      "seconds": 6.19,
+      "listener": "patrice",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_21",
+      "speaker": "emissary",
+      "gesture": "map",
+      "seconds": 16.19,
+      "listener": "fidel",
+      "listener_gesture": "idle",
+      "sound_events": [
+        "parchment_contact"
+      ]
+    },
+    {
+      "id": "briefing_22",
+      "speaker": "patrice",
+      "gesture": "question",
+      "seconds": 4.33,
+      "listener": "roderic",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_23",
+      "speaker": "roderic",
+      "gesture": "open",
+      "seconds": 9.89,
+      "listener": "amilcar",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_24",
+      "speaker": "fidel",
+      "gesture": "idle",
+      "seconds": 3.96,
+      "listener": "roderic",
+      "listener_gesture": "idle",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_25",
+      "speaker": "roderic",
+      "gesture": "open",
+      "seconds": 13.96,
+      "listener": "fidel",
+      "listener_gesture": "idle",
+      "sound_events": [
+        "camp_duck"
+      ]
+    },
+    {
+      "id": "briefing_26",
+      "speaker": "fidel",
+      "gesture": "nod",
+      "seconds": 2.7,
+      "listener": "roderic",
+      "listener_gesture": "nod",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_27",
+      "speaker": "che",
+      "gesture": "nod",
+      "seconds": 2.7,
+      "listener": "roderic",
+      "listener_gesture": "nod",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_28",
+      "speaker": "amilcar",
+      "gesture": "nod",
+      "seconds": 2.7,
+      "listener": "roderic",
+      "listener_gesture": "nod",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_29",
+      "speaker": "patrice",
+      "gesture": "idle",
+      "seconds": 2.7,
+      "listener": "roderic",
+      "listener_gesture": "nod",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_30",
+      "speaker": "samora",
+      "gesture": "nod",
+      "seconds": 2.7,
+      "listener": "roderic",
+      "listener_gesture": "nod",
+      "sound_events": []
+    },
+    {
+      "id": "briefing_31",
+      "speaker": "roderic",
+      "gesture": "down",
+      "seconds": 4.33,
+      "listener": "fidel",
+      "listener_gesture": "idle",
+      "sound_events": [
+        "camp_restore"
+      ]
+    }
+  ]
+}

@@ -37,12 +37,18 @@ func run()->void:
 	game.test_mode=true
 	await frames(5)
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/stage07/briefing.json"))
-	check(game.actors.size()==7 and game.actors.emissary.model_name=="Jor","seven bound actors; the emissary is Jor's supplied model")
+	check(game.actors.size()==7 and game.actors.emissary.model_name=="Jor","seven bound actors; Esomu keeps the historical Jor model binding")
 	check(game.actors.values().all(func(a): return a.skeleton.get_bone_count()==66),"all seven use the 66-bone rigs")
 	check(game.phase=="cinematic" and not game.hud.visible and game.cinema.visible,"fresh start opens the briefing; gameplay HUD and objective hidden")
 	check(game.layout_nodes.has("EF_Command_Shelter") and game.layout_nodes.has("EF_Field_Aid_Shelter") and game.layout_nodes.has("EF_Field_Supply_Shelter"),"command, aid and supply shelters placed")
-	var maps:Array=game.world_root.find_children("*","Node3D",false,false).filter(func(n): return String(n.scene_file_path).ends_with("EF_Route_Parchment.glb"))
-	check(maps.size()==5,"five route parchments on the command table")
+	# Changed with the Stage 07 correction: the five identical placeholder
+	# parchments were replaced by the five approved expedition maps.
+	var maps:Array=game.world_root.find_children("*","Node3D",false,false).filter(func(n): return String(n.scene_file_path).ends_with("_field_map.tscn"))
+	var sheets:={}
+	for m in maps:sheets[m.scene_file_path]=true
+	check(maps.size()==5 and sheets.size()==5 and not game.layout_nodes["Military campaign chart"].visible,"five different approved field maps; the placeholder parchment is hidden")
+	check(game.actors.emissary.global_position.distance_to(game.home.emissary.origin)>1.0,"Esomu waits apart until he is introduced")
+	check(game.sound.ambient.size()==2,"river and camp ambience playing")
 	var gap_ok:=true
 	for i in 7:
 		for j in range(i+1,7):
@@ -72,6 +78,9 @@ func run()->void:
 		await frames(3)
 		if game.seq.index!=i or game.sub_text.text!=data.lines[i].text or seen.has(i):exact=false
 		seen[i]=true
+		if data.lines[i].id=="briefing_10":
+			check(game.sub_name.text=="ESOMU \u2014 EMISSARY" and game.actors.emissary.global_position.distance_to(game.home.emissary.origin)<0.03,"Esomu named on his first line and standing at the table")
+		if data.lines[i].id=="briefing_12":check(game.sub_name.text=="ESOMU","Esomu's name on later lines")
 		# The camera looks at the current speaker's face from in front.
 		var face:Vector3=game.eye(data.lines[i].actor)
 		await frames(1)
@@ -80,6 +89,19 @@ func run()->void:
 		var size:=root.get_visible_rect().size
 		if not behind and px.x>0 and px.x<size.x and px.y>0 and px.y<size.y:speakers_framed+=1
 		elif data.lines[i].shot!="maps_insert_then_emissary":printerr("  unframed ",data.lines[i].id," ",data.lines[i].shot)
+		if data.lines[i].id=="briefing_21":
+			# Every hero's map reaches the table edge nearest them, and Fidel's
+			# hand comes down on his own.
+			await frames(16*60)
+			var near:=true
+			for id in game.maps:
+				var m:Vector3=game.maps[id].global_position
+				for other in game.maps:
+					if other!=id and game.actors[other].global_position.distance_to(m)<game.actors[id].global_position.distance_to(m):near=false
+			check(near,"each of the five maps lies nearest the hero it belongs to")
+			var hand:Vector3=game.body.fidel.posed_hand.R
+			var on:Vector3=game.maps.fidel.global_transform.affine_inverse()*hand
+			check(absf(on.x)<0.21 and absf(on.z)<0.17 and on.y<0.10,"Fidel's hand rests on his map "+str(on))
 	check(exact,"all 31 approved lines shown in order, verbatim, none repeated or skipped")
 	check(speakers_framed>=data.lines.size()-2,"speaker's face inside the frame ("+str(speakers_framed)+"/30)")
 	game.test_interact=true
@@ -102,15 +124,24 @@ func run()->void:
 	for item in order:
 		var p:Dictionary={}
 		for q in game.pickups:if q.item==item:p=q
-		var reached:=await drive_to(p.pos,1.2,900)
+		# Walk round the people at the table, as a player would. The earlier
+		# probe walked in a straight line, got stuck on them and was placed.
+		for way in {"supplies":[Vector3(-1.9,0,2.0),Vector3(-1.9,0,-1.6),Vector3(2.0,0,-1.7)],"route_map":[Vector3(2.0,0,-1.7),Vector3(0.45,0,-1.5)]}.get(item,[]):
+			await drive_to(way,0.4,400)
+		var reached:=await drive_to(p.pos,1.35 if item=="supplies" else 1.2,900)
 		if not reached:
+			# A crate keeps the capsule 1.3 m from the sacks; TAKE works to 1.75 m.
+			printerr("  stopped at ",game.fidel.global_position," aiming for ",p.pos)
 			printerr("  could not walk to ",item,"; placing Fidel beside it")
 			game.fidel.global_position=p.pos+Vector3(0.9,0.05,0)
 			await frames(15)
 		check(game.nearest_pickup>=0 and game.pickups[game.nearest_pickup].item==item and game.talk_button.visible,"TAKE prompt for "+item+(" (walked)" if reached else " (placed)"))
 		game.test_interact=true
+		# Changed: the item is packed when the hand reaches it, not on the tap.
 		await frames(3)
-		check(game.gate.packed.has(item),item+" packed once")
+		var early:bool=game.gate.packed.has(item)
+		await frames(75)
+		check(not early and game.gate.packed.has(item) and game.taking.is_empty(),item+" packed once, on contact")
 	check(game.gate.can_depart() and game.objective.text.begins_with("Ready."),"all four packed; objective points to the jetty")
 	check(game.carried.has("weapon") and game.carried.has("shield"),"spear and shield carried on Fidel's back")
 	# Replay from the menu leaves progress untouched.
@@ -121,7 +152,9 @@ func run()->void:
 	check(game.phase=="cinematic" and game.replaying,"briefing replays from the menu")
 	game.seq.skip()
 	await frames(40)
+	print("  before ",pos," after ",game.fidel.global_position)
 	check(game.phase=="prepare" and game.gate.snapshot()==before and game.fidel.global_position.distance_to(pos)<0.05,"replay ends where the player was, packing kept")
+	await drive_to(Vector3(1.6,0,-3.4),0.5,400)
 	var reached_jetty:=await drive_to(game.jetty_point,1.3,1500)
 	if not reached_jetty:
 		game.fidel.global_position=game.jetty_point+Vector3(-0.5,0.05,0);await frames(10)

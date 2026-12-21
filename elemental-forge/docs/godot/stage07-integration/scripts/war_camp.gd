@@ -7,6 +7,15 @@ const BriefingSequence = preload("res://scripts/stage07/briefing_sequence.gd")
 const PreparationGate = preload("res://scripts/stage07/preparation_gate.gd")
 const WarCampAssets = preload("res://scripts/stage07/war_camp_assets.gd")
 const HeadLook = preload("res://scripts/stage07/head_look.gd")
+const Director = preload("res://scripts/stage07/briefing_director.gd")
+const Conversation = preload("res://scripts/stage07/ef_conversation_controller.gd")
+const BodyLanguage = preload("res://scripts/stage07/body_language.gd")
+var voice: EFVoiceOver
+const CampSound = preload("res://scripts/stage07/ef_stage07_sound.gd")
+const FIELD_MAP := "res://scenes/stage07/maps/%s_field_map.tscn"
+# Where each field map lies once dealt: metres from the table centre and the
+# turn that makes it readable for its owner.
+const MAP_PLACES := {"fidel":[0.40,-0.36,180.0],"che":[-0.34,-0.36,180.0],"patrice":[-0.76,-0.12,255.0],"samora":[-0.74,0.27,270.0],"amilcar":[0.75,0.03,90.0]}
 const SAVE_PATH := "user://stage07_checkpoint.json"
 # The layout was authored with the river towards -X. The existing bank has its
 # river towards +X, so the whole layout is turned half a circle about Y.
@@ -50,6 +59,30 @@ var departed := false
 var layout_nodes: Dictionary = {}
 var test_fresh := false
 var fidel_route: Dictionary = {}
+var director = Director.new()
+var talk = Conversation.new()
+var body: Dictionary = {}            # briefing id -> EFBodyLanguage
+var sound: Node3D
+var maps: Dictionary = {}            # hero id -> field map node
+var map_state := "stacked"
+var map_time := 0.0
+var map_touch: Marker3D
+var kingdoms_chart: Node3D
+var beats: Array = []
+var beat_next := 0
+var line_time := 0.0
+var speech_delay := 0.0
+var speech_started := true
+var pending_looks: Array = []
+var walk_step := 0.0
+var walking := ""
+var taking: Dictionary = {}
+var stride := 0.0
+var still_time := 0.0
+var hold_frames := 0
+var handover := 0.0
+var departure := -1.0
+var end_card: Control
 
 func _ready() -> void:
 	rng.seed=20261221
@@ -77,6 +110,7 @@ func _ready() -> void:
 	camera.current=true
 	setup_hud()
 	setup_cinema_ui()
+	setup_performance()
 	setup_pickups()
 	if not seq.load_approved_data("res://data/stage07/briefing.json"):
 		push_error("Stage 07 briefing data: "+seq.last_error)
@@ -126,6 +160,10 @@ func spawn_layout() -> void:
 		scenery_layout.push_back({"asset":file,"pos":[t.origin.x,t.origin.y,t.origin.z],"layout_id":id})
 		if file.contains("Mangrove") or file.contains("CanopyTree") or file=="EF_Stilt_House" or file=="EF_Camp_Map_Table":
 			attach_scenery_collision(node,file)
+		if file=="EF_Spear_Rack_Frame":
+			# Three rope lashings in the supplied mesh sit away from the posts
+			# they should bind and hang in mid-air (GAP-07); left out.
+			for part in node.find_children("*lashing*","MeshInstance3D",true,false):part.visible=false
 		if file=="EF_Stilt_House":
 			box_collision(node,Vector3(0.82,0.5,0.82))
 		elif file.ends_with("Shelter"):
@@ -137,17 +175,7 @@ func spawn_layout() -> void:
 	var table:Node3D=layout_nodes["Campaign table"]
 	map_position=table.global_position
 	table_centre=table.global_position
-	# Five route parchments on the command table: the authored chart plus four
-	# copies of the same supplied asset, fanned across the table top.
-	var chart:Node3D=layout_nodes["Military campaign chart"]
-	var offsets:=[Vector3(-0.52,0.002,-0.22),Vector3(-0.30,0.004,0.26),Vector3(0.30,0.003,0.24),Vector3(0.52,0.005,-0.20)]
-	for i in offsets.size():
-		var copy:=(load("res://assets/environment/EF_Route_Parchment.glb") as PackedScene).instantiate() as Node3D
-		copy.name="Route map "+str(i+2)
-		world_root.add_child(copy)
-		var basis:Basis=chart.global_basis.rotated(Vector3.UP,0.35*(i-1.5))
-		copy.global_transform=Transform3D(basis,chart.global_position+table.global_basis.orthonormalized()*offsets[i])
-		layout_nodes["Route map "+str(i+2)]=copy
+	spawn_maps(table)
 	var fire:Node3D=layout_nodes["Watch fire"]
 	hearth=OmniLight3D.new()
 	hearth.position=fire.global_position+Vector3(0,0.56,0)
@@ -174,6 +202,111 @@ func spawn_layout() -> void:
 		world_root.add_child(l)
 	var rack:Node3D=layout_nodes["EF_Spear_Rack_Frame"]
 	equipment_point=clear_point(rack.global_position,1.45,(table_centre-rack.global_position))
+
+# The approved kingdoms chart lies open on the table while the war is discussed.
+# The five approved expedition maps start stacked at the emissary's place and
+# are dealt when he speaks of the five journeys. The plain layout parchment
+# they replace stays in the scene, hidden.
+func spawn_maps(table: Node3D) -> void:
+	var old:Node3D=layout_nodes["Military campaign chart"]
+	old.visible=false
+	var top:=old.global_position.y
+	# The lantern moves to the free edge between Roderic and the emissary, so
+	# it neither stands on a map nor hides a face.
+	var lantern:Node3D=layout_nodes["Command lantern"]
+	lantern.global_position=Vector3(table_centre.x+0.02,lantern.global_position.y,table_centre.z+0.44)
+	kingdoms_chart=Node3D.new()
+	kingdoms_chart.name="Kingdoms chart"
+	var sheet:=MeshInstance3D.new()
+	var plane:=PlaneMesh.new()
+	plane.size=Vector2(0.86,0.507)
+	var paper:=StandardMaterial3D.new()
+	paper.albedo_texture=load("res://assets/stage07/maps/kingdoms_chart.png")
+	paper.roughness=0.95
+	paper.cull_mode=BaseMaterial3D.CULL_DISABLED
+	plane.material=paper
+	sheet.mesh=plane
+	kingdoms_chart.add_child(sheet)
+	world_root.add_child(kingdoms_chart)
+	# Readable from Roderic's side of the table.
+	kingdoms_chart.global_transform=Transform3D(Basis(Vector3.UP,0.05),Vector3(table_centre.x+0.10,top,table_centre.z+0.02))
+	var i:=0
+	for id in MAP_PLACES:
+		var node:=(load(FIELD_MAP%id) as PackedScene).instantiate() as Node3D
+		node.name="Field map "+id
+		world_root.add_child(node)
+		maps[id]=node
+		layout_nodes["Field map "+id]=node
+		i+=1
+	map_touch=Marker3D.new()
+	map_touch.name="MapWrist"
+	world_root.add_child(map_touch)
+	lay_maps("stacked",1.0)
+
+func map_transform(id: String, state: String) -> Transform3D:
+	var order:=MAP_PLACES.keys().find(id)
+	var top:float=layout_nodes["Military campaign chart"].global_position.y
+	if state=="dealt":
+		var p:Array=MAP_PLACES[id]
+		return Transform3D(Basis(Vector3.UP,deg_to_rad(p[2])),Vector3(table_centre.x+p[0],top+0.004+0.002*order,table_centre.z+p[1]))
+	# A squared pile, then fanned as the emissary opens it out.
+	var fan:=0.0 if state=="stacked" else 1.0
+	return Transform3D(Basis(Vector3.UP,(0.05-0.10*order)*(0.35+fan)),Vector3(table_centre.x-0.50+0.075*order*fan,top+0.005+0.0025*order,table_centre.z+0.43-0.02*order*fan))
+
+func lay_maps(state: String, t: float) -> void:
+	map_state=state
+	var from:String={"open":"stacked","dealt":"open"}.get(state,"stacked")
+	for id in maps:
+		var a:=map_transform(id,from)
+		var b:=map_transform(id,state)
+		# Dealt one after another, sliding with a slight lift.
+		var k:=smoothstep(0.0,1.0,clampf(t if t>=1.0 or state!="dealt" else t*2.4-0.35*MAP_PLACES.keys().find(id),0,1))
+		var m:=a.interpolate_with(b,k)
+		m.origin.y+=0.035*sin(PI*k)
+		maps[id].global_transform=m
+
+func setup_performance() -> void:
+	sound=CampSound.new()
+	sound.name="CampSound"
+	voice=EFVoiceOver.new(sound)
+	voice.name="Voice"
+	add_child(voice)
+	add_child(sound)
+	if not director.load_plan("res://data/stage07/briefing_shots.json"):
+		push_error("Stage 07 shot plan missing")
+	director.game=self
+	for id in director.marks:
+		var m:Array=director.marks[id]
+		var p:Vector3=director.at([m[0],0,m[1]])
+		p.y=ground_y(p)+0.02
+		home[id]=Transform3D(Basis(Vector3.UP,deg_to_rad(m[2])),p)
+		if String(id)!="fidel" or phase=="cinematic":place(id,home[id])
+	var cast:={}
+	for id in actors:cast[id]=actors[id].skeleton
+	if not talk.setup(cast,null):
+		push_error("Stage 07 conversation poses did not attach")
+	var i:=0
+	for id in actors:
+		var b:=BodyLanguage.new()
+		b.name="BodyLanguage"
+		b.pose=talk.mods.get(id)
+		b.seed_phase=i*1.31
+		b.shift_bias=1.0 if i%2==0 else -1.0
+		var sk:Skeleton3D=actors[id].skeleton
+		sk.add_child(b)
+		# Order matters: gesture, then stance, then gaze.
+		sk.move_child(looks[id],sk.get_child_count()-1)
+		body[id]=b
+		i+=1
+	var top:float=layout_nodes["Military campaign chart"].global_position.y
+	var r:Vector3=home.roderic.origin
+	body.roderic.world_points={"left":Vector3(r.x-0.24,top+0.055,table_centre.z+0.50),"right":Vector3(r.x+0.24,top+0.055,table_centre.z+0.50)}
+
+func place(id: String, t: Transform3D) -> void:
+	var a:RefugePawn=actors[id]
+	a.global_transform=Transform3D(Basis.IDENTITY,t.origin)
+	a.heading=t.basis.get_euler().y
+	a.rig.rotation.y=a.heading
 
 # A standing spot on a ring around a prop with no collision overlap, nearest
 # to the preferred direction.
@@ -252,17 +385,24 @@ func shelter_collision(node: Node3D) -> void:
 				var high:=maxf(tri[i].y,maxf(tri[i+1].y,tri[i+2].y))
 				if low<1.7 and high>0.12:
 					faces.append(tri[i]);faces.append(tri[i+1]);faces.append(tri[i+2])
+	# The review meshes carry 28,000 to 33,000 triangles each. Testing bodies and
+	# camera sweeps against all of them cost up to 50 ms a frame beside a
+	# shelter, so collision uses the same surfaces at 9 cm resolution.
+	# Bodies meet upright boxes over the same footprint; the camera meets the
+	# same surfaces at 14 cm resolution.
+	all=coarse_faces(all,0.14)
 	if not faces.is_empty():
-		var solid:=ConcavePolygonShape3D.new()
-		solid.set_faces(faces)
-		solid.backface_collision=true
 		var b:=StaticBody3D.new()
 		b.name="ShelterCollision"
 		b.collision_layer=8
 		b.collision_mask=0
-		var cs:=CollisionShape3D.new()
-		cs.shape=solid
-		b.add_child(cs)
+		for r in footprint(faces,0.12):
+			var cs:=CollisionShape3D.new()
+			var box:=BoxShape3D.new()
+			box.size=Vector3(r.size.x,1.7,r.size.y)
+			cs.shape=box
+			cs.position=Vector3(r.get_center().x,0.95,r.get_center().y)
+			b.add_child(cs)
 		node.add_child(b)
 	if not all.is_empty():
 		var shell:=ConcavePolygonShape3D.new()
@@ -276,6 +416,52 @@ func shelter_collision(node: Node3D) -> void:
 		cc.shape=shell
 		c.add_child(cc)
 		node.add_child(c)
+
+# The ground cells that posts, ropes and curtains stand over, merged into runs.
+static func footprint(faces: PackedVector3Array, cell: float) -> Array[Rect2]:
+	var cells:={}
+	for i in range(0,faces.size(),3):
+		var a:=faces[i];var b:=faces[i+1];var c:=faces[i+2]
+		var n:=int(ceil(maxf(a.distance_to(b),maxf(b.distance_to(c),a.distance_to(c)))/(cell*0.7)))
+		n=clampi(n,1,40)
+		for u in n+1:
+			for v in n+1-u:
+				var p:=a+(b-a)*(float(u)/n)+(c-a)*(float(v)/n)
+				if p.y<0.12 or p.y>1.7:continue
+				var key:=Vector2i(floori(p.x/cell),floori(p.z/cell))
+				var span:Vector2=cells.get(key,Vector2(p.y,p.y))
+				cells[key]=Vector2(minf(span.x,p.y),maxf(span.y,p.y))
+	# Only upright things block a person. Slanting guy ropes do not.
+	for key in cells.keys():
+		if cells[key].y-cells[key].x<0.7:cells.erase(key)
+	var out:Array[Rect2]=[]
+	while not cells.is_empty():
+		var s:Vector2i=cells.keys()[0]
+		var w:=1;var h:=1
+		while cells.has(s+Vector2i(-1,0)):s.x-=1
+		while cells.has(s+Vector2i(0,-1)):s.y-=1
+		while cells.has(s+Vector2i(w,0)):w+=1
+		while range(w).all(func(k): return cells.has(s+Vector2i(k,h))):h+=1
+		for x in w:
+			for y in h:cells.erase(s+Vector2i(x,y))
+		out.append(Rect2(Vector2(s)*cell,Vector2(w,h)*cell))
+	return out
+
+# Vertex clustering: corners snap to a grid, and triangles that collapse or
+# repeat are dropped. Surfaces move by less than half a cell diagonal.
+static func coarse_faces(faces: PackedVector3Array, cell: float) -> PackedVector3Array:
+	var out:=PackedVector3Array()
+	var seen:={}
+	for i in range(0,faces.size(),3):
+		var k:=[Vector3i((faces[i]/cell).round()),Vector3i((faces[i+1]/cell).round()),Vector3i((faces[i+2]/cell).round())]
+		if k[0]==k[1] or k[1]==k[2] or k[0]==k[2]:continue
+		k.sort()
+		var key:=str(k)
+		if seen.has(key):continue
+		if Vector3(k[1]-k[0]).cross(Vector3(k[2]-k[0])).length_squared()<0.01:continue
+		seen[key]=true
+		for v in k:out.append(Vector3(v)*cell)
+	return out
 
 func ground_y(p: Vector3) -> float:
 	var q:=PhysicsRayQueryParameters3D.create(Vector3(p.x,3,p.z),Vector3(p.x,-3,p.z),1)
@@ -298,8 +484,9 @@ func spawn_cast() -> void:
 		pawn.heading=atan2(forward.x,forward.z)
 		pawn.rig.rotation.y=pawn.heading
 		pawn.enable_exploration()
-		if not WarCampAssets.attach_briefing_library(pawn.player_anim,model):
-			push_error("Briefing library missing for "+model)
+		# The supplied briefing libraries are not attached: they were never
+		# played (REVIEW-07) and the emissary's carries absolute translations
+		# for his former, shorter arms.
 		if id!="fidel":
 			# Wider personal space than the combat capsule, so walking past
 			# never puts one body inside another. Combat scenes are unaffected.
@@ -348,6 +535,9 @@ func play_relaxed(pawn: RefugePawn, phase_offset: float) -> void:
 func eye(id: String) -> Vector3:
 	var pawn:RefugePawn=actors[id]
 	var look=looks[id]
+	# Where the head really is once the stance has leaned it, if known.
+	if look.posed_head.is_finite() and look.posed_head.distance_to(pawn.global_position)<2.2:
+		return look.posed_head+Vector3.UP*0.07
 	if look.head>=0:
 		return (pawn.skeleton.global_transform*pawn.skeleton.get_bone_global_pose(look.head)).origin+Vector3.UP*0.07
 	return pawn.global_position+Vector3.UP*1.58
@@ -365,10 +555,26 @@ func start_briefing(replay: bool) -> void:
 		var a:RefugePawn=actors[id]
 		a.velocity=Vector3.ZERO
 		a.planar_speed=0
-		a.global_transform=Transform3D(Basis.IDENTITY,home[id].origin)
-		a.heading=home[id].basis.get_euler().y
-		a.rig.rotation.y=a.heading
+		place(id,home[id])
 		a.conversation_locked=true
+		body[id].presence=1.0
+		body[id].strength=1.0
+	# The emissary waits apart at the back of the shelter until he is named.
+	var w:Array=director.waits
+	var wait_at:Vector3=director.at([w[0],0,w[1]])
+	wait_at.y=ground_y(wait_at)+0.02
+	place("emissary",Transform3D(Basis(Vector3.UP,deg_to_rad(w[2])),wait_at))
+	walking=""
+	taking={}
+	talk.begin()
+	for m in talk.mods.values():m.influence=1.0
+	apply_stances("briefing_01")
+	lay_maps("stacked",1.0)
+	for m in maps.values():m.visible=true
+	map_touch.global_position=map_transform("samora","open").origin+Vector3(0.0,0.06,0.13)
+	body.emissary.world_points["map"]=map_touch.global_position
+	sound.start_camp()
+	beats=[]
 	# In the replayed briefing Fidel has not yet packed.
 	carry_visible(not replay)
 	relaxed_all()
@@ -396,28 +602,147 @@ func _on_prelude(_cue: Dictionary) -> void:
 func _on_line(line: Dictionary) -> void:
 	current_line=line
 	var speaker:String=line.actor
-	sub_name.text=String(line.get("display_name",speaker)).to_upper()
+	# If the reader taps on before he has finished walking, the cut hides it.
+	if line.id!="briefing_09":finish_walk()
+	if String(line.id)>="briefing_10" and actors.emissary.global_position.distance_to(home.emissary.origin)>0.02:place("emissary",home.emissary)
+	if String(line.id)>"briefing_21" and map_state!="dealt":lay_maps("dealt",1.0)
+	sub_name.text=speaker_label(line)
 	sub_text.text=String(line.text)
 	# Long approved lines stay whole: three lines at a smaller size.
 	sub_text.add_theme_font_size_override("font_size",21 if sub_text.text.length()<170 else 18 if sub_text.text.length()<260 else 16)
 	continue_button.visible=not seq.auto_advance
 	continue_button.text="CONTINUE" if seq.index+1<seq.lines.size() else "FINISH"
-	# Attention: listeners look at the speaker; the speaker addresses whoever
-	# spoke before (or the group at the table).
+	# Attention: the speaker addresses whoever spoke before (or the group).
+	# Listeners turn to the speaker one after another, as people do.
+	var addressee:=previous_speaker if previous_speaker!="" and previous_speaker!=speaker else ""
+	if line.id=="briefing_09":addressee="emissary"
+	if addressee!="":looks[speaker].look_at_point(eye(addressee))
+	else:looks[speaker].look_at_point(table_centre+Vector3.UP*1.30+Vector3(0,0,-0.6 if table_centre.z<actors[speaker].global_position.z else 0.6))
+	pending_looks=[]
+	var i:=0
 	for id in looks:
 		if id==speaker:continue
-		looks[id].look_at_point(eye(speaker))
-	var addressee:=previous_speaker if previous_speaker!="" and previous_speaker!=speaker else ""
-	if speaker=="roderic" and line.id=="briefing_09":addressee="emissary"
-	if addressee!="":looks[speaker].look_at_point(eye(addressee))
-	else:looks[speaker].look_at_point(table_centre+Vector3.UP*1.45)
-	var kind:String=line.get("shot","speaker_medium")
-	var same:bool=shot.get("actor","")==speaker and shot.get("kind","")==kind and kind=="speaker_medium"
-	if not same:
-		set_shot({"kind":kind,"actor":speaker})
+		pending_looks.append([0.10+0.13*((i*3+seq.index)%6),id,speaker])
+		i+=1
+	apply_stances(line.id)
+	line_time=0.0
+	voice.hush()
+	speech_delay=director.hold_before(line.id)
+	speech_started=speech_delay<=0.0
+	var alpha:=1.0 if speech_started else 0.0
+	sub_name.modulate.a=alpha
+	sub_text.modulate.a=alpha
+	if speech_started:start_speech(line)
+	else:
+		for m in talk.mods.values():m.cue("idle",8)
+	# Automatic reading waits for the silence and for every authored shot.
+	var plan:Array=director.beats.get(line.id,[])
+	var last:=float(plan.back().get("t",0.0)) if not plan.is_empty() else 0.0
+	var words:=maxf(seq.seconds_left,voice.seconds(line.id)+0.35)
+	seq.seconds_left=maxf(words+speech_delay+director.rest_after(line.id),last+2.4)
+	beats=plan
+	beat_next=0
+	tick_beats()
 	previous_speaker=speaker
 
+func start_speech(line: Dictionary) -> void:
+	talk.apply_line(line)
+	voice.speak(line.id,actors[line.actor])
+
+func speaker_label(line: Dictionary) -> String:
+	# Display only; the approved data keeps its historical id and wording.
+	if line.actor=="emissary":
+		return "ESOMU \u2014 EMISSARY" if line.id=="briefing_10" else "ESOMU"
+	return String(line.get("display_name",line.actor)).to_upper()
+
+func apply_stances(line_id: String) -> void:
+	var set:Dictionary=director.stances.get(line_id,{})
+	for id in set:body[id].set_stance(set[id][0],float(set[id][1]))
+
+func tick_beats() -> void:
+	while beat_next<beats.size() and line_time>=float(beats[beat_next].get("t",0.0)):
+		var beat:Dictionary=beats[beat_next]
+		beat_next+=1
+		for id in beat.get("looks",{}):
+			var to:String=beat.looks[id]
+			looks[id].look_at_point(eye(to) if actors.has(to) else table_centre+Vector3.UP*0.95)
+		if beat.get("maps","")=="open":
+			lay_maps("open",0.0);map_time=0.0
+			sound.event("map_rustle",map_touch.global_position)
+		elif beat.get("maps","")=="deal":
+			lay_maps("dealt",0.0);map_time=0.0
+			sound.event("map_rustle",table_centre+Vector3.UP)
+			body.emissary.set_stance("clasp",0.0)
+			body.fidel.world_points["map"]=map_transform("fidel","dealt").origin+Vector3(-0.02,0.055,-0.12)
+		if beat.get("touch","")!="":
+			body[beat.touch].set_stance("map",float(beat.get("lean",0.3)))
+			sound.event("cloth_shift",actors[beat.touch].global_position+Vector3.UP)
+		if beat.get("walk",false):start_walk()
+		shot=director.compute(beat)
+		shot.kind="beat"
+		shot.actor=beat.get("on","")
+		shot_time=0.0
+		apply_shot(0.0)
+
+func start_walk() -> void:
+	walking="emissary"
+	walk_step=0.0
+	body.emissary.presence=0.0
+	talk.mods.emissary.influence=0.0
+	actors.emissary.player_anim.play("walk",0.2)
+	sound.event("cloth_shift",actors.emissary.global_position+Vector3.UP)
+
+func finish_walk() -> void:
+	if walking=="":return
+	walking=""
+	place("emissary",home.emissary)
+	body.emissary.presence=1.0
+	play_relaxed(actors.emissary,0.0)
+
+func tick_performance(dt: float) -> void:
+	if seq.paused:return
+	if seq.index>=0 and seq.running:
+		line_time+=dt
+		if not speech_started and line_time>=speech_delay:
+			speech_started=true
+			start_speech(current_line)
+		if speech_started and sub_text.modulate.a<1.0:
+			sub_text.modulate.a=minf(1.0,sub_text.modulate.a+dt*3.5)
+			sub_name.modulate.a=sub_text.modulate.a
+		for p in pending_looks:
+			if line_time>=p[0] and p[1]!="":
+				looks[p[1]].look_at_point(eye(p[2]))
+				p[1]=""
+		tick_beats()
+	talk.tick(dt,false)
+	if map_state in ["open","dealt"] and map_time<1.0:
+		map_time=minf(1.0,map_time+dt/(0.9 if map_state=="open" else 2.6))
+		lay_maps(map_state,map_time)
+	if walking!="":
+		var a:RefugePawn=actors[walking]
+		var d:Vector3=home[walking].origin-a.global_position
+		d.y=0
+		var step:=0.95*dt
+		if d.length()<=step+0.01:
+			finish_walk()
+		else:
+			a.global_position+=d.normalized()*step
+			a.global_position.y=ground_y(a.global_position)+0.02
+			var want:=atan2(d.x,d.z)
+			if d.length()<0.55:want=lerp_angle(home[walking].basis.get_euler().y,want,d.length()/0.55)
+			a.heading=rotate_toward(a.heading,want,3.0*dt)
+			a.rig.rotation.y=a.heading
+			walk_step+=step
+			if walk_step>0.62:
+				walk_step=0.0
+				sound.event("soil_footstep",a.global_position)
+	else:
+		talk.mods.emissary.influence=move_toward(talk.mods.emissary.influence,1.0,dt*2.0)
+
 func _on_briefing_completed(proceed: bool) -> void:
+	voice.hush()
+	finish_walk()
+	lay_maps("dealt",1.0)
 	for id in looks: looks[id].relax()
 	sub_name.text=""
 	sub_text.text=""
@@ -429,6 +754,7 @@ func _on_briefing_completed(proceed: bool) -> void:
 		start_fade(func(): begin_preparation(true))
 
 func restore_after_replay() -> void:
+	hold_frames=3
 	replaying=false
 	for id in replay_snapshot:
 		var a:RefugePawn=actors[id]
@@ -440,12 +766,32 @@ func restore_after_replay() -> void:
 		a.last_animation=""
 		a.animate("idle")
 	carry_visible(true)
+	leave_conversation()
 	for id in ["roderic","emissary"]: play_relaxed(actors[id],0.4)
 	phase="prepare" if not departed else "depart"
 	cinema.visible=false
 	hud.visible=true
 	orbit.target_yaw=fidel.heading+PI
 	refresh_objective()
+
+# After the briefing only people who are standing about keep the relaxed
+# stance; anyone walking, working or under the player's control does not.
+func leave_conversation() -> void:
+	talk.begin()
+	for id in actors:
+		var still:bool=id in ["roderic","emissary"]
+		body[id].presence=1.0 if still else 0.0
+		if not still:
+			body[id].strength=0.0
+			talk.mods[id].influence=0.0
+		body[id].set_stance({"roderic":"table_one","emissary":"clasp","che":"belt","patrice":"fold","samora":"hold_arm","amilcar":"clasp"}.get(id,"hang"),0.10 if id=="roderic" else 0.0)
+	lay_maps("dealt",1.0)
+	# The companions have taken their own maps; Fidel's waits on the table.
+	for id in maps:maps[id].visible=id=="fidel" and not gate.packed.has("route_map")
+
+func standing(id: String, still: bool, dt: float) -> void:
+	body[id].presence=1.0 if still else 0.0
+	talk.mods[id].influence=move_toward(talk.mods[id].influence,1.0 if still else 0.0,dt*2.5)
 
 # Camera plans. Every shot is a dolly from one point to another with an aim
 # point; cuts happen only when the shot changes.
@@ -466,11 +812,23 @@ func set_shot(spec: Dictionary) -> void:
 			for start in [Vector3(10.4,0.85,-11.7),Vector3(7.6,0.65,-8.5),Vector3(7.2,0.65,-5.5),Vector3(7.0,0.65,6.0)]:
 				if clear_line(space,start,c+Vector3.UP*1.3,none):
 					shot.from=start;break
-			shot.to=group_camera(c,5.6,2.6,c+Vector3.UP*1.2)
+			shot.to=(shot.from as Vector3)+(c-(shot.from as Vector3))*Vector3(0.28,0,0.28)+Vector3.UP*0.75
 			shot.aim_from=c+Vector3.UP*1.5
-			shot.aim_to=c+Vector3.UP*1.0
-			shot.fov_from=52.0;shot.fov_to=48.0
-			shot.seconds=8.0
+			shot.aim_to=c+Vector3.UP*1.05
+			shot.fov_from=52.0;shot.fov_to=46.0
+			shot.seconds=4.4
+			shot.then="camp_watcher"
+		"camp_watcher":
+			# Past the shoulder of the man nobody has introduced yet.
+			var e:=eye("emissary")
+			var to_table:=(c+Vector3(0.1,0,-0.2)-e);to_table.y=0;to_table=to_table.normalized()
+			var right:=to_table.cross(Vector3.UP)
+			shot.from=e-to_table*0.95-right*0.50+Vector3.UP*0.10
+			shot.to=shot.from+to_table*0.22-right*0.10
+			shot.aim_from=c+Vector3(0.25,1.28,0.0)
+			shot.aim_to=c+Vector3(0.10,1.24,0.0)
+			shot.fov_from=44.0;shot.fov_to=42.0
+			shot.seconds=5.0
 		"group_to_roderic","group_wide_to_preparation":
 			var wide:=kind=="group_wide_to_preparation"
 			# Look in through the widest opening in the ring of people, so no
@@ -706,13 +1064,17 @@ func setup_cinema_ui() -> void:
 	menu_panel.add_theme_stylebox_override("panel",style)
 	var col:=VBoxContainer.new()
 	menu_panel.add_child(col)
-	for entry in [["Replay briefing",func(): start_fade(func(): start_briefing(true))],["Day / night",func(): day_mode=not day_mode; change_light()],["Cable-spear rehearsal",func(): open_rehearsal("res://refuge_cable_spear.tscn")],["Weapon drill (Stage 04)",func(): open_rehearsal("res://refuge_combat.tscn")],["Creatures (Stage 05B)",func(): open_rehearsal("res://refuge_creatures.tscn")],["Mythic beasts (Stage 05C)",func(): open_rehearsal("res://refuge_mythic.tscn")],["Five-route combat (Stage 06)",func(): open_rehearsal("res://refuge_routes_combat.tscn")],["Close",func(): menu_panel.hide()]]:
+	for entry in [["Replay briefing",func(): start_fade(func(): start_briefing(true))],["Day / night",func(): day_mode=not day_mode; change_light()],["Cable-spear rehearsal",func(): open_rehearsal("res://refuge_cable_spear.tscn")],["Bending yard",func(): open_rehearsal("res://bending_yard.tscn")],["Weapon drill (Stage 04)",func(): open_rehearsal("res://refuge_combat.tscn")],["Creatures (Stage 05B)",func(): open_rehearsal("res://refuge_creatures.tscn")],["Mythic beasts (Stage 05C)",func(): open_rehearsal("res://refuge_mythic.tscn")],["Five-route combat (Stage 06)",func(): open_rehearsal("res://refuge_routes_combat.tscn")],["Close",func(): menu_panel.hide()]]:
 		var b:=Button.new()
 		b.text=entry[0]
 		b.custom_minimum_size=Vector2(220,48)
 		b.focus_mode=Control.FOCUS_NONE
 		b.pressed.connect(entry[1])
 		col.add_child(b)
+	# Clear of the checklist panel, and legible over bright leaves.
+	prompt_label.position=Vector2(30,142)
+	prompt_label.add_theme_color_override("font_outline_color",Color(0,0,0,0.8))
+	prompt_label.add_theme_constant_override("outline_size",6)
 	hud.add_child(menu_panel)
 	menu_panel.hide()
 
@@ -732,11 +1094,13 @@ func toggle_auto() -> void:
 	auto_button.text="AUTO: ON" if seq.auto_advance else "AUTO: OFF"
 	continue_button.visible=not seq.auto_advance and seq.index>=0
 	if seq.auto_advance and seq.index>=0:
-		seq.seconds_left=float(current_line.get("reading_seconds",5))
+		seq.seconds_left=maxf(float(current_line.get("reading_seconds",5)),voice.seconds(current_line.id)-voice.player.get_playback_position()+0.35)
 
 func toggle_pause() -> void:
 	seq.paused=not seq.paused
 	pause_button.text="RESUME" if seq.paused else "PAUSE"
+	sound.set_paused(seq.paused)
+	voice.set_paused(seq.paused)
 
 func start_fade(action: Callable) -> void:
 	fade_time=0.0001
@@ -762,6 +1126,7 @@ func open_rehearsal(scene: String) -> void:
 	# scenes; this menu is how the phone build reaches them. Progress is
 	# saved first so returning restores the camp where Fidel left it.
 	if phase!="cinematic" and phase!="blocked":save_checkpoint(true)
+	sound.stop_all()
 	start_fade(func(): get_tree().change_scene_to_file(scene))
 
 # ---------------------------------------------------------------- preparation
@@ -773,12 +1138,12 @@ func setup_pickups() -> void:
 		# is reachable and is the light shield Fidel carries.
 		["shield","Stacked shield 2","Take the shield"],
 		["supplies","Supply pack 0","Pack supplies"],
-		["route_map","Military campaign chart","Take your route map"]]
+		["route_map","Field map fidel","Take your route map"]]
 	for s in spec:
 		if not layout_nodes.has(s[1]):
 			push_error("Pickup prop missing: "+s[1]);continue
 		var n:Node3D=layout_nodes[s[1]]
-		var p:=n.global_position
+		var p:=n.global_position if s[0]!="route_map" else map_transform("fidel","dealt").origin
 		pickups.append({"item":s[0],"node":n,"pos":Vector3(p.x,0,p.z),"label":s[2]})
 
 func begin_preparation(cut_to_equipment: bool) -> void:
@@ -792,6 +1157,8 @@ func begin_preparation(cut_to_equipment: bool) -> void:
 		var rack:Vector3=layout_nodes["EF_Spear_Rack_Frame"].global_position
 		fidel.heading=atan2(rack.x-fidel.global_position.x,rack.z-fidel.global_position.z)
 		fidel.rig.rotation.y=fidel.heading
+	leave_conversation()
+	sound.start_camp()
 	fidel.velocity=Vector3.ZERO
 	fidel.planar_speed=0
 	fidel.last_animation=""
@@ -800,6 +1167,7 @@ func begin_preparation(cut_to_equipment: bool) -> void:
 	var open:=table_centre-fidel.global_position
 	orbit.target_yaw=atan2(open.x,open.z)
 	orbit.yaw=orbit.target_yaw
+	handover=2.6 if cut_to_equipment else 0.0
 	for id in COMPANIONS: start_routine(id)
 	play_relaxed(actors.roderic,0.0)
 	play_relaxed(actors.emissary,0.9)
@@ -817,13 +1185,59 @@ func refresh_objective() -> void:
 		parts.append(("[x] " if done.has(k) else "[ ] ")+names[k])
 	objective.text="Prepare to leave at first light.\n"+"   ".join(parts)
 
+# Fidel turns to the prop, reaches, and the item changes hands on contact.
 func try_pickup() -> void:
-	if nearest_pickup<0:return
+	if nearest_pickup<0 or not taking.is_empty():return
 	var p:Dictionary=pickups[nearest_pickup]
-	if gate.collect(p.item):
-		apply_pickup_visual(p.item)
-		save_checkpoint(true)
-		prompt_label.text=""
+	var at_prop:Vector3=grip_point(p.node,p.item)
+	taking={"p":p,"t":0.0,"done":false}
+	var b=body.fidel
+	b.world_points["map"]=at_prop
+	# Low things need bent knees as well as a lean.
+	var low:=clampf((0.95-at_prop.y)/0.75,0.0,1.0)
+	b.set_stance("map",lerpf(0.16,0.72,low))
+	b.crouch=0.36*low
+	b.presence=1.0
+	prompt_label.text=""
+	talk_button.visible=false
+
+func grip_point(node: Node3D, item: String) -> Vector3:
+	var box:AABB=node.global_transform*local_bounds(node)
+	var p:=box.get_center()
+	if item=="weapon":p.y=clampf(p.y+0.15,0.9,1.25)
+	elif item=="route_map":p.y+=0.05
+	else:p.y=box.end.y-0.04
+	# The near side of the prop, not its middle.
+	var near:=fidel.global_position-p
+	near.y=0
+	return p+near.normalized()*(0.10 if item in ["weapon","route_map"] else minf(box.size.x,box.size.z)*0.35)
+
+func tick_taking(dt: float) -> void:
+	if taking.is_empty():
+		if body.fidel.strength<=0.01:body.fidel.crouch=0.0
+		# Standing about, he rests like everyone else instead of holding the
+		# fighter's guard. Any movement hands the body straight back.
+		still_time=still_time+dt if fidel.is_on_floor() and fidel.planar_speed<0.05 else 0.0
+		standing("fidel",still_time>0.5,dt)
+		return
+	still_time=0.0
+	taking.t+=dt
+	var to:Vector3=body.fidel.world_points["map"]-fidel.global_position
+	if not taking.done:
+		fidel.heading=rotate_toward(fidel.heading,atan2(to.x,to.z),7.0*dt)
+		fidel.rig.rotation.y=fidel.heading
+	if taking.t>=0.62 and not taking.done:
+		taking.done=true
+		var item:String=taking.p.item
+		if gate.collect(item):
+			apply_pickup_visual(item)
+			sound.event("map_rustle" if item=="route_map" else "equipment_pickup",body.fidel.world_points["map"])
+			save_checkpoint(true)
+		body.fidel.crouch=0.0
+		body.fidel.set_stance("hang",0.0)
+	if taking.t>=1.0:
+		body.fidel.presence=0.0
+		taking={}
 
 func apply_pickup_visual(item: String) -> void:
 	for p in pickups:
@@ -870,6 +1284,7 @@ func tick_routine(id: String, dt: float) -> void:
 	var a:RefugePawn=actors[id]
 	if r.is_empty() or r.points.is_empty():
 		a.move_pawn(dt,Vector3.ZERO,false,false,false);return
+	standing(id,r.wait>0.0 and not r.working and a.planar_speed<0.15,dt)
 	if r.wait>0.0:
 		r.wait-=dt
 		if r.working:
@@ -921,12 +1336,20 @@ func _physics_process(dt: float) -> void:
 	if not is_inside_tree():return
 	if phase=="cinematic" or phase=="blocked":
 		seq.tick(dt)
-		apply_shot(dt)
+		if phase!="cinematic":return
+		tick_performance(dt)
+		if not seq.paused:apply_shot(dt)
 		if interaction_requested and phase=="cinematic" and seq.index>=0:seq.advance()
 		interaction_requested=false
 		if test_mode and test_interact:
 			test_interact=false
 			if seq.index>=0:seq.advance()
+		return
+	if hold_frames>0:
+		# Everyone has just been moved back. Until the physics server has the
+		# new positions, a body would be pushed out of where others used to be.
+		hold_frames-=1
+		update_camera(dt)
 		return
 	var keys:=Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 	var stick:=touch_move if touch_move.length()>0.1 else keys
@@ -941,11 +1364,13 @@ func _physics_process(dt: float) -> void:
 		test_interact=false
 		test_jump=false
 	fidel.jog_requested=test_jog if test_mode else Input.is_physical_key_pressed(KEY_ALT)
-	if departed:move=Vector3.ZERO
+	if departed or not taking.is_empty():move=Vector3.ZERO
 	refresh_pickup()
 	if interaction_requested:try_pickup()
 	interaction_requested=false
-	fidel.move_pawn(dt,move,sprint,jump_requested,false)
+	tick_taking(dt)
+	fidel.move_pawn(dt,move,sprint,jump_requested and taking.is_empty(),false)
+	tick_footsteps(dt)
 	jump_requested=false
 	strike_requested=false
 	for id in COMPANIONS:tick_routine(id,dt)
@@ -955,8 +1380,69 @@ func _physics_process(dt: float) -> void:
 		if d.length()<1.6:
 			departed=true
 			phase="depart"
+			departure=0.0
 			refresh_objective()
-	update_camera(dt)
+	talk.tick(dt,false)
+	if departure>=0.0:tick_departure(dt)
+	else:update_camera(dt)
+
+func tick_footsteps(dt: float) -> void:
+	if not fidel.is_on_floor():return
+	stride+=Vector2(fidel.velocity.x,fidel.velocity.z).length()*dt
+	if stride<(0.72 if fidel.planar_speed<2.2 else 1.15):return
+	stride=0.0
+	var q:=PhysicsRayQueryParameters3D.create(fidel.global_position+Vector3.UP*0.4,fidel.global_position+Vector3.DOWN*0.4,1|8,[fidel.get_rid()])
+	var hit:=get_world_3d().direct_space_state.intersect_ray(q)
+	var soil:bool=hit.is_empty() or hit.collider.name=="BankCollision"
+	sound.event("soil_footstep" if soil else "wood_footstep",fidel.global_position)
+
+# End of the stage: hold on Fidel at the jetty, then fade. The journey itself
+# belongs to the next stage and is not shown.
+func tick_departure(dt: float) -> void:
+	var before:=departure
+	departure+=dt
+	if before==0.0:
+		hud.visible=false
+		var out:=Vector3(1,0,-0.12).normalized()
+		fidel.heading=atan2(out.x,out.z)
+		fidel.rig.rotation.y=fidel.heading
+		var head:=fidel.global_position+Vector3.UP*1.45
+		shot={"kind":"departure","actor":"fidel","seconds":7.0,"from":head-out*2.3+Vector3(0.0,0.05,0.85),"to":head-out*4.6+Vector3(0.0,0.75,1.1),"aim_from":head+out*1.2,"aim_to":head+out*3.0,"fov_from":44.0,"fov_to":50.0}
+		var hit:=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head,shot.to,RefugeOrbit.MASK))
+		if not hit.is_empty():shot.to=(shot.from as Vector3).lerp(hit.position,0.8)
+		shot_time=0.0
+	apply_shot(dt)
+	if departure>5.2:fade.color.a=clampf((departure-5.2)/1.6,0,1)
+	if before<=7.0 and departure>7.0:show_end_card()
+
+func show_end_card() -> void:
+	end_card=Control.new()
+	end_card.size=Vector2(1280,720)
+	fade.add_child(end_card)
+	var title:=Label.new()
+	title.text="ROUTE: "+String(fidel_route.get("region","")).replace("_"," ").to_upper()
+	title.position=Vector2(0,300);title.size=Vector2(1280,40)
+	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size",28)
+	title.add_theme_color_override("font_color",Color("#e9c98f"))
+	end_card.add_child(title)
+	var back:=Button.new()
+	back.text="RETURN TO CAMP"
+	back.position=Vector2(530,380);back.size=Vector2(220,54)
+	back.focus_mode=Control.FOCUS_NONE
+	back.pressed.connect(return_to_camp)
+	end_card.add_child(back)
+
+func return_to_camp() -> void:
+	if is_instance_valid(end_card):end_card.queue_free()
+	departure=-1.0
+	departed=false
+	phase="prepare"
+	fade.color.a=0.0
+	var p:=jetty_point+(table_centre-jetty_point).normalized()*3.2
+	fidel.global_position=Vector3(p.x,ground_y(p)+0.05,p.z)
+	hud.visible=true
+	refresh_objective()
 
 func refresh_pickup() -> void:
 	nearest_pickup=-1
@@ -969,6 +1455,7 @@ func refresh_pickup() -> void:
 		if d.length()<best:
 			best=d.length()
 			nearest_pickup=i
+	if not taking.is_empty():nearest_pickup=-1
 	talk_button.visible=nearest_pickup>=0
 	talk_button.text="TAKE"
 	prompt_label.text=pickups[nearest_pickup].label if nearest_pickup>=0 else ""
@@ -978,6 +1465,20 @@ func update_camera(dt: float) -> void:
 	if Input.is_physical_key_pressed(KEY_RIGHT): orbit.target_yaw+=1.6*dt
 	camera.fov=56
 	orbit.update(camera,fidel,dt)
+	if handover>0.0:
+		# Ease from a closer three-quarter view of Fidel at the rack into the
+		# follow camera, so control does not arrive on a hard cut.
+		if touch_move.length()>0.1 or test_move.length()>0.1:handover=minf(handover,0.5)
+		handover=maxf(0.0,handover-dt)
+		var k:=smoothstep(0.0,1.0,handover/2.6)
+		var chest:=fidel.global_position+Vector3.UP*1.25
+		var from:=chest+(camera.global_position-chest).rotated(Vector3.UP,0.75*k)*lerpf(1.0,0.62,k)
+		var hit:=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(chest,from,RefugeOrbit.MASK))
+		if hit.is_empty():
+			var aim:=camera.global_position-camera.global_basis.z*camera.global_position.distance_to(chest)
+			camera.global_position=from
+			camera.fov=lerpf(56.0,44.0,k)
+			camera.look_at(aim.lerp(chest,k),Vector3.UP)
 
 func change_light() -> void:
 	super.change_light()

@@ -1,5 +1,9 @@
 # Stage 07: what is missing, for ChatGPT
 
+> Updated 21 Dec 2026 by the correction pass. Received since: expedition maps, sounds, Esomu's corrected arms and
+> conversational posing. The current list is at the end of [REVIEW-07-correction.md](REVIEW-07-correction.md). Sections
+> 2 (residents) and 4 (spear clips) below still stand.
+
 Written after integrating Stage 07 into the merged Godot project (Stages 02 to 06, plus Claude's 05A
 presentation pass). Nothing below was replaced with primitives. No credits were spent.
 

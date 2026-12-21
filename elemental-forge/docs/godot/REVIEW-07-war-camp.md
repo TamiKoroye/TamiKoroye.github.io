@@ -1,5 +1,9 @@
 # Stage 07 review: war camp, briefing cinematic, preparation, cable-spear
 
+> **Superseded in part by [REVIEW-07-correction.md](REVIEW-07-correction.md).** The emissary is Esomu; Viktor Jor is a
+> different character. Only the model's file name still says Jor. The bending inventory at the end is replaced by
+> [COMBAT-PARITY.md](COMBAT-PARITY.md).
+
 Date: 21 Dec 2026. Scratch Godot 4.8 project only. The browser game and the public site are unchanged, and
 nothing was deployed.
 

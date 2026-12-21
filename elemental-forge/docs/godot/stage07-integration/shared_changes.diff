@@ -1,3 +1,18 @@
+diff --git a/export_presets.cfg b/export_presets.cfg
+index c86da8c..5372540 100644
+--- a/export_presets.cfg
++++ b/export_presets.cfg
+@@ -38,8 +38,8 @@ architectures/armeabi-v7a=false
+ architectures/arm64-v8a=true
+ architectures/x86=false
+ architectures/x86_64=false
+-version/code=3
+-version/name="0.3-refuge-opening"
++version/code=5
++version/name="0.5-war-camp-bending"
+ package/unique_name="org.elementalforge.refuge.dev"
+ package/name="Elemental Forge (dev)"
+ package/signed=true
 diff --git a/project.godot b/project.godot
 index cfc4827..ede399e 100644
 --- a/project.godot
@@ -41,29 +56,6 @@ index d43ffc4..c2d5012 100644
  	velocity.x=desired.x;velocity.z=desired.z
  	if vertical!=INF:velocity.y=vertical
  	elif not is_on_floor():velocity.y-=18.0*dt
-diff --git a/scripts/pawn.gd b/scripts/pawn.gd
-index 1d4b2c0..a675801 100644
---- a/scripts/pawn.gd
-+++ b/scripts/pawn.gd
-@@ -32,6 +32,9 @@ var idle_offset := 0.0
- var exploration_mode:=false
- var sprint_stride:=5.8
- var jog_requested:=false
-+# Source-keyed movement factors (Stage 07 cable-spear restraint). Empty by
-+# default, so movement is unchanged unless something applies a factor.
-+var speed_modifiers:={}
- 
- func enable_exploration() -> void:
- 	var path:="res://assets/animation_refuge/"+model_name+".res"
-@@ -191,6 +194,8 @@ func move_pawn(dt: float, desired: Vector3, sprint: bool, jump: bool, guard: boo
- 			chosen_speed=3.20*strength
- 		else:
- 			chosen_speed=1.65*strength
-+	for factor in speed_modifiers.values():
-+		chosen_speed *= float(factor)
- 	if blocking:
- 		chosen_speed *= 0.28
- 	if action_time > 0.0:
 diff --git a/scripts/physical_fighter.gd b/scripts/physical_fighter.gd
 index fb72657..7a526ca 100644
 --- a/scripts/physical_fighter.gd
@@ -137,6 +129,26 @@ index ba6db06..83ac48c 100644
  	# Curving segmented sedge blades, grouped in irregular clumps with layered shades.
  	# These are original leaf ribbons, not triangles representing entire plants.
  	var shades: Array[StandardMaterial3D] = [material(Color(0.18,0.28,0.075)),material(Color(0.24,0.35,0.095)),material(Color(0.33,0.39,0.13)),material(Color(0.31,0.28,0.12))]
+diff --git a/scripts/refuge_combat.gd b/scripts/refuge_combat.gd
+index ecef2e4..f46a1fb 100644
+--- a/scripts/refuge_combat.gd
++++ b/scripts/refuge_combat.gd
+@@ -85,6 +85,15 @@ func setup_hud()->void:
+ 		b.button_down.connect(func():touch_buttons[label]=true)
+ 		b.button_up.connect(func():touch_buttons[label]=false)
+ 		b.pressed.connect(_press.bind(label))
++	# Stage 07: every rehearsal is opened from the war camp MENU, so each one
++	# needs a way back. Placed under RESET, clear of the combat buttons.
++	var camp:=Button.new()
++	camp.text="CAMP"
++	camp.position=Vector2(1158,170)
++	camp.size=Vector2(112,50)
++	camp.focus_mode=Control.FOCUS_NONE
++	camp.pressed.connect(func(): get_tree().change_scene_to_file("res://war_camp.tscn"))
++	hud.add_child(camp)
+ 
+ func _press(label:String)->void:
+ 	match label:
 diff --git a/scripts/refuge_opening.gd b/scripts/refuge_opening.gd
 index 0435924..4ab188f 100644
 --- a/scripts/refuge_opening.gd
@@ -162,241 +174,3 @@ index 0435924..4ab188f 100644
  
  func update_camera(dt: float) -> void:
  	if dialogue_active:
-diff --git a/scripts/refuge_presentation.gd b/scripts/refuge_presentation.gd
-index f743588..d766305 100644
---- a/scripts/refuge_presentation.gd
-+++ b/scripts/refuge_presentation.gd
-@@ -125,8 +125,10 @@ static func fade_near_leaves(node: Node) -> void:
- 			if m is BaseMaterial3D and (m.resource_name.to_lower().contains("leaf") or (m as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED):
- 				var f := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
- 				f.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
--				f.distance_fade_min_distance = 0.9
--				f.distance_fade_max_distance = 2.4
-+				# Phone recording review: 0.9-2.4 m still let leaf cards fill the
-+				# screen near the jetty. Leaves now dissolve from 3.6 m to 1.4 m.
-+				f.distance_fade_min_distance = 1.4
-+				f.distance_fade_max_distance = 3.6
- 				(mi as MeshInstance3D).set_surface_override_material(s, f)
- 
- class HearthFlicker extends Node:
-diff --git a/scripts/stage07/tether_spear.gd b/scripts/stage07/tether_spear.gd
-new file mode 100644
-index 0000000..b2b75eb
---- /dev/null
-+++ b/scripts/stage07/tether_spear.gd
-@@ -0,0 +1,195 @@
-+extends Node3D
-+## Additive game mechanic. Attach to the existing spear's grip mount (local +Y).
-+## The battle controller owns damage, trap policy, animation, movement and AI.
-+class_name EFTetherSpear
-+
-+signal struck(body: Node3D, point: Vector3, damage: int)
-+signal restraint_changed(body: Node3D, engaged: bool)
-+signal state_changed(next_state: int, reason: String)
-+
-+enum State { READY, FLIGHT, LATCHED, REELING }
-+const SHAFT = preload("res://assets/equipment/tether_spear/Shaft.glb")
-+const HEAD = preload("res://assets/equipment/tether_spear/Head.glb")
-+@export var flight_speed := 23.0
-+@export var maximum_range := 9.0
-+@export var reel_speed := 15.0
-+@export var latch_seconds := 2.6
-+@export var hit_damage := 18
-+@export_flags_3d_physics var hit_mask := 3
-+var state := State.READY
-+var head: Node3D
-+var socket: Marker3D
-+var cable: Array[MeshInstance3D] = []
-+var target: Node3D
-+var local_hit := Vector3.ZERO
-+var velocity := Vector3.ZERO
-+var flight_distance := 0.0
-+var remaining := 0.0
-+var exclusions: Array[RID] = []
-+var engaged := false
-+var last_reason := ""
-+
-+func _ready() -> void:
-+	var shaft: Node3D = SHAFT.instantiate()
-+	add_child(shaft)
-+	socket = Marker3D.new()
-+	socket.position = Vector3(0, 1.07, 0)
-+	add_child(socket)
-+	head = HEAD.instantiate()
-+	add_child(head)
-+	head.top_level = true
-+	var material := StandardMaterial3D.new()
-+	material.albedo_color = Color("#736b59")
-+	material.metallic = 0.75
-+	material.roughness = 0.55
-+	var mesh := CylinderMesh.new()
-+	mesh.top_radius = 0.012
-+	mesh.bottom_radius = 0.012
-+	mesh.height = 1.0
-+	mesh.radial_segments = 6
-+	mesh.rings = 1
-+	mesh.material = material
-+	for i in range(8):
-+		var segment := MeshInstance3D.new()
-+		segment.mesh = mesh
-+		add_child(segment)
-+		segment.top_level = true
-+		segment.visible = false
-+		cable.append(segment)
-+	_reset_head()
-+
-+func set_owner_collision(actor: CollisionObject3D) -> void:
-+	# Integration fix: an untyped literal cannot be assigned to Array[RID]
-+	# (runtime error; the owner was then never excluded from the ray).
-+	exclusions.clear()
-+	if is_instance_valid(actor):
-+		exclusions.append(actor.get_rid())
-+
-+func fire(aim_world: Vector3) -> bool:
-+	if state != State.READY or not is_instance_valid(head):
-+		return false
-+	var delta := aim_world - socket.global_position
-+	if delta.length_squared() < 0.0001:
-+		return false
-+	head.global_position = socket.global_position
-+	velocity = delta.normalized() * flight_speed
-+	flight_distance = 0
-+	_orient(velocity)
-+	_change(State.FLIGHT, "launch")
-+	return true
-+
-+## Called by imparting a strong counter, cutting the cable, death, or scene reset.
-+func release(reason: String = "release") -> void:
-+	if state == State.READY or state == State.REELING:
-+		return
-+	if engaged and is_instance_valid(target):
-+		restraint_changed.emit(target, false)
-+	engaged = false
-+	target = null
-+	_change(State.REELING, reason)
-+
-+func _physics_process(dt: float) -> void:
-+	tick(dt)
-+
-+func tick(dt: float) -> void:
-+	if not is_instance_valid(head):
-+		return
-+	match state:
-+		State.READY:
-+			_reset_head()
-+		State.FLIGHT:
-+			var distance := minf(flight_speed * dt, maximum_range - flight_distance)
-+			if distance <= 0.0001:
-+				release("range")
-+			else:
-+				var endpoint := head.global_position + velocity.normalized() * distance
-+				var q := PhysicsRayQueryParameters3D.create(head.global_position, endpoint, hit_mask, exclusions)
-+				var hit := get_world_3d().direct_space_state.intersect_ray(q)
-+				if not hit.is_empty():
-+					head.global_position = hit.position
-+					var body := hit.collider as Node3D
-+					if is_instance_valid(body) and body.has_method("receive_contact"):
-+						target = body
-+						local_hit = target.to_local(hit.position)
-+						remaining = latch_seconds
-+						_change(State.LATCHED, "contact")
-+						struck.emit(body, hit.position, hit_damage)
-+						# An actor may reject restraint (armour, shield, active power).
-+						var permits := true
-+						if is_instance_valid(target) and target.has_method("permits_tether"):
-+							permits = bool(target.call("permits_tether"))
-+						if state == State.LATCHED and is_instance_valid(target) and permits:
-+							engaged = true
-+							restraint_changed.emit(target, true)
-+						else:
-+							release("resisted")
-+					else:
-+						release("blocked")
-+				else:
-+					head.global_position = endpoint
-+					flight_distance += distance
-+					if flight_distance >= maximum_range - 0.0001:
-+						release("range")
-+		State.LATCHED:
-+			if not is_instance_valid(target) or not target.is_inside_tree():
-+				release("target lost")
-+			else:
-+				head.global_position = target.to_global(local_hit)
-+				remaining -= dt
-+				if remaining <= 0.0 or socket.global_position.distance_to(head.global_position) > maximum_range:
-+					release("escape")
-+		State.REELING:
-+			head.global_position = head.global_position.move_toward(socket.global_position, reel_speed * dt)
-+			_orient(socket.global_position - head.global_position)
-+			if head.global_position.distance_squared_to(socket.global_position) < 0.0001:
-+				_reset_head()
-+				_change(State.READY, "recovered")
-+	if state != State.READY:
-+		_draw_cable()
-+
-+func _reset_head() -> void:
-+	head.global_transform = socket.global_transform
-+	for segment in cable:
-+		segment.visible = false
-+
-+func _orient(direction: Vector3) -> void:
-+	if direction.length_squared() < 0.000001:
-+		return
-+	var y := direction.normalized()
-+	var x := y.cross(Vector3.FORWARD)
-+	if x.length_squared() < 0.001:
-+		x = y.cross(Vector3.RIGHT)
-+	x = x.normalized()
-+	head.global_basis = Basis(x, y, x.cross(y).normalized())
-+
-+func _draw_cable() -> void:
-+	var start := socket.global_position
-+	var end := head.global_position
-+	var sag := minf(0.16, start.distance_to(end) * 0.035) if state != State.LATCHED else 0.0
-+	var previous := start
-+	for i in range(cable.size()):
-+		var t := float(i + 1) / cable.size()
-+		var point := start.lerp(end, t) - Vector3.UP * sin(t * PI) * sag
-+		var segment := cable[i]
-+		var diff := point - previous
-+		var length := diff.length()
-+		segment.visible = length > 0.001
-+		if segment.visible:
-+			var y := diff / length
-+			var x := y.cross(Vector3.FORWARD)
-+			if x.length_squared() < 0.001:
-+				x = y.cross(Vector3.RIGHT)
-+			x = x.normalized()
-+			segment.global_transform = Transform3D(Basis(x, y * length, x.cross(y)), (previous + point) * 0.5)
-+		previous = point
-+
-+func _change(next: State, reason: String) -> void:
-+	state = next
-+	last_reason = reason
-+	state_changed.emit(int(state), reason)
-+
-+func _exit_tree() -> void:
-+	if engaged and is_instance_valid(target):
-+		restraint_changed.emit(target, false)
-+	engaged = false
-+	target = null
-diff --git a/scripts/refuge_combat.gd b/scripts/refuge_combat.gd
-index ecef2e4..f46a1fb 100644
---- a/scripts/refuge_combat.gd
-+++ b/scripts/refuge_combat.gd
-@@ -85,6 +85,15 @@ func setup_hud()->void:
- 		b.button_down.connect(func():touch_buttons[label]=true)
- 		b.button_up.connect(func():touch_buttons[label]=false)
- 		b.pressed.connect(_press.bind(label))
-+	# Stage 07: every rehearsal is opened from the war camp MENU, so each one
-+	# needs a way back. Placed under RESET, clear of the combat buttons.
-+	var camp:=Button.new()
-+	camp.text="CAMP"
-+	camp.position=Vector2(1158,170)
-+	camp.size=Vector2(112,50)
-+	camp.focus_mode=Control.FOCUS_NONE
-+	camp.pressed.connect(func(): get_tree().change_scene_to_file("res://war_camp.tscn"))
-+	hud.add_child(camp)
- 
- func _press(label:String)->void:
- 	match label:

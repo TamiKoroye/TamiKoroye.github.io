@@ -13,6 +13,7 @@ var neck := -1
 var head := -1
 var yaw := 0.0
 var pitch := 0.0
+var posed_head := Vector3.INF   # head joint in the world after every pose layer
 
 func setup(skeleton: Skeleton3D, rig: Node3D) -> void:
 	body = rig
@@ -32,6 +33,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var sk := get_skeleton()
 	if sk == null or body == null or head < 0 or neck < 0:
 		return
+	posed_head = sk.global_transform * sk.get_bone_global_pose(head).origin
 	var want_yaw := 0.0
 	var want_pitch := 0.0
 	if looking:
