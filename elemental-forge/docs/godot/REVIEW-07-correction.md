@@ -21,7 +21,7 @@ colour grade and lighting, the camp's inhabitants, and lip movement.
 | 8 | Browser bending in Godot | Done as a separate practice yard: 137 of 142 moves match by measurement. See [COMBAT-PARITY.md](COMBAT-PARITY.md). |
 | 8 | Cable-spear grip and handling | Both hands now hold the shaft, and Fidel braces and hauls on the cord. Dedicated spear clips are still needed. |
 | 9 | Sound; voice and lip-sync | River, camp, footsteps, cloth, maps, equipment and cable sounds are in. Voice support is ready: put `briefing_01.ogg` to `briefing_31.ogg` in `assets/stage07/voice/` and each line plays, automatic reading waits for it and the camp sound drops under it. A mouth will open with the recording's loudness once a face has a mouth shape. Real lip-sync is **blocked**: no face rig has one and no recordings exist. |
-| 10 | Footage, demonstrations, parity report, APK | Listed below. |
+| 10 | Footage, demonstrations, parity report, APK | Listed under "Footage and build". |
 
 ## Bodies
 
@@ -53,6 +53,22 @@ Passing tests is not approval of how it looks or feels.
   bright sky.
 - The bending yard stood against a hut. It is now a clear ring on the same river bank.
 - Flames were yellower than the browser's, and a held move showed its name twice.
+
+## Footage and build
+
+Sent to Tami directly; videos and APKs are not kept in the repository.
+
+| File | Length | Shows |
+|---|---|---|
+| `Stage07-briefing.mp4` | 3:50 | All 31 lines in automatic reading, then the hand-over to Fidel. Recorded before the 10 dB sound change, so the same 10 dB was added to the video afterwards. |
+| `Stage07-bending-yard.mp4` | 1:35 | Earth, fire, water and air: hand, leg and special moves, guard, movement, then a few seconds of two computer-played fighters. |
+| `Stage07-cable-spear.mp4` | 0:18 | Cable, thrust and kick against the swordsman and Vagral. Quiet between impacts: the rehearsal has no background sound. |
+| `Stage07-preparation.mp4` | 0:58 | Fidel takes the spear, supplies, map and shield, then leaves by the jetty. |
+
+APK: `ElementalForge-0.5-stage07-correction-debug.apk`, 196,808,617 bytes, version code 5, arm64, debug-signed,
+package `org.elementalforge.refuge.dev`.
+
+The videos were rendered in software at a fixed 30 frames a second, so they say nothing about speed on a phone.
 
 ## Known faults
 
