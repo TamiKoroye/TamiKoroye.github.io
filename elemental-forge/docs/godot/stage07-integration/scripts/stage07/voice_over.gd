@@ -22,6 +22,9 @@ func _init(sound: Node = null) -> void:
 	player.bus = "Voice"
 	add_child(player)
 
+# Level the directed scene asks of the camp sound, in dB (camp_duck/camp_restore).
+var scene_level := 0.0
+
 func stream_for(id: String) -> AudioStream:
 	if library.has(id): return library[id]
 	for t: String in TYPES:
@@ -69,4 +72,4 @@ func _process(dt: float) -> void:
 	if camp_sound == null: return
 	for id: String in camp_sound.ambient:
 		var p: AudioStreamPlayer = camp_sound.ambient[id]
-		p.volume_db = move_toward(p.volume_db, camp_sound.GAIN[id] + camp_sound.LIFT + (DUCK if talking else 0.0), dt * 20.0)
+		p.volume_db = move_toward(p.volume_db, camp_sound.GAIN[id] + camp_sound.LIFT + minf(scene_level, DUCK if talking else 0.0), dt * 20.0)

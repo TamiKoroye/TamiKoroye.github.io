@@ -1,5 +1,7 @@
 # Stage 07 correction pass
 
+> Superseded in part on 23 December 2026: the cameras, light and table map described here were replaced by ChatGPT's packs in version 0.6. See REVIEW-07-packs.md.
+
 Date: 21 Dec 2026. This replaces the parts of [REVIEW-07-war-camp.md](REVIEW-07-war-camp.md) that it contradicts,
 most of all the emissary's identity. The browser game and the public site are unchanged and nothing was deployed.
 Stage 08 and the Great Forest have not been started.

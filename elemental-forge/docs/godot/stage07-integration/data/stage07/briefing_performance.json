@@ -1,0 +1,476 @@
+{
+ "schema": 1,
+ "note": "How the camp performs ChatGPT's direction_cues.json, whose notes are in words: who looks where and when, resting hands, silences, and the handling of the maps. Times are seconds from the start of the line. Cameras are not here; they come only from direction_cues.json and camera_anchors.json.",
+ "emissary_waits": [
+  -1.75,
+  2.3,
+  150
+ ],
+ "actions": {
+  "briefing_01": [
+   {
+    "t": 0.0,
+    "looks": {
+     "roderic": "chart"
+    }
+   },
+   {
+    "t": 1.7,
+    "looks": {
+     "roderic": "amilcar",
+     "patrice": "chart"
+    }
+   },
+   {
+    "t": 3.0,
+    "looks": {
+     "roderic": "fidel",
+     "patrice": "roderic"
+    }
+   },
+   {
+    "t": 4.6,
+    "looks": {
+     "roderic": "samora"
+    }
+   }
+  ],
+  "briefing_03": [
+   {
+    "t": 0.0,
+    "looks": {
+     "roderic": "chart"
+    }
+   },
+   {
+    "t": 2.4,
+    "looks": {
+     "roderic": "patrice"
+    }
+   }
+  ],
+  "briefing_05": [
+   {
+    "t": 0.0,
+    "looks": {
+     "roderic": "amilcar"
+    }
+   },
+   {
+    "t": 1.8,
+    "looks": {
+     "roderic": "che",
+     "che": "patrice"
+    }
+   },
+   {
+    "t": 3.4,
+    "looks": {
+     "roderic": "samora",
+     "che": "roderic"
+    }
+   }
+  ],
+  "briefing_06": [
+   {
+    "t": 0.0,
+    "looks": {
+     "che": "roderic"
+    }
+   },
+   {
+    "t": 3.0,
+    "looks": {
+     "fidel": "roderic"
+    }
+   }
+  ],
+  "briefing_08": [
+   {
+    "t": 0.0,
+    "looks": {
+     "roderic": "fidel"
+    }
+   },
+   {
+    "t": 2.6,
+    "looks": {
+     "roderic": "patrice"
+    }
+   },
+   {
+    "t": 5.2,
+    "looks": {
+     "roderic": "emissary"
+    }
+   }
+  ],
+  "briefing_09": [
+   {
+    "t": 0.0,
+    "looks": {
+     "roderic": "emissary",
+     "fidel": "emissary",
+     "che": "emissary",
+     "patrice": "emissary",
+     "amilcar": "emissary",
+     "samora": "emissary"
+    }
+   },
+   {
+    "t": 0.7,
+    "walk": true
+   }
+  ],
+  "briefing_10": [
+   {
+    "t": 0.0,
+    "looks": {
+     "emissary": "chart"
+    }
+   },
+   {
+    "t": 1.5,
+    "looks": {
+     "emissary": "fidel"
+    }
+   },
+   {
+    "t": 6.9,
+    "looks": {
+     "emissary": "samora"
+    }
+   }
+  ],
+  "briefing_12": [
+   {
+    "t": 0.0,
+    "looks": {
+     "emissary": "samora"
+    }
+   },
+   {
+    "t": 3.6,
+    "looks": {
+     "patrice": "roderic"
+    }
+   },
+   {
+    "t": 5.2,
+    "looks": {
+     "patrice": "chart"
+    }
+   },
+   {
+    "t": 6.4,
+    "looks": {
+     "emissary": "fidel",
+     "patrice": "emissary"
+    }
+   }
+  ],
+  "briefing_14": [
+   {
+    "t": 0.0,
+    "looks": {
+     "emissary": "fidel"
+    }
+   },
+   {
+    "t": 5.2,
+    "looks": {
+     "emissary": "che"
+    }
+   }
+  ],
+  "briefing_17": [
+   {
+    "t": 0.0,
+    "looks": {
+     "samora": "chart"
+    }
+   },
+   {
+    "t": 4.4,
+    "looks": {
+     "samora": "fidel"
+    }
+   },
+   {
+    "t": 9.0,
+    "looks": {
+     "samora": "roderic"
+    }
+   },
+   {
+    "t": 13.4,
+    "looks": {
+     "samora": "fidel"
+    }
+   }
+  ],
+  "briefing_18": [
+   {
+    "t": 0.0,
+    "looks": {
+     "fidel": "samora"
+    }
+   },
+   {
+    "t": 3.2,
+    "looks": {
+     "samora": "chart"
+    }
+   },
+   {
+    "t": 4.8,
+    "looks": {
+     "samora": "fidel"
+    }
+   }
+  ],
+  "briefing_19": [
+   {
+    "t": 0.0,
+    "looks": {
+     "patrice": "roderic",
+     "emissary": "patrice"
+    }
+   },
+   {
+    "t": 2.6,
+    "looks": {
+     "patrice": "emissary"
+    }
+   }
+  ],
+  "briefing_20": [
+   {
+    "t": 0.0,
+    "looks": {
+     "roderic": "patrice"
+    }
+   },
+   {
+    "t": 2.2,
+    "looks": {
+     "roderic": "amilcar"
+    }
+   },
+   {
+    "t": 3.6,
+    "looks": {
+     "roderic": "che"
+    }
+   },
+   {
+    "t": 5.0,
+    "looks": {
+     "roderic": "patrice"
+    }
+   }
+  ],
+  "briefing_21": [
+   {
+    "t": 0.0,
+    "looks": {
+     "emissary": "chart",
+     "fidel": "chart"
+    },
+    "maps": "open"
+   },
+   {
+    "t": 5.2,
+    "looks": {
+     "emissary": "fidel"
+    }
+   },
+   {
+    "t": 7.2,
+    "maps": "deal"
+   },
+   {
+    "t": 9.0,
+    "looks": {
+     "fidel": "map",
+     "emissary": "samora"
+    }
+   },
+   {
+    "t": 12.0,
+    "looks": {
+     "fidel": "emissary",
+     "emissary": "roderic"
+    }
+   }
+  ],
+  "briefing_23": [
+   {
+    "t": 0.0,
+    "looks": {
+     "roderic": "patrice"
+    }
+   },
+   {
+    "t": 3.0,
+    "looks": {
+     "roderic": "che"
+    }
+   },
+   {
+    "t": 5.4,
+    "looks": {
+     "roderic": "amilcar"
+    }
+   },
+   {
+    "t": 7.8,
+    "looks": {
+     "roderic": "fidel"
+    }
+   }
+  ],
+  "briefing_24": [
+   {
+    "t": 0.0,
+    "looks": {
+     "fidel": "roderic",
+     "roderic": "fidel"
+    }
+   }
+  ],
+  "briefing_25": [
+   {
+    "t": 0.0,
+    "looks": {
+     "roderic": "fidel",
+     "fidel": "roderic"
+    }
+   },
+   {
+    "t": 4.4,
+    "looks": {
+     "roderic": "che"
+    }
+   },
+   {
+    "t": 6.6,
+    "looks": {
+     "roderic": "patrice"
+    }
+   },
+   {
+    "t": 8.8,
+    "looks": {
+     "roderic": "samora"
+    }
+   },
+   {
+    "t": 11.0,
+    "looks": {
+     "roderic": "fidel"
+    }
+   }
+  ],
+  "briefing_31": [
+   {
+    "t": 0.0,
+    "looks": {
+     "roderic": "fidel"
+    }
+   },
+   {
+    "t": 2.9,
+    "looks": {
+     "roderic": "rack",
+     "fidel": "rack"
+    }
+   }
+  ]
+ },
+ "stances": {
+  "briefing_01": {
+   "roderic": ["table", 0.2],
+   "fidel": ["hang", 0],
+   "che": ["belt", 0],
+   "patrice": ["fold", 0],
+   "amilcar": ["clasp", 0],
+   "samora": ["hold_arm", 0.03],
+   "emissary": ["clasp", 0]
+  },
+  "briefing_05": {
+   "roderic": ["table_one", 0.12],
+   "fidel": ["chin", 0]
+  },
+  "briefing_06": {
+   "che": ["hang", 0.04]
+  },
+  "briefing_07": {
+   "fidel": ["hang", 0]
+  },
+  "briefing_08": {
+   "roderic": ["hang", 0]
+  },
+  "briefing_10": {
+   "che": ["fold", 0],
+   "roderic": ["clasp", 0]
+  },
+  "briefing_12": {
+   "fidel": ["chin", 0]
+  },
+  "briefing_13": {
+   "fidel": ["hang", 0.03]
+  },
+  "briefing_15": {
+   "che": ["hang", 0.05],
+   "patrice": ["belt", 0]
+  },
+  "briefing_17": {
+   "samora": ["clasp", 0.04],
+   "fidel": ["hang", 0],
+   "amilcar": ["hold_arm", 0]
+  },
+  "briefing_19": {
+   "patrice": ["hang", 0.05]
+  },
+  "briefing_20": {
+   "roderic": ["table_one", 0.12],
+   "che": ["belt", 0]
+  },
+  "briefing_21": {
+   "emissary": ["map", 0.5],
+   "patrice": ["fold", 0]
+  },
+  "briefing_22": {
+   "emissary": ["clasp", 0],
+   "patrice": ["hang", 0.03],
+   "fidel": ["hang", 0]
+  },
+  "briefing_24": {
+   "fidel": ["hang", 0.02]
+  },
+  "briefing_25": {
+   "roderic": ["table", 0.2],
+   "samora": ["hold_arm", 0],
+   "che": ["hang", 0],
+   "amilcar": ["clasp", 0]
+  },
+  "briefing_31": {
+   "roderic": ["hang", 0]
+  }
+ },
+ "holds": {
+  "briefing_01": [0.6, 0.4],
+  "briefing_10": [1.6, 0.6],
+  "briefing_12": [0, 0.5],
+  "briefing_16": [0.3, 0.8],
+  "briefing_17": [1.0, 1.4],
+  "briefing_19": [0, 1.6],
+  "briefing_21": [1.2, 0.6],
+  "briefing_23": [0.5, 0],
+  "briefing_25": [1.0, 2.2],
+  "briefing_26": [0.8, 0.2],
+  "briefing_30": [1.2, 0.6],
+  "briefing_31": [0.8, 1.6]
+ }
+}

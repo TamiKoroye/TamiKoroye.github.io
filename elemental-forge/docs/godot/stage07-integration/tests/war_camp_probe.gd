@@ -46,7 +46,21 @@ func run()->void:
 	var maps:Array=game.world_root.find_children("*","Node3D",false,false).filter(func(n): return String(n.scene_file_path).ends_with("_field_map.tscn"))
 	var sheets:={}
 	for m in maps:sheets[m.scene_file_path]=true
-	check(maps.size()==5 and sheets.size()==5 and not game.layout_nodes["Military campaign chart"].visible,"five different approved field maps; the placeholder parchment is hidden")
+	# Changed 23 Dec 2026: the layout's chart entry is now the supplied kingdoms
+	# campaign map, so it must be shown; before, it was a placeholder and hidden.
+	var chart:Node3D=game.layout_nodes["Military campaign chart"]
+	check(maps.size()==5 and sheets.size()==5,"five different approved field maps")
+	check(chart.visible and String(chart.scene_file_path).ends_with("EF_Kingdoms_Campaign_Map.glb") and game.world_root.find_child("Kingdoms chart",true,false)==null,"supplied kingdoms map on the table; the stand-in chart is gone")
+	var row:Dictionary={}
+	for e in JSON.parse_string(FileAccess.get_file_as_string("res://data/stage07/war_camp_layout.json")).static_props:
+		if e.id=="Military campaign chart":row=e
+	check(chart.global_transform.is_equal_approx(game.layout_transform(row)),"the map keeps the layout's own placement")
+	# The two direction packs, in the real scene.
+	var world:WorldEnvironment=game.world_root.find_children("*","WorldEnvironment",true,false)[0]
+	check(game.world_root.find_children("*","WorldEnvironment",true,false).size()==1 and game.world_root.find_children("*","DirectionalLight3D",true,false).size()==1,"the look adds no second environment or sun")
+	check(world.environment.adjustment_enabled and world.environment.adjustment_color_correction==game.look_dev.load_cube("camp_briefing"),"briefing grade active in the cinematic")
+	check(game.layout_root.get_node("EF_CampLookRig").get_child_count()==3 and game.doubled_lights.size()==3 and game.doubled_lights.all(func(l): return not l.visible),"three look lights; the three lamps they replace are off")
+	check(root.get_camera_3d()==game.movie and game.movie!=game.camera,"cinematic uses its own camera")
 	check(game.actors.emissary.global_position.distance_to(game.home.emissary.origin)>1.0,"Esomu waits apart until he is introduced")
 	check(game.sound.ambient.size()==2,"river and camp ambience playing")
 	var gap_ok:=true
@@ -73,6 +87,9 @@ func run()->void:
 	var exact:=true
 	var seen:={}
 	var speakers_framed:=0
+	var directed:=true
+	var cues:Dictionary=game.director.cues.lines
+	var anchors:Dictionary=game.director.anchors
 	for i in range(1,data.lines.size()):
 		game.test_interact=true
 		await frames(3)
@@ -81,27 +98,46 @@ func run()->void:
 		if data.lines[i].id=="briefing_10":
 			check(game.sub_name.text=="ESOMU \u2014 EMISSARY" and game.actors.emissary.global_position.distance_to(game.home.emissary.origin)<0.03,"Esomu named on his first line and standing at the table")
 		if data.lines[i].id=="briefing_12":check(game.sub_name.text=="ESOMU","Esomu's name on later lines")
-		# The camera looks at the current speaker's face from in front.
+		# Every line opens on the camera the direction kit names for it (the
+		# map insert is 4 degrees wider so the subtitles clear the map).
+		var a:Dictionary=anchors[cues[data.lines[i].id].shots[0].anchor]
+		var where:Vector3=game.layout_root.to_global(Vector3(a.position[0],a.position[1],a.position[2]))
+		if game.movie.global_position.distance_to(where)>0.002 or absf(game.movie.fov-float(a.vertical_fov)-(game.MAP_INSERT_WIDER if data.lines[i].id=="briefing_21" else 0.0))>0.01:directed=false
+		# The camera looks at the current speaker's face from in front. Changed
+		# 23 Dec 2026: read from whichever camera is on screen, since the
+		# cinematic now has its own.
 		var face:Vector3=game.eye(data.lines[i].actor)
 		await frames(1)
-		var behind:bool=game.camera.is_position_behind(face)
-		var px:Vector2=game.camera.unproject_position(face)
+		var behind:bool=root.get_camera_3d().is_position_behind(face)
+		var px:Vector2=root.get_camera_3d().unproject_position(face)
 		var size:=root.get_visible_rect().size
 		if not behind and px.x>0 and px.x<size.x and px.y>0 and px.y<size.y:speakers_framed+=1
 		elif data.lines[i].shot!="maps_insert_then_emissary":printerr("  unframed ",data.lines[i].id," ",data.lines[i].shot)
 		if data.lines[i].id=="briefing_21":
-			# Every hero's map reaches the table edge nearest them, and Fidel's
-			# hand comes down on his own.
-			await frames(16*60)
+			# Every hero's map reaches the table edge nearest them. Changed 23 Dec
+			# 2026: the direction kit's cameras need the layout's own standing
+			# places, where Fidel is 1.3 m from his map, so he now looks at it
+			# (the kit's note for this line) and first touches it when he packs
+			# it. Esomu's open hand is checked over the maps he presents instead.
+			await frames(4*60)
+			var hand:Vector3=game.body.emissary.posed_hand.R
+			var over:=false
+			var report:=""
+			for id in game.maps:
+				var on:Vector3=game.maps[id].global_transform.affine_inverse()*hand
+				report+=id+str(on.snapped(Vector3.ONE*0.01))+" "
+				if absf(on.x)<0.21 and absf(on.z)<0.30 and on.y>0.0 and on.y<0.25:over=true
+			check(over,"Esomu's hand is held over the maps he presents "+report)
+			await frames(6*60)
+			check(game.looks.fidel.target.distance_to(game.maps.fidel.global_position)<0.05,"Fidel looks at his own map")
+			await frames(6*60)
 			var near:=true
 			for id in game.maps:
 				var m:Vector3=game.maps[id].global_position
 				for other in game.maps:
 					if other!=id and game.actors[other].global_position.distance_to(m)<game.actors[id].global_position.distance_to(m):near=false
 			check(near,"each of the five maps lies nearest the hero it belongs to")
-			var hand:Vector3=game.body.fidel.posed_hand.R
-			var on:Vector3=game.maps.fidel.global_transform.affine_inverse()*hand
-			check(absf(on.x)<0.21 and absf(on.z)<0.17 and on.y<0.10,"Fidel's hand rests on his map "+str(on))
+	check(directed,"every line opens on its directed camera anchor")
 	check(exact,"all 31 approved lines shown in order, verbatim, none repeated or skipped")
 	check(speakers_framed>=data.lines.size()-2,"speaker's face inside the frame ("+str(speakers_framed)+"/30)")
 	game.test_interact=true
@@ -110,6 +146,12 @@ func run()->void:
 	print("  fidel ",game.fidel.global_position," equipment ",game.equipment_point)
 	check(game.fidel.global_position.distance_to(game.equipment_point)<0.6,"Fidel starts at the equipment point")
 	check(not game.fidel.conversation_locked,"player input unlocked")
+	check(root.get_camera_3d()==game.camera,"the player's camera is back")
+	check(world.environment.adjustment_color_correction==game.look_dev.load_cube("camp_departure"),"departure grade for play")
+	game.day_mode=false;game.change_light()
+	check(world.environment.adjustment_color_correction==null and not game.layout_root.get_node("EF_CampLookRig").visible and game.table_lantern.visible,"night keeps the earlier light")
+	game.day_mode=true;game.change_light()
+	check(world.environment.adjustment_color_correction==game.look_dev.load_cube("camp_departure") and not game.table_lantern.visible,"day returns to the look")
 	var homes:={}
 	for id in game.actors:homes[id]=game.actors[id].global_position
 	await frames(360)
@@ -150,6 +192,7 @@ func run()->void:
 	game.start_briefing(true)
 	await frames(2)
 	check(game.phase=="cinematic" and game.replaying,"briefing replays from the menu")
+	check(root.get_camera_3d()==game.movie and world.environment.adjustment_color_correction==game.look_dev.load_cube("camp_briefing"),"replay brings back the directed camera and briefing grade")
 	game.seq.skip()
 	await frames(40)
 	print("  before ",pos," after ",game.fidel.global_position)

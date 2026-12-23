@@ -7,7 +7,8 @@ const BriefingSequence = preload("res://scripts/stage07/briefing_sequence.gd")
 const PreparationGate = preload("res://scripts/stage07/preparation_gate.gd")
 const WarCampAssets = preload("res://scripts/stage07/war_camp_assets.gd")
 const HeadLook = preload("res://scripts/stage07/head_look.gd")
-const Director = preload("res://scripts/stage07/briefing_director.gd")
+const Director = preload("res://scripts/stage07/cinematic_camera_director.gd")
+const LookDev = preload("res://scripts/lookdev/ef_lookdev.gd")
 const Conversation = preload("res://scripts/stage07/ef_conversation_controller.gd")
 const BodyLanguage = preload("res://scripts/stage07/body_language.gd")
 var voice: EFVoiceOver
@@ -15,12 +16,14 @@ const CampSound = preload("res://scripts/stage07/ef_stage07_sound.gd")
 const FIELD_MAP := "res://scenes/stage07/maps/%s_field_map.tscn"
 # Where each field map lies once dealt: metres from the table centre and the
 # turn that makes it readable for its owner.
-const MAP_PLACES := {"fidel":[0.40,-0.36,180.0],"che":[-0.34,-0.36,180.0],"patrice":[-0.76,-0.12,255.0],"samora":[-0.74,0.27,270.0],"amilcar":[0.75,0.03,90.0]}
+const MAP_PLACES := {"fidel":[0.42,-0.37,180.0],"che":[-0.04,-0.37,180.0],"patrice":[-0.50,-0.36,180.0],"samora":[-0.72,0.37,270.0],"amilcar":[0.74,0.10,90.0]}
 const SAVE_PATH := "user://stage07_checkpoint.json"
 # The layout was authored with the river towards -X. The existing bank has its
 # river towards +X, so the whole layout is turned half a circle about Y.
 const LAYOUT_TO_WORLD := Transform3D(Basis(Vector3(-1,0,0),Vector3(0,1,0),Vector3(0,0,-1)),Vector3(0,-0.03,0))
 const BRIEF_MODEL := {"roderic":"Roderic","patrice":"Patrice_Lumani","amilcar":"Amilcar_Daro","che":"Che_Kairo","fidel":"Fidel_Arashi","samora":"Samora_Mavari","emissary":"Jor"}
+const MAP_INSERT_WIDER := 4.0
+const CAMP_DUCK := -7.0
 const COMPANIONS := ["che","amilcar","patrice","samora"]
 
 var actors: Dictionary = {}          # briefing id -> RefugePawn
@@ -59,7 +62,14 @@ var departed := false
 var layout_nodes: Dictionary = {}
 var test_fresh := false
 var fidel_route: Dictionary = {}
-var director = Director.new()
+var director = Director.new()        # ChatGPT's camera direction kit
+var movie: Camera3D                  # its dedicated camera; "camera" stays the player's
+var layout_root: Node3D              # the authored camp's own origin and axes
+var plan: Dictionary = {}            # data/stage07/briefing_performance.json
+var look_dev = LookDev.new()
+var plain_environment: Environment   # before the look was applied, for night
+var plain_sun := Basis.IDENTITY
+var doubled_lights: Array[Light3D] = []
 var talk = Conversation.new()
 var body: Dictionary = {}            # briefing id -> EFBodyLanguage
 var sound: Node3D
@@ -67,7 +77,6 @@ var maps: Dictionary = {}            # hero id -> field map node
 var map_state := "stacked"
 var map_time := 0.0
 var map_touch: Marker3D
-var kingdoms_chart: Node3D
 var beats: Array = []
 var beat_next := 0
 var line_time := 0.0
@@ -92,7 +101,7 @@ func _ready() -> void:
 	add_child(world_root)
 	setup_world()
 	spawn_layout()
-	RefugePresentation.apply_light(world_root,day_mode,hearth,table_lantern)
+	setup_look()
 	RefugePresentation.add_campfire(world_root,layout_nodes["Watch fire"].global_position+Vector3(0,-0.02,0),hearth)
 	RefugePresentation.calm_water(world_root)
 	RefugePresentation.vary_houses(self)
@@ -108,6 +117,11 @@ func _ready() -> void:
 	camera.far=105
 	add_child(camera)
 	camera.current=true
+	movie=Camera3D.new()
+	movie.name="CinematicCamera"
+	movie.near=0.055
+	movie.far=105
+	add_child(movie)
 	setup_hud()
 	setup_cinema_ui()
 	setup_performance()
@@ -118,6 +132,13 @@ func _ready() -> void:
 	seq.line_changed.connect(_on_line)
 	seq.progress_changed.connect(func(i,n): progress_label.text=str(i)+" / "+str(n))
 	seq.completed.connect(_on_briefing_completed)
+	# After the host's own handlers, so a cue refines what the line set up.
+	if not director.load_direction() or not director.bind(movie,layout_root) or not director.connect_sequence(seq):
+		push_error("Stage 07 camera direction: "+director.last_error)
+	director.shot_changed.connect(_on_shot)
+	director.performance_requested.connect(_on_performance)
+	director.sound_requested.connect(_on_sound)
+	director.direction_finished.connect(func(_p): voice.scene_level=0.0)
 	gate.changed.connect(func(_p,_r): refresh_objective())
 	gate.ready_to_depart.connect(refresh_objective)
 	test_fresh="--fresh" in OS.get_cmdline_user_args()
@@ -136,6 +157,10 @@ static func layout_transform(row: Dictionary) -> Transform3D:
 
 func spawn_layout() -> void:
 	var layout:=WarCampAssets.read_layout()
+	layout_root=Node3D.new()
+	layout_root.name="CampLayoutRoot"
+	layout_root.transform=LAYOUT_TO_WORLD
+	world_root.add_child(layout_root)
 	for e in layout.static_props:
 		var id:String=e.id
 		var file:String=String(e.asset).get_file().get_basename()
@@ -203,36 +228,10 @@ func spawn_layout() -> void:
 	var rack:Node3D=layout_nodes["EF_Spear_Rack_Frame"]
 	equipment_point=clear_point(rack.global_position,1.45,(table_centre-rack.global_position))
 
-# An interim kingdoms chart lies open on the table while the war is discussed. It
-# is drawn from ChatGPT's atlas registry; the names and borders on it are still
-# proposals in the master bible, and EF_Kingdoms_Map_Stage_07_Integration.zip is
-# meant to replace it once Tami approves.
-# The five approved expedition maps start stacked at the emissary's place and
-# are dealt when he speaks of the five journeys. The plain layout parchment
-# they replace stays in the scene, hidden.
-func spawn_maps(table: Node3D) -> void:
-	var old:Node3D=layout_nodes["Military campaign chart"]
-	old.visible=false
-	var top:=old.global_position.y
-	# The lantern moves to the free edge between Roderic and the emissary, so
-	# it neither stands on a map nor hides a face.
-	var lantern:Node3D=layout_nodes["Command lantern"]
-	lantern.global_position=Vector3(table_centre.x+0.02,lantern.global_position.y,table_centre.z+0.44)
-	kingdoms_chart=Node3D.new()
-	kingdoms_chart.name="Kingdoms chart"
-	var sheet:=MeshInstance3D.new()
-	var plane:=PlaneMesh.new()
-	plane.size=Vector2(0.86,0.507)
-	var paper:=StandardMaterial3D.new()
-	paper.albedo_texture=load("res://assets/stage07/maps/kingdoms_chart.png")
-	paper.roughness=0.95
-	paper.cull_mode=BaseMaterial3D.CULL_DISABLED
-	plane.material=paper
-	sheet.mesh=plane
-	kingdoms_chart.add_child(sheet)
-	world_root.add_child(kingdoms_chart)
-	# Readable from Roderic's side of the table.
-	kingdoms_chart.global_transform=Transform3D(Basis(Vector3.UP,0.05),Vector3(table_centre.x+0.10,top,table_centre.z+0.02))
+# ChatGPT's kingdoms campaign map is a prop of the camp layout and lies where the
+# layout puts it. The five approved expedition maps start stacked at the
+# emissary's place and are dealt when he speaks of the five journeys.
+func spawn_maps(_table: Node3D) -> void:
 	var i:=0
 	for id in MAP_PLACES:
 		var node:=(load(FIELD_MAP%id) as PackedScene).instantiate() as Node3D
@@ -254,7 +253,7 @@ func map_transform(id: String, state: String) -> Transform3D:
 		return Transform3D(Basis(Vector3.UP,deg_to_rad(p[2])),Vector3(table_centre.x+p[0],top+0.004+0.002*order,table_centre.z+p[1]))
 	# A squared pile, then fanned as the emissary opens it out.
 	var fan:=0.0 if state=="stacked" else 1.0
-	return Transform3D(Basis(Vector3.UP,(0.05-0.10*order)*(0.35+fan)),Vector3(table_centre.x-0.50+0.075*order*fan,top+0.005+0.0025*order,table_centre.z+0.43-0.02*order*fan))
+	return Transform3D(Basis(Vector3.UP,(0.05-0.10*order)*(0.35+fan)),Vector3(table_centre.x-0.72+0.035*order*fan,top+0.005+0.0025*order,table_centre.z+0.43-0.02*order*fan))
 
 func lay_maps(state: String, t: float) -> void:
 	map_state=state
@@ -275,15 +274,7 @@ func setup_performance() -> void:
 	voice.name="Voice"
 	add_child(voice)
 	add_child(sound)
-	if not director.load_plan("res://data/stage07/briefing_shots.json"):
-		push_error("Stage 07 shot plan missing")
-	director.game=self
-	for id in director.marks:
-		var m:Array=director.marks[id]
-		var p:Vector3=director.at([m[0],0,m[1]])
-		p.y=ground_y(p)+0.02
-		home[id]=Transform3D(Basis(Vector3.UP,deg_to_rad(m[2])),p)
-		if String(id)!="fidel" or phase=="cinematic":place(id,home[id])
+	plan=JSON.parse_string(FileAccess.get_file_as_string("res://data/stage07/briefing_performance.json"))
 	var cast:={}
 	for id in actors:cast[id]=actors[id].skeleton
 	if not talk.setup(cast,null):
@@ -563,8 +554,8 @@ func start_briefing(replay: bool) -> void:
 		body[id].presence=1.0
 		body[id].strength=1.0
 	# The emissary waits apart at the back of the shelter until he is named.
-	var w:Array=director.waits
-	var wait_at:Vector3=director.at([w[0],0,w[1]])
+	var w:Array=plan.emissary_waits
+	var wait_at:=table_centre+Vector3(w[0],0,w[1])
 	wait_at.y=ground_y(wait_at)+0.02
 	place("emissary",Transform3D(Basis(Vector3.UP,deg_to_rad(w[2])),wait_at))
 	walking=""
@@ -574,7 +565,9 @@ func start_briefing(replay: bool) -> void:
 	apply_stances("briefing_01")
 	lay_maps("stacked",1.0)
 	for m in maps.values():m.visible=true
-	map_touch.global_position=map_transform("samora","open").origin+Vector3(0.0,0.06,0.13)
+	# From his place in the layout the sheets are just out of reach, so his open
+	# hand is held out over them; it does not rest on them.
+	map_touch.global_position=map_transform("samora","open").origin+Vector3(-0.10,0.17,0.20)
 	body.emissary.world_points["map"]=map_touch.global_position
 	sound.start_camp()
 	beats=[]
@@ -583,6 +576,8 @@ func start_briefing(replay: bool) -> void:
 	relaxed_all()
 	replaying=replay
 	phase="cinematic"
+	apply_look(true)
+	movie.current=true
 	hud.visible=false
 	cinema.visible=true
 	menu_panel.hide()
@@ -594,13 +589,33 @@ func start_briefing(replay: bool) -> void:
 		push_error("Briefing cannot start: "+seq.last_error)
 		cinema.visible=false
 		hud.visible=true
+		camera.current=true
 		phase="blocked"
 
 func carry_visible(show: bool) -> void:
 	for n in carried.values(): n.visible=show
 
 func _on_prelude(_cue: Dictionary) -> void:
-	set_shot({"kind":"camp_establishing"})
+	pass # the camera director opens on its own anchors
+
+# Every shot is the direction kit's own, except that the three-line subtitle bar
+# would cover the campaign map's lower corner. Its pack asks for a reframing in
+# that case: the picture is lifted and widened a little for this one shot.
+func _on_shot(anchor: String) -> void:
+	movie.v_offset=-0.05 if anchor=="map_insert" else 0.0
+	if anchor=="map_insert":movie.fov+=MAP_INSERT_WIDER
+
+# The person the direction names as listening turns to the speaker first.
+func _on_performance(cue: Dictionary) -> void:
+	var listener:String=cue.get("performance",{}).get("listener","")
+	for p in pending_looks:
+		if p[1]==listener:p[0]=0.0
+
+# Semantic requests from the direction. parchment_contact is not played here:
+# the rustle belongs to the moment the maps move (tick_actions).
+func _on_sound(events: Array) -> void:
+	if "camp_low" in events or "river_ambience" in events:sound.start_camp()
+	if seq.index>=0:voice.scene_level=CAMP_DUCK if "camp_duck" in events else 0.0
 
 func _on_line(line: Dictionary) -> void:
 	current_line=line
@@ -630,7 +645,7 @@ func _on_line(line: Dictionary) -> void:
 	apply_stances(line.id)
 	line_time=0.0
 	voice.hush()
-	speech_delay=director.hold_before(line.id)
+	speech_delay=hold(line.id,0)
 	speech_started=speech_delay<=0.0
 	var alpha:=1.0 if speech_started else 0.0
 	sub_name.modulate.a=alpha
@@ -638,15 +653,16 @@ func _on_line(line: Dictionary) -> void:
 	if speech_started:start_speech(line)
 	else:
 		for m in talk.mods.values():m.cue("idle",8)
-	# Automatic reading waits for the silence and for every authored shot.
-	var plan:Array=director.beats.get(line.id,[])
-	var last:=float(plan.back().get("t",0.0)) if not plan.is_empty() else 0.0
+	# Automatic reading waits for the silence before and after the words.
 	var words:=maxf(seq.seconds_left,voice.seconds(line.id)+0.35)
-	seq.seconds_left=maxf(words+speech_delay+director.rest_after(line.id),last+2.4)
-	beats=plan
+	seq.seconds_left=words+speech_delay+hold(line.id,1)
+	beats=plan.actions.get(line.id,[])
 	beat_next=0
-	tick_beats()
+	tick_actions()
 	previous_speaker=speaker
+
+func hold(line_id: String, which: int) -> float:
+	return float(plan.holds.get(line_id,[0,0])[which])
 
 func start_speech(line: Dictionary) -> void:
 	talk.apply_line(line)
@@ -659,16 +675,23 @@ func speaker_label(line: Dictionary) -> String:
 	return String(line.get("display_name",line.actor)).to_upper()
 
 func apply_stances(line_id: String) -> void:
-	var set:Dictionary=director.stances.get(line_id,{})
+	var set:Dictionary=plan.stances.get(line_id,{})
 	for id in set:body[id].set_stance(set[id][0],float(set[id][1]))
 
-func tick_beats() -> void:
-	while beat_next<beats.size() and line_time>=float(beats[beat_next].get("t",0.0)):
+func look_target(to: String) -> Vector3:
+	if actors.has(to):return eye(to)
+	if to=="rack":return layout_nodes["EF_Spear_Rack_Frame"].global_position+Vector3.UP*1.1
+	if to=="map":return map_transform("fidel","dealt").origin
+	return layout_nodes["Military campaign chart"].global_position
+
+func tick_actions() -> void:
+	while beat_next<beats.size() and line_time>=float(beats[beat_next].t):
 		var beat:Dictionary=beats[beat_next]
 		beat_next+=1
 		for id in beat.get("looks",{}):
-			var to:String=beat.looks[id]
-			looks[id].look_at_point(eye(to) if actors.has(to) else table_centre+Vector3.UP*0.95)
+			looks[id].look_at_point(look_target(beat.looks[id]))
+			for p in pending_looks:
+				if p[1]==id:p[1]=""
 		if beat.get("maps","")=="open":
 			lay_maps("open",0.0);map_time=0.0
 			sound.event("map_rustle",map_touch.global_position)
@@ -676,16 +699,7 @@ func tick_beats() -> void:
 			lay_maps("dealt",0.0);map_time=0.0
 			sound.event("map_rustle",table_centre+Vector3.UP)
 			body.emissary.set_stance("clasp",0.0)
-			body.fidel.world_points["map"]=map_transform("fidel","dealt").origin+Vector3(-0.02,0.055,-0.12)
-		if beat.get("touch","")!="":
-			body[beat.touch].set_stance("map",float(beat.get("lean",0.3)))
-			sound.event("cloth_shift",actors[beat.touch].global_position+Vector3.UP)
 		if beat.get("walk",false):start_walk()
-		shot=director.compute(beat)
-		shot.kind="beat"
-		shot.actor=beat.get("on","")
-		shot_time=0.0
-		apply_shot(0.0)
 
 func start_walk() -> void:
 	walking="emissary"
@@ -716,7 +730,7 @@ func tick_performance(dt: float) -> void:
 			if line_time>=p[0] and p[1]!="":
 				looks[p[1]].look_at_point(eye(p[2]))
 				p[1]=""
-		tick_beats()
+		tick_actions()
 	talk.tick(dt,false)
 	if map_state in ["open","dealt"] and map_time<1.0:
 		map_time=minf(1.0,map_time+dt/(0.9 if map_state=="open" else 2.6))
@@ -759,6 +773,8 @@ func _on_briefing_completed(proceed: bool) -> void:
 func restore_after_replay() -> void:
 	hold_frames=3
 	replaying=false
+	camera.current=true
+	apply_look(false)
 	for id in replay_snapshot:
 		var a:RefugePawn=actors[id]
 		var snap:Dictionary=replay_snapshot[id]
@@ -796,199 +812,45 @@ func standing(id: String, still: bool, dt: float) -> void:
 	body[id].presence=1.0 if still else 0.0
 	talk.mods[id].influence=move_toward(talk.mods[id].influence,1.0 if still else 0.0,dt*2.5)
 
-# Camera plans. Every shot is a dolly from one point to another with an aim
-# point; cuts happen only when the shot changes.
-func set_shot(spec: Dictionary) -> void:
-	shot=spec.duplicate()
-	shot_time=0.0
-	var kind:String=spec.kind
-	var c:=table_centre
-	var out_dir:=Vector3.ZERO
-	var r:Vector3=actors.roderic.global_position
-	out_dir=(c-r);out_dir.y=0;out_dir=out_dir.normalized()
-	match kind:
-		"camp_establishing":
-			# Low on the riverbank by the jetty, rising towards the shelter.
-			var space:=get_world_3d().direct_space_state
-			var none:Array[RID]=[]
-			shot.from=Vector3(7.4,0.7,-8.5)
-			for start in [Vector3(10.4,0.85,-11.7),Vector3(7.6,0.65,-8.5),Vector3(7.2,0.65,-5.5),Vector3(7.0,0.65,6.0)]:
-				if clear_line(space,start,c+Vector3.UP*1.3,none):
-					shot.from=start;break
-			shot.to=(shot.from as Vector3)+(c-(shot.from as Vector3))*Vector3(0.28,0,0.28)+Vector3.UP*0.75
-			shot.aim_from=c+Vector3.UP*1.5
-			shot.aim_to=c+Vector3.UP*1.05
-			shot.fov_from=52.0;shot.fov_to=46.0
-			shot.seconds=4.4
-			shot.then="camp_watcher"
-		"camp_watcher":
-			# Past the shoulder of the man nobody has introduced yet.
-			var e:=eye("emissary")
-			var to_table:=(c+Vector3(0.1,0,-0.2)-e);to_table.y=0;to_table=to_table.normalized()
-			var right:=to_table.cross(Vector3.UP)
-			shot.from=e-to_table*0.95-right*0.50+Vector3.UP*0.10
-			shot.to=shot.from+to_table*0.22-right*0.10
-			shot.aim_from=c+Vector3(0.25,1.28,0.0)
-			shot.aim_to=c+Vector3(0.10,1.24,0.0)
-			shot.fov_from=44.0;shot.fov_to=42.0
-			shot.seconds=5.0
-		"group_to_roderic","group_wide_to_preparation":
-			var wide:=kind=="group_wide_to_preparation"
-			# Look in through the widest opening in the ring of people, so no
-			# one's back fills the frame.
-			var focus:=c+Vector3.UP*1.2 if wide else r+Vector3.UP*1.35
-			shot.from=group_camera(c,4.9 if wide else 4.0,2.7 if wide else 2.25,focus,"" if wide else "roderic")
-			var back:Vector3=(shot.from as Vector3)-c;back.y=0;back=back.normalized()
-			shot.to=shot.from+(Vector3.UP*0.9 if wide else -back*0.5)
-			shot.aim_from=(c+r)*0.5+Vector3.UP*1.25
-			shot.aim_to=r+Vector3.UP*1.35 if not wide else c+Vector3.UP*0.9
-			shot.fov_from=50.0;shot.fov_to=46.0 if not wide else 52.0
-			shot.seconds=7.0
-		"maps_insert_then_emissary":
-			# All five route maps in one insert, from above the open side.
-			var g:=widest_gap(c)
-			shot.from=c+Vector3.UP*2.55+g*0.95
-			shot.to=c+Vector3.UP*2.35+g*0.8
-			shot.aim_from=c+Vector3.UP*0.9
-			shot.aim_to=c+Vector3.UP*0.9
-			shot.fov_from=54.0;shot.fov_to=52.0
-			shot.seconds=3.4
-			shot.then="speaker_medium"
-		_:
-			var id:String=spec.get("actor","roderic")
-			var close:=kind in ["consent_close","samora_close_reaction"]
-			var reveal:=kind=="reveal_emissary"
-			var distance:=1.25 if close else 1.85
-			var plan:=speaker_camera(id,distance if not reveal else 2.7)
-			shot.from=plan[0]
-			shot.to=plan[0]+plan[2]*0.10+(plan[1]-plan[0]).normalized()*(0.08 if not reveal else 1.45)
-			shot.aim_from=plan[1]
-			shot.aim_to=plan[1]
-			shot.fov_from=(38.0 if close else 42.0) if not reveal else 46.0
-			shot.fov_to=shot.fov_from-1.5 if not reveal else 31.0
-			shot.seconds=6.0 if not reveal else 5.5
-	apply_shot(0.0)
+# ---------------------------------------------------------------- light
+# ChatGPT's Stage 07 look: the briefing grade for the cinematic, the departure
+# grade for play. It has no night, so the menu's night keeps the earlier light.
+func setup_look() -> void:
+	var world:=world_root.find_children("*","WorldEnvironment",true,false)[0] as WorldEnvironment
+	var sun:=world_root.find_children("*","DirectionalLight3D",true,false)[0] as DirectionalLight3D
+	RefugePresentation.apply_light(world_root,true,hearth,table_lantern)
+	plain_environment=world.environment.duplicate()
+	plain_sun=sun.global_basis
+	# Lamps this scene added at fixtures the look lights itself or leaves to
+	# their glowing glass. The watch fire's own light is not one of them.
+	doubled_lights.append(table_lantern)
+	for l in get_tree().get_nodes_in_group("camp_lanterns"):doubled_lights.append(l)
+	apply_look(false)
 
-# Group camera: outside the ring of people, looking in through an opening,
-# with posts and near heads kept out of the frame where possible.
-func group_camera(c: Vector3, distance: float, height: float, focus: Vector3, subject: String="") -> Vector3:
-	var space:=get_world_3d().direct_space_state
-	var none:Array[RID]=[]
-	# The ray ends at the subject's face, inside their own collision shapes.
-	if subject!="":none.append(actors[subject].get_rid())
-	var gap:=widest_gap(c)
-	var base:=atan2(gap.x,gap.z)
-	var best:=c+gap*distance+Vector3.UP*height
-	var best_score:=-INF
-	for k in 29:
-		var a:float=base+0.22*(k-14)
-		for dd in [distance,distance+0.7,distance-0.5,distance-1.3]:
-			for hh in [height,height+0.5]:
-				var pos:Vector3=c+Vector3(sin(a),0,cos(a))*dd+Vector3.UP*hh
-				if not clear_line(space,pos,focus,none):continue
-				var score:float=-absf(0.22*(k-14))*0.15-clutter(space,pos,focus,subject)-(hh-height)*0.4
-				if subject!="":
-					# Prefer seeing the subject's face rather than their back.
-					var p:RefugePawn=actors[subject]
-					var to_cam:=pos-p.global_position
-					to_cam.y=0
-					score+=1.5*Vector3(sin(p.heading),0,cos(p.heading)).dot(to_cam.normalized())
-				if score>best_score:
-					best_score=score
-					best=pos
-	return best
+func apply_look(briefing: bool) -> void:
+	var world:=world_root.find_children("*","WorldEnvironment",true,false)[0] as WorldEnvironment
+	var sun:=world_root.find_children("*","DirectionalLight3D",true,false)[0] as DirectionalLight3D
+	var lit:=briefing or day_mode
+	if lit:
+		RefugePresentation.apply_light(world_root,true,hearth,table_lantern)
+		if not look_dev.apply_camp(world,sun,layout_root,briefing,true,doubled_lights):push_error("Stage 07 look did not apply")
+	else:
+		world.environment=plain_environment.duplicate()
+		sun.global_basis=plain_sun
+		RefugePresentation.apply_light(world_root,false,hearth,table_lantern)
+		for l in doubled_lights:
+			l.visible=true
+			if l!=table_lantern:l.light_energy=1.3
+	(layout_root.get_node("EF_CampLookRig") as Node3D).visible=lit
 
-# Frame clutter: other people nearer than the subject inside the picture,
-# and opaque geometry (posts, walls) between camera and the area round the aim.
-func clutter(space: PhysicsDirectSpaceState3D, pos: Vector3, aim: Vector3, subject: String) -> float:
-	var forward:=(aim-pos).normalized()
-	var reach:=pos.distance_to(aim)
-	var penalty:=0.0
-	for id in actors:
-		if id==subject:continue
-		var h:=eye(id)
-		var to:=h-pos
-		# Anywhere in a 16:9 picture (about 35 degrees either side).
-		if to.length()<reach-0.3 and forward.dot(to.normalized())>cos(deg_to_rad(36.0)):penalty+=2.0
-	# Rays across the whole picture: posts, curtains and roofs in front of the
-	# subject plane each cost a little.
-	var side:=forward.cross(Vector3.UP).normalized()
-	var up:=side.cross(forward).normalized()
-	var half_w:=reach*0.62
-	var half_h:=reach*0.36
-	var none:Array[RID]=[]
-	for ix in [-1.0,-0.5,0.0,0.5,1.0]:
-		for iy in [-0.8,0.0,0.8]:
-			var q:=PhysicsRayQueryParameters3D.create(pos,aim+side*half_w*ix+up*half_h*iy,RefugeOrbit.MASK,none)
-			q.hit_from_inside=true
-			q.hit_back_faces=true
-			var hit:=space.intersect_ray(q)
-			if not hit.is_empty() and pos.distance_to(hit.position)<reach-0.4:penalty+=0.7
-	return penalty
+func change_light() -> void:
+	apply_look(false)
 
-func widest_gap(c: Vector3) -> Vector3:
-	var angles:=[]
-	for id in actors:
-		var d:Vector3=actors[id].global_position-c
-		angles.append(atan2(d.x,d.z))
-	angles.sort()
-	var best:=0.0
-	var mid:=0.0
-	for i in angles.size():
-		var a:float=angles[i]
-		var b:float=angles[(i+1)%angles.size()]+(TAU if i==angles.size()-1 else 0.0)
-		if b-a>best:
-			best=b-a
-			mid=(a+b)*0.5
-	return Vector3(sin(mid),0,cos(mid))
-
-# A camera in front of the speaker, across the table, slightly to one side,
-# with a clear line to the face (no posts, lanterns, roofs or other actors).
-func speaker_camera(id: String, distance: float) -> Array:
-	var face:=eye(id)
-	var pawn:RefugePawn=actors[id]
-	var forward:=Vector3(sin(pawn.heading),0,cos(pawn.heading))
-	var aim:=face-Vector3.UP*0.13
-	var space:=get_world_3d().direct_space_state
-	var exclude:Array[RID]=[pawn.get_rid()]
-	var best:=[]
-	var best_score:=-INF
-	for angle in [0.38,-0.38,0.62,-0.62,0.15,-0.15,0.85,-0.85]:
-		for lift in [0.0,0.12,-0.08,0.28]:
-			var dir:=forward.rotated(Vector3.UP,angle)
-			var pos:Vector3=face+dir*distance+Vector3.UP*lift
-			if not clear_line(space,pos,face,exclude):continue
-			if not clear_line(space,pos,face-Vector3.UP*0.45,exclude):continue
-			var score:=-absf(absf(angle)-0.38)-absf(lift)*0.6-clutter(space,pos,face,id)
-			if score>best_score:
-				best_score=score
-				best=[pos,aim,dir.cross(Vector3.UP).normalized()]
-	if best.is_empty():
-		var pos:=face+forward*distance+Vector3.UP*0.1
-		best=[pos,aim,forward.cross(Vector3.UP).normalized()]
-	return best
-
-func clear_line(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, exclude: Array[RID]) -> bool:
-	# Camera occlusion layer plus actors (layer 2) and props (layer 1).
-	var q:=PhysicsRayQueryParameters3D.create(a,b,RefugeOrbit.MASK|2|1|8,exclude)
-	q.hit_from_inside=true
-	q.hit_back_faces=true
-	if not space.intersect_ray(q).is_empty():return false
-	# Lanterns and small props have no collision; test their bounds directly.
-	for n in ["Command lantern","Camp lantern 0","Camp lantern 1","Camp lantern 2","Camp lantern 3"]:
-		if not layout_nodes.has(n):continue
-		var p:Vector3=layout_nodes[n].global_position+Vector3.UP*0.12
-		var t:=clampf((p-a).dot(b-a)/maxf((b-a).length_squared(),0.0001),0,1)
-		if (a+(b-a)*t).distance_to(p)<0.26:return false
-	return true
-
+# The walk-out at the jetty: a dolly from one point to another.
 func apply_shot(dt: float) -> void:
 	if shot.is_empty():return
 	shot_time+=dt
 	var seconds:float=shot.get("seconds",6.0)
-	if shot.has("then") and shot_time>=seconds:
-		set_shot({"kind":shot.then,"actor":current_line.get("actor","emissary")})
-		return
 	var t:=smoothstep(0.0,1.0,clampf(shot_time/seconds,0,1))
 	camera.global_position=(shot.from as Vector3).lerp(shot.to,t)
 	camera.fov=lerpf(shot.fov_from,shot.fov_to,t)
@@ -1151,6 +1013,8 @@ func setup_pickups() -> void:
 
 func begin_preparation(cut_to_equipment: bool) -> void:
 	phase="prepare"
+	camera.current=true
+	apply_look(false)
 	cinema.visible=false
 	hud.visible=true
 	for id in actors:
@@ -1338,10 +1202,11 @@ func _physics_process(dt: float) -> void:
 	# A fade callback may have changed scene; this node is then out of the tree.
 	if not is_inside_tree():return
 	if phase=="cinematic" or phase=="blocked":
+		# Camera first, so a new line does not inherit this frame's time.
+		director.tick(dt,seq.paused)
 		seq.tick(dt)
 		if phase!="cinematic":return
 		tick_performance(dt)
-		if not seq.paused:apply_shot(dt)
 		if interaction_requested and phase=="cinematic" and seq.index>=0:seq.advance()
 		interaction_requested=false
 		if test_mode and test_interact:
@@ -1482,11 +1347,6 @@ func update_camera(dt: float) -> void:
 			camera.global_position=from
 			camera.fov=lerpf(56.0,44.0,k)
 			camera.look_at(aim.lerp(chest,k),Vector3.UP)
-
-func change_light() -> void:
-	super.change_light()
-	for l in get_tree().get_nodes_in_group("camp_lanterns"):
-		(l as OmniLight3D).light_energy=0.25 if day_mode else 1.3
 
 # ---------------------------------------------------------------- checkpoint
 func load_checkpoint() -> Dictionary:

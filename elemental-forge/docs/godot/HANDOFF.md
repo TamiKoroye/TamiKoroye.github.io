@@ -1,6 +1,6 @@
 # Elemental Forge, Godot project: hand-over
 
-Version 0.5 (`0.5-war-camp-bending`, version code 5), 23 December 2026. Godot 4.8 stable, Compatibility renderer
+Version 0.6 (`0.6-stage07-lookdev`, version code 6), 23 December 2026. Godot 4.8 stable, Compatibility renderer
 (GLES3) on desktop and Android, 1280 x 720 landscape. Stage 07 is still the active stage. Nothing here belongs to
 Stage 08.
 
@@ -26,17 +26,19 @@ Most scene content is built in code. The inheritance chain is `refuge.gd` > `ref
 `bending_yard.gd`; and `refuge_opening.gd` > `refuge_combat.gd` > the other rehearsals. A change to `refuge.gd` or
 `refuge_opening.gd` therefore reaches every scene.
 
-## Where each outstanding pack plugs in
+## Where the direction packs live
 
-| Pack | Place in the code | Now |
+| Pack | Files | How the game uses it |
 |---|---|---|
-| LookDev | `RefugePresentation.apply_light()` in `scripts/refuge_presentation.gd` sets sky colour, ambient, sun, fog, tone curve and adjustments. The hearth, table and camp lanterns are made in `war_camp.gd` (search `OmniLight3D.new`), and `change_light()` switches day and night | Interim values by Claude; no colour lookup texture |
-| Camera direction | `scripts/stage07/briefing_director.gd` plays `data/stage07/briefing_shots.json`, one list of beats per line id. `war_camp.gd` owns the single `Camera3D` | Claude's coverage |
-| Table map | `spawn_maps()` in `war_camp.gd`, texture `assets/stage07/maps/kingdoms_chart.png` on a 0.86 x 0.507 m sheet | Interim chart |
-| Expedition maps | `scenes/stage07/maps/<hero>_field_map.tscn`, each with its `Touch` marker | ChatGPT's five, unchanged |
+| LookDev | `scripts/lookdev/`, `assets/lookdev/`, `data/lookdev/` | `apply_look()` in `war_camp.gd`: briefing profile in the cinematic, departure profile in play |
+| Camera direction | `scripts/stage07/cinematic_camera_director.gd`, `data/stage07/direction_cues.json`, `camera_anchors.json` | Drives `movie`, a camera of its own. `camera` stays the player's |
+| Performance of the cues | `data/stage07/briefing_performance.json` | Timed looks, stances, silences and map handling per line, written from the cues' notes |
+| Table map | `assets/environment/EF_Kingdoms_Campaign_Map.glb` | The layout's "Military campaign chart" entry |
+| Expedition maps | `scenes/stage07/maps/<hero>_field_map.tscn` | ChatGPT's five, unchanged |
+| Atlas plates and pack sources | `docs/reference/stage07-packs/` | Reference only, not imported or exported |
 
-A LookDev module has to work in the Compatibility renderer. Its light positions should be relative to the campaign
-table (`table_centre` in `war_camp.gd`) or to named nodes in `data/stage07/war_camp_layout.json`.
+`layout_root` in `war_camp.gd` is the authored camp's origin and axes. Camera anchors and look lights are in its local
+metres. Results and open questions: `docs/stage07/REVIEW-07-packs.md`.
 
 ## Animation
 
@@ -62,7 +64,7 @@ There is no AnimationTree. The layers, in order:
 
 ## Shaders
 
-There are no `.gdshader` files. The terrain and river shaders are strings in `refuge.gd` (the river is adjusted by
+`scripts/lookdev/ef_grade.gdshader` is the look's fallback and is not in use. The terrain and river shaders are strings in `refuge.gd` (the river is adjusted by
 `calm_water()` in `refuge_presentation.gd`). The bending effects' materials are in `bending/bending_fx.gd`.
 
 ## Please keep
@@ -78,12 +80,10 @@ There are no `.gdshader` files. The terrain and river shaders are strings in `re
 
 - No lore changes were needed in what the player sees. No screen mentions Tamin's name, the Nethers, Viktor Jor or the
   Sight's secrets beyond the approved dialogue.
-- **To decide, the name label.** The master (Stage 07 continuity) says the label stays "Emissary" with no extra name
-  reveal. Tami's correction brief of 21 December asked for "ESOMU - EMISSARY" on the first line, and the same master
-  says to use Esomu in display metadata. The build follows the brief. It is one function,
-  `speaker_label()` in `war_camp.gd`.
-- **To decide, the table map.** The kingdom names and borders on the interim chart (Akaru, Adunke, Ugoza, Ibenara and
-  others) come from ChatGPT's atlas registry, and the master lists them as proposals awaiting approval.
+- **Name label, decided.** Tami confirmed on 23 December that "ESOMU - EMISSARY" (with an em dash) stays. It is one
+  function, `speaker_label()` in `war_camp.gd`.
+- **Table map, replaced** by the supplied artwork, which has no provisional kingdom names. The five expedition maps
+  still print some.
 - Later requirements (three or more attackers at once, all-round fire wall, cord traversal, sonic airbending) are not
   built. The master says no new gameplay is authorised.
 
@@ -94,7 +94,6 @@ raises every sound by 10 dB. Nothing needs integrating again.
 
 ## Not in this project
 
-LookDev pack, camera direction kit, parchment atlas ZIP, kingdoms map integration ZIP, camp residents, mouth shapes,
-voice recordings, conversation and spear clips. Never tested on a phone; frame rate there is unknown.
+Camp residents, mouth shapes, voice recordings, conversation, map-dealing and spear clips. Never tested on a phone; frame rate there is unknown.
 
 `release_sha256.json` describes checkpoint 02 and is out of date.

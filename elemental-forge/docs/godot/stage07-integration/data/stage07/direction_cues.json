@@ -1,0 +1,555 @@
+{
+  "schema": 1,
+  "canonical_briefing_sha256": "dc1757927805ffefce95b159e659ee8cdc1d3c605e691c0059c35e72bcb509dd",
+  "note": "Additive camera and performance direction; not dialogue. Esomu is the actor bound to emissary; retain historical Jor asset paths.",
+  "prelude": {
+    "shots": [
+      {
+        "at": 0,
+        "anchor": "camp_establishing"
+      },
+      {
+        "at": 5.4,
+        "anchor": "group_command"
+      }
+    ],
+    "performance": {
+      "camp_activity": "Use existing sentries, aid and supply stations, real canoes and background actor slots. Replace visual stand-ins with approved resistance NPCs only; do not pose them in combat. No new spoken dialogue."
+    },
+    "sound_events": [
+      "river_ambience",
+      "camp_low"
+    ]
+  },
+  "lines": [
+    {
+      "id": "briefing_01",
+      "actor": "roderic",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "roderic_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Grounded posture; glance down at chart, then look across the five; an economical open-hand indication of losses.",
+        "listener": "patrice",
+        "listener_action": "Catches the implication; looks from chart to Roderic."
+      },
+      "sound_events": [
+        "camp_low"
+      ]
+    },
+    {
+      "id": "briefing_02",
+      "actor": "patrice",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "patrice_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Straighten slightly and direct a measured question at Roderic; hands remain relaxed.",
+        "listener": "roderic",
+        "listener_action": "Meets Patrice’s eyeline; wait before responding."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_03",
+      "actor": "roderic",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "roderic_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Lower hand to map height, shoulders subtly heavy; no dramatic flourish.",
+        "listener": "fidel",
+        "listener_action": "Holds still; slight tightening of jaw/neck posture if supported."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_04",
+      "actor": "amilcar",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "amilcar_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Tilt head toward Roderic; short, searching delivery.",
+        "listener": "roderic",
+        "listener_action": "Reorient head a little toward Amílcar."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_05",
+      "actor": "roderic",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "roderic_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Brief glance across the others; restrained downward head movement.",
+        "listener": "che",
+        "listener_action": "Shifts weight once; looks to others."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_06",
+      "actor": "che",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "che_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Concern and challenge, small outward palm only if available; no fighting pose.",
+        "listener": "fidel",
+        "listener_action": "Turns attention to Che, then Roderic."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_07",
+      "actor": "fidel",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "fidel_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Controlled certainty; slight forward head inclination, no weapon draw.",
+        "listener": "roderic",
+        "listener_action": "Recognises the assessment, minimal acknowledgement."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_08",
+      "actor": "roderic",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "roderic_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Retain quiet authority; look to the veiled figure at the end, not before.",
+        "listener": "emissary",
+        "listener_action": "Wait silently, hands low; do not reveal yet."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_09",
+      "actor": "roderic",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "roderic_medium"
+        },
+        {
+          "at": 3.2,
+          "anchor": "emissary_reveal"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Turn chest/head toward Esomu; indicate him with one relaxed open hand; group gaze follows.",
+        "listener": "emissary",
+        "listener_action": "Remain composed with a slight acknowledgement; no supernatural movement."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_10",
+      "actor": "emissary",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "emissary_reveal"
+        },
+        {
+          "at": 6.6,
+          "anchor": "emissary_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Very still; controlled head turn to the group; eyes visible beneath veil.",
+        "listener": "samora",
+        "listener_action": "Studies the emissary; no exaggerated shock."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_11",
+      "actor": "samora",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "samora_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Quiet direct question; tilt head toward Esomu; horns and white goat silhouette remain canonical.",
+        "listener": "emissary",
+        "listener_action": "Keeps eyes on Samora."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_12",
+      "actor": "emissary",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "emissary_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Explain in composed, economical manner; slow small open-hand indication; remain veiled.",
+        "listener": "patrice",
+        "listener_action": "Glance to Roderic and then the chart."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_13",
+      "actor": "fidel",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "fidel_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Ask plainly; hands stay close to relaxed stance.",
+        "listener": "emissary",
+        "listener_action": "Brief head acknowledgement."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_14",
+      "actor": "emissary",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "emissary_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Small measured change of head angle; avoid flashy powers or any visual revelation of hidden relics.",
+        "listener": "fidel",
+        "listener_action": "Listens carefully, no early agreement."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_15",
+      "actor": "che",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "che_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Firm, sceptical gaze at emissary, restrained hand emphasis if clip supports it.",
+        "listener": "emissary",
+        "listener_action": "Unflinching, small head rotation."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_16",
+      "actor": "emissary",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "emissary_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Allow a deliberate pause after the first sentence; hands down; no threatening display.",
+        "listener": "che",
+        "listener_action": "Reassesses rather than recoiling."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_17",
+      "actor": "samora",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "samora_land"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Sustained close coverage; glance towards table, then meet Fidel/Roderic’s gaze, shoulders soften slightly. Avoid comedic animal expressions.",
+        "listener": "fidel",
+        "listener_action": "Listen without interruption; move head only toward Samora."
+      },
+      "sound_events": [
+        "camp_duck"
+      ]
+    },
+    {
+      "id": "briefing_18",
+      "actor": "fidel",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "fidel_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Face Samora, compassionate but firm; no finger pointing or large movement.",
+        "listener": "samora",
+        "listener_action": "Absorb the answer; gaze down briefly."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_19",
+      "actor": "patrice",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "patrice_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Calm distrust; look between Roderic and emissary.",
+        "listener": "emissary",
+        "listener_action": "Silent and watchful; no new dialogue."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_20",
+      "actor": "roderic",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "roderic_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Acknowledge uncertainty; small head inclination, look around the five.",
+        "listener": "patrice",
+        "listener_action": "Hold attention; no automatic agreement."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_21",
+      "actor": "emissary",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "map_insert"
+        },
+        {
+          "at": 4.5,
+          "anchor": "emissary_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Use the existing maps/table. If actual unfolding clip is unavailable, place five physical parchments before frame; do not teleport them visibly.",
+        "listener": "fidel",
+        "listener_action": "Look at the route map and back to the emissary."
+      },
+      "sound_events": [
+        "parchment_contact"
+      ]
+    },
+    {
+      "id": "briefing_22",
+      "actor": "patrice",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "patrice_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Short serious question; pause in relaxed stance.",
+        "listener": "roderic",
+        "listener_action": "Face Patrice before answering."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_23",
+      "actor": "roderic",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "roderic_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "A calm warning rather than a speech; shift gaze over entire group.",
+        "listener": "amilcar",
+        "listener_action": "Tension conveyed through a held gaze, not a combat idle."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_24",
+      "actor": "fidel",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "fidel_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Look directly at mentor; restrained, serious delivery.",
+        "listener": "roderic",
+        "listener_action": "Moment of silence before acknowledging."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_25",
+      "actor": "roderic",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "group_command"
+        },
+        {
+          "at": 3.8,
+          "anchor": "roderic_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Begin wide to show all listening, then centre Roderic as he addresses them; gentle head sweep, no grand gesticulation.",
+        "listener": "fidel",
+        "listener_action": "Meets Roderic’s gaze, holds breath naturally if available."
+      },
+      "sound_events": [
+        "camp_duck"
+      ]
+    },
+    {
+      "id": "briefing_26",
+      "actor": "fidel",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "fidel_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "One subtle nod; decisive and calm.",
+        "listener": "roderic",
+        "listener_action": "Receives consent without speaking."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_27",
+      "actor": "che",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "che_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "A small purposeful nod, no fire effect.",
+        "listener": "roderic",
+        "listener_action": "Acknowledges with restrained gaze."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_28",
+      "actor": "amilcar",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "amilcar_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Steady head lift and one small affirmation; no water effect.",
+        "listener": "roderic",
+        "listener_action": "Attentive."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_29",
+      "actor": "patrice",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "patrice_medium"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Composed, direct eye-line; no salute unless existing approved gesture.",
+        "listener": "roderic",
+        "listener_action": "Attentive."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_30",
+      "actor": "samora",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "samora_land"
+        }
+      ],
+      "performance": {
+        "speaker_action": "A brief pause then a single measured nod; retain emotional conflict.",
+        "listener": "roderic",
+        "listener_action": "Respectful acknowledgement."
+      },
+      "sound_events": []
+    },
+    {
+      "id": "briefing_31",
+      "actor": "roderic",
+      "shots": [
+        {
+          "at": 0,
+          "anchor": "roderic_medium"
+        },
+        {
+          "at": 2.6,
+          "anchor": "group_command"
+        }
+      ],
+      "performance": {
+        "speaker_action": "Quiet final order; lower hands; turn gaze toward preparations.",
+        "listener": "fidel",
+        "listener_action": "Ready to transition to equipment point; no combat pose."
+      },
+      "sound_events": [
+        "camp_restore"
+      ]
+    }
+  ],
+  "finish": {
+    "action": "Host restores control to Fidel at equipment preparation only for normal play; replay restores prior state. Cancel all cues and restore gameplay camera, sound levels and input via original host."
+  }
+}

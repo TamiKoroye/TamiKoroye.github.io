@@ -1,0 +1,221 @@
+{
+  "coordinate_system": "Godot metres in camp layout local coordinates",
+  "shots": {
+    "camp_establishing": {
+      "position": [
+        -4.7,
+        2.39,
+        7.8
+      ],
+      "target": [
+        0.55,
+        1.6,
+        -2.9
+      ],
+      "vertical_fov": 38.492,
+      "lens_mm_preview": 29,
+      "subject": null
+    },
+    "group_command": {
+      "position": [
+        -2.7,
+        1.95,
+        2.9
+      ],
+      "target": [
+        0.05,
+        1.28,
+        -0.25
+      ],
+      "vertical_fov": 39.761,
+      "lens_mm_preview": 28,
+      "subject": null
+    },
+    "roderic_medium": {
+      "position": [
+        0.52,
+        1.73,
+        0.72
+      ],
+      "target": [
+        -0.8587,
+        1.5449,
+        -1.2279
+      ],
+      "vertical_fov": 26.5,
+      "lens_mm_preview": 43,
+      "subject": "roderic",
+      "projected_head_uv": [
+        0.5,
+        0.625
+      ]
+    },
+    "emissary_medium": {
+      "position": [
+        0.0,
+        1.74,
+        0.7
+      ],
+      "target": [
+        1.0889,
+        1.5402,
+        -1.2227
+      ],
+      "vertical_fov": 23.822,
+      "lens_mm_preview": 48,
+      "subject": "emissary",
+      "projected_head_uv": [
+        0.5,
+        0.652
+      ]
+    },
+    "fidel_medium": {
+      "position": [
+        -0.25,
+        1.73,
+        -0.66
+      ],
+      "target": [
+        -1.2008,
+        1.5243,
+        1.0564
+      ],
+      "vertical_fov": 26.5,
+      "lens_mm_preview": 43,
+      "subject": "fidel",
+      "projected_head_uv": [
+        0.5,
+        0.66
+      ]
+    },
+    "che_medium": {
+      "position": [
+        0.43,
+        1.73,
+        -0.75
+      ],
+      "target": [
+        -0.1517,
+        1.52,
+        1.3483
+      ],
+      "vertical_fov": 24.827,
+      "lens_mm_preview": 46,
+      "subject": "che",
+      "projected_head_uv": [
+        0.5,
+        0.615
+      ]
+    },
+    "patrice_medium": {
+      "position": [
+        0.23,
+        1.73,
+        -0.54
+      ],
+      "target": [
+        1.1284,
+        1.5254,
+        1.0473
+      ],
+      "vertical_fov": 26.5,
+      "lens_mm_preview": 43,
+      "subject": "patrice",
+      "projected_head_uv": [
+        0.5,
+        0.639
+      ]
+    },
+    "amilcar_medium": {
+      "position": [
+        -0.1,
+        1.73,
+        -1.1
+      ],
+      "target": [
+        -1.9092,
+        1.5225,
+        -0.0736
+      ],
+      "vertical_fov": 28.409,
+      "lens_mm_preview": 40,
+      "subject": "amilcar",
+      "projected_head_uv": [
+        0.5,
+        0.614
+      ]
+    },
+    "samora_medium": {
+      "position": [
+        0.37,
+        1.73,
+        -0.78
+      ],
+      "target": [
+        2.0377,
+        1.5376,
+        -0.1472
+      ],
+      "vertical_fov": 29.839,
+      "lens_mm_preview": 38,
+      "subject": "samora",
+      "projected_head_uv": [
+        0.5,
+        0.504
+      ]
+    },
+    "emissary_reveal": {
+      "position": [
+        0.35,
+        1.73,
+        0.25
+      ],
+      "target": [
+        1.0889,
+        1.6352,
+        -1.2227
+      ],
+      "vertical_fov": 18.848,
+      "lens_mm_preview": 61,
+      "subject": "emissary",
+      "projected_head_uv": [
+        0.5,
+        0.585
+      ]
+    },
+    "samora_land": {
+      "position": [
+        0.6,
+        1.76,
+        -0.65
+      ],
+      "target": [
+        2.0377,
+        1.6876,
+        -0.1472
+      ],
+      "vertical_fov": 25.918,
+      "lens_mm_preview": 44,
+      "subject": "samora",
+      "projected_head_uv": [
+        0.5,
+        0.293
+      ]
+    },
+    "map_insert": {
+      "position": [
+        -0.42,
+        2.28,
+        0.37
+      ],
+      "target": [
+        -0.18,
+        0.97,
+        -0.25
+      ],
+      "vertical_fov": 31.417,
+      "lens_mm_preview": 36,
+      "subject": null
+    }
+  }
+}
