@@ -1,6 +1,6 @@
 # Elemental Forge, Godot project: hand-over
 
-Version 0.6 (`0.6-stage07-lookdev`, version code 6), 23 December 2026. Godot 4.8 stable, Compatibility renderer
+Version 0.8 (`0.8-stage07-base`, version code 8, base `stage07-b08`) plus update 1, 23 December 2026. Godot 4.8 stable, Compatibility renderer
 (GLES3) on desktop and Android, 1280 x 720 landscape. Stage 07 is still the active stage. Nothing here belongs to
 Stage 08.
 
@@ -26,11 +26,17 @@ Most scene content is built in code. The inheritance chain is `refuge.gd` > `ref
 `bending_yard.gd`; and `refuge_opening.gd` > `refuge_combat.gd` > the other rehearsals. A change to `refuge.gd` or
 `refuge_opening.gd` therefore reaches every scene.
 
+## Starting point and update packs
+
+The game opens in `boot.tscn`. Development builds show the update screen there, then load `war_camp.tscn`. Small changes
+ship as packs, not as a new APK. Read `docs/UPDATES.md` before changing `project.godot`, `scripts/boot`,
+`scripts/devupdate` or `data/build`: those four need a new APK.
+
 ## Where the direction packs live
 
 | Pack | Files | How the game uses it |
 |---|---|---|
-| LookDev | `scripts/lookdev/`, `assets/lookdev/`, `data/lookdev/` | `apply_look()` in `war_camp.gd`: briefing profile in the cinematic, departure profile in play |
+| LookDev | `scripts/lookdev/`, `assets/lookdev/`, `data/lookdev/` | `apply_look()` in `war_camp.gd`: briefing profile in the cinematic, departure profile in play. `scripts/stage07/camp_light.gd` then sets the approved dark light |
 | Camera direction | `scripts/stage07/cinematic_camera_director.gd`, `data/stage07/direction_cues.json`, `camera_anchors.json` | Drives `movie`, a camera of its own. `camera` stays the player's |
 | Performance of the cues | `data/stage07/briefing_performance.json` | Timed looks, stances, silences and map handling per line, written from the cues' notes |
 | Table map | `assets/environment/EF_Kingdoms_Campaign_Map.glb` | The layout's "Military campaign chart" entry |

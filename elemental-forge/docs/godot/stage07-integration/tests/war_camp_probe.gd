@@ -59,7 +59,11 @@ func run()->void:
 	var world:WorldEnvironment=game.world_root.find_children("*","WorldEnvironment",true,false)[0]
 	check(game.world_root.find_children("*","WorldEnvironment",true,false).size()==1 and game.world_root.find_children("*","DirectionalLight3D",true,false).size()==1,"the look adds no second environment or sun")
 	check(world.environment.adjustment_enabled and world.environment.adjustment_color_correction==game.look_dev.load_cube("camp_briefing"),"briefing grade active in the cinematic")
-	check(game.layout_root.get_node("EF_CampLookRig").get_child_count()==3 and game.doubled_lights.size()==3 and game.doubled_lights.all(func(l): return not l.visible),"three look lights; the three lamps they replace are off")
+	# Ten since 0.7: the pack's three, the scene's six lanterns and its wide soft
+	# source, restored to match the reference pictures Tami approved on 23 December.
+	check(game.layout_root.get_node("EF_CampLookRig").get_child_count()==10 and game.doubled_lights.size()==3 and game.doubled_lights.all(func(l): return not l.visible),"ten look lights; the three lamps they replace are off")
+	# The milky haze must not come back: no fog within reach of a dialogue camera, low ambient.
+	check(world.environment.fog_mode==Environment.FOG_MODE_DEPTH and world.environment.fog_depth_begin>=12.0 and world.environment.ambient_light_energy<=0.2,"approved dark look: no haze near the camera, low ambient light")
 	check(root.get_camera_3d()==game.movie and game.movie!=game.camera,"cinematic uses its own camera")
 	check(game.actors.emissary.global_position.distance_to(game.home.emissary.origin)>1.0,"Esomu waits apart until he is introduced")
 	check(game.sound.ambient.size()==2,"river and camp ambience playing")

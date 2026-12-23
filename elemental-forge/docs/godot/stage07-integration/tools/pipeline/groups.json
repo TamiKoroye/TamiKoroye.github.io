@@ -1,0 +1,20 @@
+{
+  "comment": "Which pack each exported file belongs to. First matching rule wins. 'base' files are part of the app itself: changing one needs a new APK.",
+  "engine": "4.8",
+  "order": ["systems", "environments", "characters", "animations", "audio", "combat", "cinematics", "dialogue", "quests", "index"],
+  "rules": [
+    ["base", "^(project\\.binary|boot\\.tscn|release_sha256\\.json|scripts/boot/|scripts/devupdate/|data/build/|.*\\.(gdextension|so)$)"],
+    ["index", "^\\.godot/(uid_cache\\.bin|global_script_class_cache\\.cfg)$"],
+    ["audio", "^(assets/stage07/audio/|assets/combat_fx/bank\\.|scripts/stage07/ef_stage07_sound)"],
+    ["dialogue", "^(assets/stage07/voice/|data/canon_dialogue|data/stage07/(briefing|conversation_performance)\\.json|scripts/stage07/(briefing_sequence|voice_over)\\.)"],
+    ["cinematics", "^(assets/lookdev/|data/lookdev/|scripts/lookdev/|scripts/stage07/(camp_light|cinematic_camera_director)\\.|data/stage07/(camera_anchors|direction_cues|briefing_performance)\\.json)"],
+    ["animations", "^(assets/(animation_briefing|animation_refuge|shared_motion)/|scripts/(shared_motion|bending/leg_layer)\\.|scripts/stage07/(body_language|cable_pose|ef_conversation_controller|ef_conversation_pose|head_look)\\.)"],
+    ["characters", "^(assets/(cast|creatures)/|data/creatures/|scripts/(creature_actor|mythic_creature)\\.)"],
+    ["combat", "^(assets/(combat_fx|equipment)/|data/combat/|scripts/bending/|scripts/(element_|physical_fighter|mythic_fx|weapon_mount|cable_spear)|scripts/stage07/(cable_spear_rig|tether_spear)\\.|scripts/refuge_(combat|creature_rehearsal|mythic_rehearsal|routes_combat)\\.|(bending_yard|refuge_(cable_spear|combat|creatures|mythic|routes_combat))\\.tscn)"],
+    ["quests", "^(war_camp\\.tscn|scripts/war_camp\\.|scripts/stage07/preparation_gate\\.|scenes/stage07/maps/|assets/stage07/maps/|data/(canon_|branch_)|data/stage07/(canon_|kingdoms_map))"],
+    ["environments", "^(assets/(environment|materials)/|scripts/stage07/war_camp_assets\\.|data/stage07/war_camp_layout|refuge(_opening)?\\.tscn|scripts/refuge(_opening)?\\.)"],
+    ["systems", "^scripts/"],
+    ["quests", "^(data|scenes)/"],
+    ["environments", "^assets/"]
+  ]
+}

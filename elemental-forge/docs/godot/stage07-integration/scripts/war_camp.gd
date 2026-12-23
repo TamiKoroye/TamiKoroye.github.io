@@ -9,6 +9,7 @@ const WarCampAssets = preload("res://scripts/stage07/war_camp_assets.gd")
 const HeadLook = preload("res://scripts/stage07/head_look.gd")
 const Director = preload("res://scripts/stage07/cinematic_camera_director.gd")
 const LookDev = preload("res://scripts/lookdev/ef_lookdev.gd")
+const CampLight = preload("res://scripts/stage07/camp_light.gd")
 const Conversation = preload("res://scripts/stage07/ef_conversation_controller.gd")
 const BodyLanguage = preload("res://scripts/stage07/body_language.gd")
 var voice: EFVoiceOver
@@ -604,6 +605,8 @@ func _on_prelude(_cue: Dictionary) -> void:
 func _on_shot(anchor: String) -> void:
 	movie.v_offset=-0.05 if anchor=="map_insert" else 0.0
 	if anchor=="map_insert":movie.fov+=MAP_INSERT_WIDER
+	var sun:=world_root.find_children("*","DirectionalLight3D",true,false)[0] as DirectionalLight3D
+	CampLight.map_close(layout_root.get_node("EF_CampLookRig"),sun,anchor=="map_insert")
 
 # The person the direction names as listening turns to the speaker first.
 func _on_performance(cue: Dictionary) -> void:
@@ -834,6 +837,7 @@ func apply_look(briefing: bool) -> void:
 	if lit:
 		RefugePresentation.apply_light(world_root,true,hearth,table_lantern)
 		if not look_dev.apply_camp(world,sun,layout_root,briefing,true,doubled_lights):push_error("Stage 07 look did not apply")
+		else:CampLight.apply(world.environment,sun,layout_root.get_node("EF_CampLookRig"),briefing)
 	else:
 		world.environment=plain_environment.duplicate()
 		sun.global_basis=plain_sun

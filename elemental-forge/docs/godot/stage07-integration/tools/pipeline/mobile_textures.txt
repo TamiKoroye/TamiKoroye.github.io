@@ -1,0 +1,113 @@
+assets/cast/Amilcar_Daro_Image_0.jpg
+assets/cast/Amilcar_Daro_Image_1.jpg
+assets/cast/Amilcar_Daro_Image_2.png
+assets/cast/Che_Kairo_Image_0.jpg
+assets/cast/Che_Kairo_Image_1.jpg
+assets/cast/Che_Kairo_Image_2.png
+assets/cast/Fidel_Arashi_Image_0.jpg
+assets/cast/Fidel_Arashi_Image_1.jpg
+assets/cast/Fidel_Arashi_Image_2.png
+assets/cast/Imperial_Swordsman_Image_0.jpg
+assets/cast/Imperial_Swordsman_Image_1.jpg
+assets/cast/Imperial_Swordsman_Image_2.png
+assets/cast/Jor_Image_0.jpg
+assets/cast/Jor_Image_1.png
+assets/cast/Jor_Image_2.png
+assets/cast/Jor_Jor_Blue_Eye_Emission.png
+assets/cast/Patrice_Lumani_Image_0.jpg
+assets/cast/Patrice_Lumani_Image_1.jpg
+assets/cast/Patrice_Lumani_Image_2.png
+assets/cast/Roderic_Image_0.jpg
+assets/cast/Roderic_Image_1.jpg
+assets/cast/Roderic_Image_2.png
+assets/cast/Samora_Mavari_Image_0.jpg
+assets/cast/Samora_Mavari_Image_1.jpg
+assets/cast/Samora_Mavari_Image_2.png
+assets/environment/EF_Camp_Bedroll_woven_cloth_albedo.jpg
+assets/environment/EF_Camp_Bedroll_woven_cloth_normal.png
+assets/environment/EF_Camp_Map_Table_weathered_wood.jpg
+assets/environment/EF_Camp_Map_Table_wood_normal.png
+assets/environment/EF_Camp_Supply_Sacks_woven_cloth_albedo.jpg
+assets/environment/EF_Camp_Supply_Sacks_woven_cloth_normal.png
+assets/environment/EF_Campfire_Ring_river_stone_albedo.jpg
+assets/environment/EF_Campfire_Ring_river_stone_normal.png
+assets/environment/EF_CanopyTree_A_LOD1_Image_0.png
+assets/environment/EF_CanopyTree_A_LOD1_Image_2.png
+assets/environment/EF_CanopyTree_A_LOD1_leaf_spray.png
+assets/environment/EF_Command_Shelter_Muted_indigo_woven_camp_cloth.png
+assets/environment/EF_Command_Shelter_Palm_fibre_lashings.png
+assets/environment/EF_Command_Shelter_Sun-bleached_ochre_embroidery.png
+assets/environment/EF_Command_Shelter_Weathered_irregular_mangrove_timber.png
+assets/environment/EF_Command_Shelter_Weathered_sand-charcoal_canvas.png
+assets/environment/EF_Field_Aid_Shelter_Muted_indigo_woven_camp_cloth.png
+assets/environment/EF_Field_Aid_Shelter_Palm_fibre_lashings.png
+assets/environment/EF_Field_Aid_Shelter_Sun-bleached_ochre_embroidery.png
+assets/environment/EF_Field_Aid_Shelter_Weathered_irregular_mangrove_timber.png
+assets/environment/EF_Field_Aid_Shelter_Weathered_sand-charcoal_canvas.png
+assets/environment/EF_Field_Supply_Shelter_Muted_indigo_woven_camp_cloth.png
+assets/environment/EF_Field_Supply_Shelter_Palm_fibre_lashings.png
+assets/environment/EF_Field_Supply_Shelter_Sun-bleached_ochre_embroidery.png
+assets/environment/EF_Field_Supply_Shelter_Weathered_irregular_mangrove_timber.png
+assets/environment/EF_Jetty_4m_weathered_wood.jpg
+assets/environment/EF_Jetty_4m_wood_normal.png
+assets/environment/EF_Mangrove_A_LOD1_Image_0.png
+assets/environment/EF_Mangrove_A_LOD1_Image_2.png
+assets/environment/EF_Mangrove_A_LOD1_leaf_spray.png
+assets/environment/EF_Mangrove_B_LOD1_Image_0.png
+assets/environment/EF_Mangrove_B_LOD1_Image_2.png
+assets/environment/EF_Mangrove_B_LOD1_leaf_spray.png
+assets/environment/EF_Paddle_weathered_wood.jpg
+assets/environment/EF_Paddle_wood_normal.png
+assets/environment/EF_River_Canoe_weathered_wood.jpg
+assets/environment/EF_River_Canoe_wood_normal.png
+assets/environment/EF_River_Rock_Cluster_river_stone_albedo.jpg
+assets/environment/EF_River_Rock_Cluster_river_stone_normal.png
+assets/environment/EF_River_Stilt_House_Image_0.jpg
+assets/environment/EF_River_Stilt_House_Image_1.png
+assets/environment/EF_River_Stilt_House_Image_2.png
+assets/environment/EF_Spear_Rack_Frame_Palm_fibre_lashings.png
+assets/environment/EF_Spear_Rack_Frame_Weathered_irregular_mangrove_timber.png
+assets/environment/EF_Stilt_House_Image_0.png
+assets/environment/EF_Stilt_House_Image_2.png
+assets/equipment/Heavy_Shield_Aged brass_albedo.jpg
+assets/equipment/Heavy_Shield_Blackened metal_albedo.jpg
+assets/equipment/Heavy_Shield_EF_Texture_Hammered antique bronze.png
+assets/equipment/Heavy_Shield_Wrapped leather_albedo.jpg
+assets/equipment/Imperial_Shield_Aged brass_albedo.jpg
+assets/equipment/Imperial_Shield_Blackened metal_albedo.jpg
+assets/equipment/Imperial_Shield_EF_Texture_Hammered antique bronze.png
+assets/equipment/Imperial_Shield_Wrapped leather_albedo.jpg
+assets/equipment/Light_Shield_Aged brass_albedo.jpg
+assets/equipment/Light_Shield_Blackened metal_albedo.jpg
+assets/equipment/Light_Shield_Dark hardwood_albedo.jpg
+assets/equipment/Light_Shield_EF_Texture_Hammered antique bronze.png
+assets/equipment/Light_Shield_Wrapped leather_albedo.jpg
+assets/equipment/Short_Blade_Right_Aged brass_albedo.jpg
+assets/equipment/Short_Blade_Right_Blackened metal_albedo.jpg
+assets/equipment/Short_Blade_Right_Dark hardwood_albedo.jpg
+assets/equipment/Short_Blade_Right_Forged metal_albedo.jpg
+assets/equipment/Short_Blade_Right_Satin edge_albedo.jpg
+assets/equipment/Short_Blade_Right_Wrapped leather_albedo.jpg
+assets/equipment/Spear_Aged brass_albedo.jpg
+assets/equipment/Spear_Blackened metal_albedo.jpg
+assets/equipment/Spear_Dark hardwood_albedo.jpg
+assets/equipment/Spear_EF_Texture_Hammered antique bronze.png
+assets/equipment/Spear_Forged metal_albedo.jpg
+assets/equipment/Spear_Wrapped leather_albedo.jpg
+assets/equipment/Supply_Crate_EF_Texture_Leather.png
+assets/equipment/Supply_Crate_EF_Texture_Wood.png
+assets/equipment/Sword_Aged brass_albedo.jpg
+assets/equipment/Sword_Blackened metal_albedo.jpg
+assets/equipment/Sword_Dark hardwood_albedo.jpg
+assets/equipment/Sword_Forged metal_albedo.jpg
+assets/equipment/Sword_Satin edge_albedo.jpg
+assets/equipment/Sword_Wrapped leather_albedo.jpg
+assets/materials/forest_floor_albedo.jpg
+assets/materials/forest_floor_normal.png
+assets/materials/river_deep_albedo.jpg
+assets/materials/river_flow_normal_A.png
+assets/materials/river_flow_normal_B.png
+assets/materials/riverbank_dry_albedo.jpg
+assets/materials/riverbank_dry_normal.png
+assets/materials/riverbank_wet_albedo.jpg
+assets/materials/riverbank_wet_normal.png

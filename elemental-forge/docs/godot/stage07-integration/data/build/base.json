@@ -1,0 +1,31 @@
+{
+ "base_id": "stage07-b08",
+ "engine": "4.8",
+ "channels": [
+  "https://raw.githubusercontent.com/TamiKoroye/TamiKoroye.github.io/claude/elemental-forge-3d-combat-ekzoii/elemental-forge/dev-updates/manifest.json"
+ ],
+ "groups": [
+  "systems",
+  "environments",
+  "characters",
+  "animations",
+  "audio",
+  "combat",
+  "cinematics",
+  "dialogue",
+  "quests",
+  "index"
+ ],
+ "order": [
+  "systems",
+  "environments",
+  "characters",
+  "animations",
+  "audio",
+  "combat",
+  "cinematics",
+  "dialogue",
+  "quests",
+  "index"
+ ]
+}

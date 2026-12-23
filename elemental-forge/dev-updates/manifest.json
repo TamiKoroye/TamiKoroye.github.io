@@ -1,0 +1,22 @@
+{
+ "format": 1,
+ "base": "stage07-b08",
+ "engine": "4.8",
+ "release": 1,
+ "title": "Update 1: calmer light in the wide shots",
+ "notes": "The heroes' backs and the table are no longer brighter than their faces. Closer to the approved reference pictures.",
+ "packs": {
+  "cinematics": {
+   "version": 1,
+   "file": "cinematics-1-a4364ded00.pck",
+   "size": 3980,
+   "sha256": "a4364ded003bf8103278aab740d641daea89a609c30a65f0647cb49a618221e6",
+   "content": "0ba75e4d8d976b031f6e696bf9c1924c3937d1ec0d233e895e78279f1bcf78c5",
+   "files": 1,
+   "requires": {}
+  }
+ },
+ "counters": {
+  "cinematics": 1
+ }
+}
