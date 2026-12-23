@@ -203,7 +203,10 @@ func spawn_layout() -> void:
 	var rack:Node3D=layout_nodes["EF_Spear_Rack_Frame"]
 	equipment_point=clear_point(rack.global_position,1.45,(table_centre-rack.global_position))
 
-# The approved kingdoms chart lies open on the table while the war is discussed.
+# An interim kingdoms chart lies open on the table while the war is discussed. It
+# is drawn from ChatGPT's atlas registry; the names and borders on it are still
+# proposals in the master bible, and EF_Kingdoms_Map_Stage_07_Integration.zip is
+# meant to replace it once Tami approves.
 # The five approved expedition maps start stacked at the emissary's place and
 # are dealt when he speaks of the five journeys. The plain layout parchment
 # they replace stays in the scene, hidden.
